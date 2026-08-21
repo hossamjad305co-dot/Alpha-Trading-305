@@ -1,0 +1,90 @@
+{
+  "name": "Alpha Trading 305 - News Ingestion & Research Trigger",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Schedule Trigger (Every 15m)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.finance.yahoo.com/rss/2.0/headline?s=AAPL,NVDA,BTC-USD",
+        "options": {}
+      },
+      "id": "rss-feed-read",
+      "name": "Read Financial RSS Feeds",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8000/api/v1/webhooks/news",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "title",
+              "value": "={{$json.title}}"
+            },
+            {
+              "name": "source",
+              "value": "Yahoo Finance RSS"
+            },
+            {
+              "name": "summary",
+              "value": "={{$json.contentSnippet}}"
+            },
+            {
+              "name": "url",
+              "value": "={{$json.link}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "webhook-post",
+      "name": "Post to Alpha Trading 305",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [680, 300]
+    }
+  ],
+  "connections": {
+    "schedule-trigger": {
+      "main": [
+        [
+          {
+            "node": "rss-feed-read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "rss-feed-read": {
+      "main": [
+        [
+          {
+            "node": "webhook-post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,48 @@
+version: "3.8"
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    container_name: alpha-305-api-prod
+    environment:
+      - APP_ENV=production
+      - DEBUG=false
+      - ENABLE_LIVE_EXECUTION=false
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.dashboard
+    container_name: alpha-305-dashboard-prod
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1024M
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: alpha-305-postgres-prod
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    container_name: alpha-305-redis-prod
+    volumes:
+      - redis_prod_data:/data
+    restart: always
+
+volumes:
+  postgres_prod_data:
+  redis_prod_data:
