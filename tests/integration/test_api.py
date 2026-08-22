@@ -142,3 +142,26 @@ def test_brokers_api_and_health():
     assert test_order_resp.json()["success"] is True
 
 
+def test_paper_trading_run_cycle_and_metrics_endpoints():
+    # 1. Run paper trading cycle
+    cycle_resp = client.post("/api/v1/paper/run-cycle?symbol=EUR_USD&broker=oanda")
+    assert cycle_resp.status_code == 200
+    cycle_data = cycle_resp.json()
+    assert cycle_data["success"] is True
+    assert "trade" in cycle_data
+
+    # 2. Get metrics
+    metrics_resp = client.get("/api/v1/paper/metrics")
+    assert metrics_resp.status_code == 200
+    metrics_data = metrics_resp.json()
+    assert metrics_data["total_trades"] >= 1
+    assert "win_rate_pct" in metrics_data
+    assert "sharpe_ratio" in metrics_data
+
+    # 3. Get reconciliation history
+    recon_resp = client.get("/api/v1/paper/reconciliation")
+    assert recon_resp.status_code == 200
+    assert isinstance(recon_resp.json(), list)
+
+
+

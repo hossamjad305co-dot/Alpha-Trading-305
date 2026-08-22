@@ -146,3 +146,28 @@ async def reset_paper_trading():
     broker = get_paper_broker()
     broker.reset_portfolio()
     return {"status": "success", "message": "Paper portfolio reset to $100,000.00 initial capital."}
+
+
+@router.post("/run-cycle")
+async def run_paper_cycle(symbol: str = "EUR_USD", broker: str = "oanda") -> Dict[str, Any]:
+    """Execute complete autonomous paper trading cycle with risk gate, execution, autopsy, and reconciliation."""
+    from execution.paper.continuous_runner import get_paper_runner
+    runner = get_paper_runner()
+    return await runner.run_single_paper_cycle(symbol=symbol, target_broker=broker)
+
+
+@router.get("/metrics")
+async def get_paper_metrics() -> Dict[str, Any]:
+    """Return institutional performance metrics (Sharpe, Sortino, PnL, Drawdown, Reconciled trades)."""
+    from execution.paper.continuous_runner import get_paper_runner
+    runner = get_paper_runner()
+    return runner.get_performance_metrics()
+
+
+@router.get("/reconciliation")
+async def get_reconciliation_history() -> List[Dict[str, Any]]:
+    """Return two-way broker reconciliation audit logs."""
+    from execution.reconciliation.reconciler import get_portfolio_reconciler
+    reconciler = get_portfolio_reconciler()
+    return reconciler.get_latest_reconciliation_status()
+

@@ -43,8 +43,11 @@ class DeterministicRiskEngine:
         reasons: List[str] = []
 
         # Determine effective reference price
-        ref_price = proposal.limit_price or market_price or 100.0
-        if ref_price <= 0.0:
+        if proposal.limit_price is not None:
+            ref_price = proposal.limit_price
+        elif market_price is not None:
+            ref_price = market_price
+        else:
             ref_price = 100.0
 
         current_qty = proposal.quantity

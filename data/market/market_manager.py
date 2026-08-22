@@ -97,6 +97,12 @@ class MarketDataManager:
 
         return pd.DataFrame(records)
 
+    def get_historical_bars(self, symbol: str, bars: int = 50) -> List[Dict[str, Any]]:
+        """Return list of historical OHLCV bars as dictionaries."""
+        df = self.generate_synthetic_bars(symbol=symbol, num_bars=bars)
+        return df.to_dict(orient="records")
+
+
     def get_order_book(self, symbol: str) -> Dict[str, Any]:
         """Generate realistic bid/ask order book depth."""
         curr_price = self.get_latest_price(symbol)["price"]
