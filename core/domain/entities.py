@@ -110,6 +110,8 @@ class RiskEvaluation(BaseModel):
     proposed_size: float
     approved_size: float
     asset: str
+    symbol: Optional[str] = None
+    max_allowed_size: float = 0.0
     reasons: List[str] = Field(default_factory=list)
     violated_limits: List[str] = Field(default_factory=list)
     current_portfolio_var_95: float = 0.0

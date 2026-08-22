@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" width="100%" height="auto" style="background:#0f172a; border-radius:12px; font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif;">
+  <defs>
+    <linearGradient id="primaryGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="accentGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <linearGradient id="warnGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#b45309" />
+    </linearGradient>
+    <linearGradient id="dangerGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444" />
+      <stop offset="100%" stop-color="#b91c1c" />
+    </linearGradient>
+    <linearGradient id="purpleGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6" />
+      <stop offset="100%" stop-color="#6d28d9" />
+    </linearGradient>
+    <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+    </marker>
+  </defs>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="900" height="60" fill="#1e293b" rx="12" />
+  <rect x="0" y="58" width="900" height="2" fill="#334155" />
+  <circle cx="25" cy="30" r="7" fill="#ef4444" />
+  <circle cx="45" cy="30" r="7" fill="#f59e0b" />
+  <circle cx="65" cy="30" r="7" fill="#10b981" />
+  <text x="95" y="36" fill="#f8fafc" font-size="16" font-weight="bold">09 VPS & Container Topology</text>
+  <text x="875" y="36" fill="#94a3b8" font-size="12" text-anchor="end">Docker Compose Multi-Service Deployment</text>
+
+  <!-- Body Elements -->
+  
+    <rect x="30" y="90" width="840" height="380" rx="10" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+    <text x="50" y="120" fill="#94a3b8" font-size="14" font-weight="bold">HOST VPS (Ubuntu 24.04 LTS / Hardened Linux)</text>
+
+    <rect x="60" y="150" width="220" height="120" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="170" y="180" fill="#38bdf8" font-size="13" font-weight="bold" text-anchor="middle">REVERSE PROXY</text>
+    <text x="170" y="205" fill="#f8fafc" font-size="11" text-anchor="middle">Traefik / Nginx</text>
+    <text x="170" y="225" fill="#94a3b8" font-size="10" text-anchor="middle">TLS 1.3 Auto-SSL</text>
+    <text x="170" y="245" fill="#94a3b8" font-size="10" text-anchor="middle">Rate Limiting &amp; WAF</text>
+
+    <rect x="320" y="140" width="260" height="300" rx="8" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5"/>
+    <text x="450" y="165" fill="#c084fc" font-size="13" font-weight="bold" text-anchor="middle">DOCKER CONTAINER STACK</text>
+    <rect x="335" y="180" width="230" height="35" rx="4" fill="#0f172a"/><text x="450" y="202" fill="#f8fafc" font-size="10" text-anchor="middle">alpha-api (FastAPI / Py 3.14)</text>
+    <rect x="335" y="225" width="230" height="35" rx="4" fill="#0f172a"/><text x="450" y="247" fill="#f8fafc" font-size="10" text-anchor="middle">alpha-dashboard (Next.js)</text>
+    <rect x="335" y="270" width="230" height="35" rx="4" fill="#0f172a"/><text x="450" y="292" fill="#f8fafc" font-size="10" text-anchor="middle">alpha-worker (Celery / Ingestion)</text>
+    <rect x="335" y="315" width="230" height="35" rx="4" fill="#0f172a"/><text x="450" y="337" fill="#f8fafc" font-size="10" text-anchor="middle">n8n-automation (n8n node)</text>
+    <rect x="335" y="360" width="230" height="35" rx="4" fill="#0f172a"/><text x="450" y="382" fill="#f8fafc" font-size="10" text-anchor="middle">prometheus &amp; grafana</text>
+
+    <rect x="620" y="140" width="220" height="300" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+    <text x="730" y="165" fill="#34d399" font-size="13" font-weight="bold" text-anchor="middle">PERSISTENCE STORAGE</text>
+    <rect x="635" y="185" width="190" height="45" rx="4" fill="#0f172a"/><text x="730" y="212" fill="#f8fafc" font-size="10" text-anchor="middle">PostgreSQL + TimescaleDB</text>
+    <rect x="635" y="240" width="190" height="45" rx="4" fill="#0f172a"/><text x="730" y="267" fill="#f8fafc" font-size="10" text-anchor="middle">Redis (Dragonfly In-Memory)</text>
+    <rect x="635" y="295" width="190" height="45" rx="4" fill="#0f172a"/><text x="730" y="322" fill="#f8fafc" font-size="10" text-anchor="middle">Qdrant Vector DB</text>
+    <rect x="635" y="350" width="190" height="45" rx="4" fill="#0f172a"/><text x="730" y="377" fill="#f8fafc" font-size="10" text-anchor="middle">Encrypted Backup Volume</text>
+
+    <path d="M 280 210 L 320 210" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowBlue)" />
+    <path d="M 580 290 L 620 290" stroke="#10b981" stroke-width="2" marker-end="url(#arrowGreen)" />
+    
+</svg>

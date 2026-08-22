@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="100%" height="auto" style="background:#0f172a; border-radius:12px; font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif;">
+  <defs>
+    <linearGradient id="primaryGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="accentGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <linearGradient id="warnGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#b45309" />
+    </linearGradient>
+    <linearGradient id="dangerGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444" />
+      <stop offset="100%" stop-color="#b91c1c" />
+    </linearGradient>
+    <linearGradient id="purpleGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6" />
+      <stop offset="100%" stop-color="#6d28d9" />
+    </linearGradient>
+    <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+    </marker>
+  </defs>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="900" height="60" fill="#1e293b" rx="12" />
+  <rect x="0" y="58" width="900" height="2" fill="#334155" />
+  <circle cx="25" cy="30" r="7" fill="#ef4444" />
+  <circle cx="45" cy="30" r="7" fill="#f59e0b" />
+  <circle cx="65" cy="30" r="7" fill="#10b981" />
+  <text x="95" y="36" fill="#f8fafc" font-size="16" font-weight="bold">05 Signal Generation Flow</text>
+  <text x="875" y="36" fill="#94a3b8" font-size="12" text-anchor="end">Regime Detection & Factor Synthesis</text>
+
+  <!-- Body Elements -->
+  
+    <rect x="40" y="90" width="220" height="340" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="150" y="115" fill="#38bdf8" font-size="13" font-weight="bold" text-anchor="middle">REGIME DETECTION</text>
+    <rect x="55" y="135" width="190" height="50" rx="4" fill="#0f172a"/><text x="150" y="165" fill="#f8fafc" font-size="11" text-anchor="middle">Gaussian HMM (3 Regimes)</text>
+    <rect x="55" y="195" width="190" height="50" rx="4" fill="#0f172a"/><text x="150" y="225" fill="#f8fafc" font-size="11" text-anchor="middle">Trend Strength (ADX / EMA)</text>
+    <rect x="55" y="255" width="190" height="50" rx="4" fill="#0f172a"/><text x="150" y="285" fill="#f8fafc" font-size="11" text-anchor="middle">Volatility Clustering (ATR/GARCH)</text>
+    <rect x="55" y="315" width="190" height="50" rx="4" fill="#0f172a"/><text x="150" y="345" fill="#f8fafc" font-size="11" text-anchor="middle">Regime Classification Out</text>
+
+    <rect x="300" y="90" width="260" height="340" rx="8" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5"/>
+    <text x="430" y="115" fill="#c084fc" font-size="13" font-weight="bold" text-anchor="middle">STRATEGY MODULES</text>
+    <rect x="315" y="135" width="230" height="45" rx="4" fill="#0f172a"/><text x="430" y="162" fill="#f8fafc" font-size="11" text-anchor="middle">Mean Reversion (Bollinger/Z-Score)</text>
+    <rect x="315" y="190" width="230" height="45" rx="4" fill="#0f172a"/><text x="430" y="217" fill="#f8fafc" font-size="11" text-anchor="middle">Momentum Breakout (Donchian/Vol)</text>
+    <rect x="315" y="245" width="230" height="45" rx="4" fill="#0f172a"/><text x="430" y="272" fill="#f8fafc" font-size="11" text-anchor="middle">Statistical Arbitrage (Cointegration)</text>
+    <rect x="315" y="300" width="230" height="45" rx="4" fill="#0f172a"/><text x="430" y="327" fill="#f8fafc" font-size="11" text-anchor="middle">Order Flow Imbalance (L2 Depth)</text>
+
+    <rect x="600" y="90" width="260" height="340" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+    <text x="730" y="115" fill="#34d399" font-size="13" font-weight="bold" text-anchor="middle">FACTOR COMBINATION</text>
+    <rect x="615" y="145" width="230" height="60" rx="4" fill="#0f172a"/><text x="730" y="170" fill="#f8fafc" font-size="11" text-anchor="middle">Dynamic Multi-Factor Weighting</text><text x="730" y="190" fill="#94a3b8" font-size="10" text-anchor="middle">Regime-conditioned weights</text>
+    <rect x="615" y="225" width="230" height="60" rx="4" fill="#0f172a"/><text x="730" y="250" fill="#f8fafc" font-size="11" text-anchor="middle">Raw Signal Generation</text><text x="730" y="270" fill="#94a3b8" font-size="10" text-anchor="middle">Direction: BUY / SELL / NEUTRAL</text>
+    <rect x="615" y="305" width="230" height="60" rx="4" fill="#0f172a"/><text x="730" y="330" fill="#f8fafc" font-size="11" text-anchor="middle">Signal Confidence Matrix</text><text x="730" y="350" fill="#94a3b8" font-size="10" text-anchor="middle">Target Score: [0.0 to 1.0]</text>
+
+    <path d="M 260 260 L 300 260" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowBlue)" />
+    <path d="M 560 260 L 600 260" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow)" />
+    
+</svg>

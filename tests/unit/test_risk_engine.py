@@ -1,8 +1,14 @@
-"""Unit tests for Deterministic Risk Engine."""
-
 import pytest
 from core.domain.entities import OrderSide, RiskDecision
+from core.risk.kill_switch import kill_switch
 from risk.engine import RiskEngine
+
+
+@pytest.fixture(autouse=True)
+def clean_kill_switch():
+    kill_switch.reset_for_testing()
+    yield
+    kill_switch.reset_for_testing()
 
 
 def test_risk_approve_normal_order():

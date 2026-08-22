@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="100%" height="auto" style="background:#0f172a; border-radius:12px; font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif;">
+  <defs>
+    <linearGradient id="primaryGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="accentGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+    <linearGradient id="warnGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#b45309" />
+    </linearGradient>
+    <linearGradient id="dangerGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444" />
+      <stop offset="100%" stop-color="#b91c1c" />
+    </linearGradient>
+    <linearGradient id="purpleGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6" />
+      <stop offset="100%" stop-color="#6d28d9" />
+    </linearGradient>
+    <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+    </marker>
+  </defs>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="900" height="60" fill="#1e293b" rx="12" />
+  <rect x="0" y="58" width="900" height="2" fill="#334155" />
+  <circle cx="25" cy="30" r="7" fill="#ef4444" />
+  <circle cx="45" cy="30" r="7" fill="#f59e0b" />
+  <circle cx="65" cy="30" r="7" fill="#10b981" />
+  <text x="95" y="36" fill="#f8fafc" font-size="16" font-weight="bold">04 News Intelligence Pipeline</text>
+  <text x="875" y="36" fill="#94a3b8" font-size="12" text-anchor="end">Real-Time Financial NLP & Sentiment</text>
+
+  <!-- Body Elements -->
+  
+    <rect x="40" y="100" width="160" height="280" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1"/>
+    <text x="120" y="125" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">FEED INGESTION</text>
+    <rect x="50" y="145" width="140" height="35" rx="4" fill="#0f172a"/><text x="120" y="167" fill="#e2e8f0" font-size="10" text-anchor="middle">RSS Financial News</text>
+    <rect x="50" y="190" width="140" height="35" rx="4" fill="#0f172a"/><text x="120" y="212" fill="#e2e8f0" font-size="10" text-anchor="middle">SEC Filings / Edgar</text>
+    <rect x="50" y="235" width="140" height="35" rx="4" fill="#0f172a"/><text x="120" y="257" fill="#e2e8f0" font-size="10" text-anchor="middle">Earnings Transcripts</text>
+    <rect x="50" y="280" width="140" height="35" rx="4" fill="#0f172a"/><text x="120" y="302" fill="#e2e8f0" font-size="10" text-anchor="middle">Social / X Feeds</text>
+
+    <rect x="240" y="100" width="180" height="280" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1"/>
+    <text x="330" y="125" fill="#fbbf24" font-size="12" font-weight="bold" text-anchor="middle">PRE-PROCESSING</text>
+    <rect x="255" y="150" width="150" height="45" rx="4" fill="#0f172a"/><text x="330" y="177" fill="#e2e8f0" font-size="10" text-anchor="middle">HTML Clean &amp; Boilerplate</text>
+    <rect x="255" y="210" width="150" height="45" rx="4" fill="#0f172a"/><text x="330" y="237" fill="#e2e8f0" font-size="10" text-anchor="middle">SimHash Deduplication</text>
+    <rect x="255" y="270" width="150" height="45" rx="4" fill="#0f172a"/><text x="330" y="297" fill="#e2e8f0" font-size="10" text-anchor="middle">Named Entity Tagging</text>
+
+    <rect x="460" y="100" width="200" height="280" rx="8" fill="#1e293b" stroke="#8b5cf6" stroke-width="1"/>
+    <text x="560" y="125" fill="#c084fc" font-size="12" font-weight="bold" text-anchor="middle">NLP &amp; SENTIMENT</text>
+    <rect x="475" y="150" width="170" height="45" rx="4" fill="#0f172a"/><text x="560" y="177" fill="#e2e8f0" font-size="10" text-anchor="middle">FinBERT Sentiment Score</text>
+    <rect x="475" y="210" width="170" height="45" rx="4" fill="#0f172a"/><text x="560" y="237" fill="#e2e8f0" font-size="10" text-anchor="middle">Entity Impact Extraction</text>
+    <rect x="475" y="270" width="170" height="45" rx="4" fill="#0f172a"/><text x="560" y="297" fill="#e2e8f0" font-size="10" text-anchor="middle">Urgency &amp; Novelty Score</text>
+
+    <rect x="700" y="100" width="160" height="280" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1"/>
+    <text x="780" y="125" fill="#34d399" font-size="12" font-weight="bold" text-anchor="middle">STRATEGY FEED</text>
+    <rect x="710" y="160" width="140" height="60" rx="4" fill="#0f172a"/><text x="780" y="185" fill="#e2e8f0" font-size="10" text-anchor="middle">Sentiment Vector</text><text x="780" y="202" fill="#94a3b8" font-size="9" text-anchor="middle">[-1.0 to +1.0]</text>
+    <rect x="710" y="240" width="140" height="60" rx="4" fill="#0f172a"/><text x="780" y="265" fill="#e2e8f0" font-size="10" text-anchor="middle">News Event Alert</text><text x="780" y="282" fill="#94a3b8" font-size="9" text-anchor="middle">(High Volatility)</text>
+
+    <path d="M 200 240 L 240 240" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+    <path d="M 420 240 L 460 240" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+    <path d="M 660 240 L 700 240" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+    
+</svg>
