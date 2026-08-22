@@ -156,6 +156,25 @@ docker compose up -d --build
 | **Portfolio** | `/portfolio` | Allocation breakdown, risk attribution, and benchmark comparison. |
 | **Risk Center** | `/risk` | Exposure monitors, VaR gauge, stress test simulator, and Emergency Halt. |
 | **Learning Center**| `/learning` | Multi-horizon prediction logs, error classification, and Brier curves. |
+
+### 2. Configure Real Provider Credentials
+Credentials can be securely supplied either through environment variables (`.env`) or dynamically through the encrypted **Credentials Center** in the UI (`/credentials`):
+
+| Provider | Environment Variable | Permissions / Environment |
+| :--- | :--- | :--- |
+| **OpenAI** | `OPENAI_API_KEY` | Model: `gpt-4o` (Research & Debate) |
+| **Anthropic** | `ANTHROPIC_API_KEY` | Model: `claude-3-5-sonnet` (Adversarial Critique) |
+| **Google Gemini** | `GEMINI_API_KEY` | Model: `gemini-1.5-pro` (Consensus Voting) |
+| **DeepSeek** | `DEEPSEEK_API_KEY` | Model: `deepseek-chat` (Quantitative Reasoning) |
+| **Telegram** | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Real-time Alerts & Operator Approvals |
+| **Alpaca Paper** | `ALPACA_API_KEY`, `ALPACA_SECRET_KEY` | Paper Sandbox (`paper-api.alpaca.markets`) |
+| **Binance Testnet** | `BINANCE_TESTNET_API_KEY`, `BINANCE_TESTNET_API_SECRET` | Spot Testnet (`testnet.binance.vision`) |
+
+> **SECURITY INVARIANT**:
+> All API credentials stored via the API/Dashboard are encrypted at rest using **AES-256-GCM**.
+> Raw secrets are never printed in logs, never committed to Git, and never exposed to the client browser.
+> `ENABLE_LIVE_EXECUTION=false` is strictly enforced.
+
 | **Model Perf** | `/models` | Accuracy leaderboard, concept drift alerts, and strategy evaluation gates. |
 | **Credentials** | `/settings/credentials` | AES-256-GCM encrypted vault for OpenAI, Anthropic, Binance, IBKR, etc. |
 | **Connections** | `/settings/connections` | Interactive connection wizard with permission verification. |
