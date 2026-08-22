@@ -110,3 +110,35 @@ def test_ai_debate_and_memory_endpoints():
     mem_data = mem_resp.json()
     assert "memories" in mem_data
 
+
+def test_brokers_api_and_health():
+    # 1. List all 17 brokers
+    resp = client.get("/api/v1/brokers")
+    assert resp.status_code == 200
+    brokers = resp.json()
+    assert len(brokers) == 17
+
+    # 2. Check health of all brokers
+    health_resp = client.get("/api/v1/brokers/health")
+    assert health_resp.status_code == 200
+    health = health_resp.json()
+    assert "oanda" in health
+    assert "ibkr" in health
+    assert "binance" in health
+    assert "mt5" in health
+
+    # 3. Get OANDA status & instrument
+    oanda_status = client.get("/api/v1/brokers/oanda/status")
+    assert oanda_status.status_code == 200
+    assert oanda_status.json()["broker"] == "OANDA"
+
+    inst_resp = client.get("/api/v1/brokers/oanda/instruments/EUR_USD")
+    assert inst_resp.status_code == 200
+    assert inst_resp.json()["symbol"] == "EUR_USD"
+
+    # 4. Submit test paper order
+    test_order_resp = client.post("/api/v1/brokers/oanda/test-order?symbol=EUR_USD&quantity=1.0")
+    assert test_order_resp.status_code == 200
+    assert test_order_resp.json()["success"] is True
+
+

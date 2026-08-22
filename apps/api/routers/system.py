@@ -53,20 +53,21 @@ async def get_audit_logs() -> List[Dict[str, Any]]:
 async def get_providers_health() -> Dict[str, Any]:
     """Return real-time connectivity, latency, and health status for all AI and Broker providers."""
     from ai.providers.manager import get_ai_provider_manager
-    from execution.brokers.manager import get_broker_manager
+    from execution.brokers.registry import get_broker_registry
     from integrations.telegram.notifier import get_telegram_notifier
 
     ai_mgr = get_ai_provider_manager()
-    broker_mgr = get_broker_manager()
+    registry = get_broker_registry()
     tg = get_telegram_notifier()
 
     ai_health = await ai_mgr.get_all_health_statuses()
-    broker_health = await broker_mgr.get_all_health_statuses()
+    broker_health = await registry.get_all_health_statuses()
 
     return {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "ai_providers": ai_health,
         "broker_providers": broker_health,
+        "total_brokers_registered": len(broker_health),
         "notifications": {
             "telegram": {
                 "status": "CONNECTED" if tg.enabled else "MOCK_CONSOLE",
@@ -74,4 +75,5 @@ async def get_providers_health() -> Dict[str, Any]:
             }
         },
     }
+
 

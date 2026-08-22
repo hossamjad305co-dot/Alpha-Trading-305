@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from apps.api.routers import (
     auth,
+    brokers,
     credentials,
     integrations,
     learning,
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     # Mount API Routers under /api/v1
     api_v1 = "/api/v1"
     app.include_router(auth.router, prefix=api_v1)
+    app.include_router(brokers.router, prefix=api_v1)
     app.include_router(credentials.router, prefix=api_v1)
     app.include_router(market.router, prefix=api_v1)
     app.include_router(research.router, prefix=api_v1)
