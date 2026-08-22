@@ -111,6 +111,35 @@ async def submit_paper_order(req: OrderSubmitRequest):
     )
 
 
+@router.post("/flatten")
+async def flatten_all_positions():
+    """Emergency flatten: Liquidate all active paper trading positions to cash."""
+    broker = get_paper_broker()
+    market_mgr = get_market_data_manager()
+    prices = {p["symbol"]: p["price"] for p in market_mgr.get_all_prices()}
+    flattened = []
+
+    for sym, pos in list(broker.positions.items()):
+        qty = pos.get("quantity", 0.0)
+        if qty > 0:
+            price = prices.get(sym, pos.get("current_price", 100.0))
+            await broker.submit_order(
+                symbol=sym,
+                side=OrderSide.SELL,
+                quantity=qty,
+                order_type=OrderType.MARKET,
+                current_market_price=price,
+            )
+            flattened.append({"symbol": sym, "liquidated_quantity": qty, "price": price})
+
+    return {
+        "status": "FLATTENED",
+        "liquidated_positions_count": len(flattened),
+        "details": flattened,
+    }
+
+
+
 @router.post("/reset")
 async def reset_paper_trading():
     """Reset paper trading portfolio back to clean $100,000 baseline."""

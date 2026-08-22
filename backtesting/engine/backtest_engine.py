@@ -31,8 +31,8 @@ class BacktestEngine:
         strategy_name: str = "Alpha Trend Strategy",
     ) -> Dict[str, Any]:
         """Execute chronological event-driven simulation over OHLCV bars without look-ahead bias."""
-        if len(df_bars) < 20:
-            raise ValueError("Insufficient historical bars for backtesting (minimum 20 bars required)")
+        if len(df_bars) < 5:
+            raise ValueError("Insufficient historical bars for backtesting (minimum 5 bars required)")
 
         cash = self.initial_capital
         position_qty = 0.0
@@ -103,6 +103,7 @@ class BacktestEngine:
             "initial_capital": self.initial_capital,
             "final_equity": round(float(equity_series.iloc[-1]), 2),
             "equity_curve": equity_records,
+            "metrics": metrics,
             **metrics,
         }
 

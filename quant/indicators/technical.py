@@ -151,3 +151,52 @@ def calculate_all_indicators(df: pd.DataFrame) -> Dict[str, Any]:
         "supertrend": round(float(st_dict["supertrend"].iloc[-1]), 2),
         "supertrend_direction": str(st_dict["direction"].iloc[-1]),
     }
+
+
+class TechnicalIndicators:
+    """Class wrapper for vectorized quantitative technical indicators."""
+
+    @staticmethod
+    def calculate_sma(series: pd.Series, period: int = 20) -> pd.Series:
+        return compute_sma(series, period)
+
+    @staticmethod
+    def calculate_ema(series: pd.Series, span: int = 20) -> pd.Series:
+        return compute_ema(series, span)
+
+    @staticmethod
+    def calculate_rsi(series: pd.Series, window: int = 14) -> pd.Series:
+        return compute_rsi(series, window)
+
+    @staticmethod
+    def calculate_macd(
+        series: pd.Series, fast: int = 12, slow: int = 26, signal: int = 9
+    ) -> Tuple[pd.Series, pd.Series, pd.Series]:
+        res = compute_macd(series, fast, slow, signal)
+        return res["macd"], res["signal"], res["hist"]
+
+    @staticmethod
+    def calculate_bollinger_bands(
+        series: pd.Series, window: int = 20, num_std: float = 2.0
+    ) -> Tuple[pd.Series, pd.Series, pd.Series]:
+        res = compute_bollinger_bands(series, window, num_std)
+        return res["upper"], res["middle"], res["lower"]
+
+    @staticmethod
+    def calculate_atr(df_bars: pd.DataFrame, period: int = 14) -> pd.Series:
+        close = df_bars["close"]
+        high = df_bars.get("high", close)
+        low = df_bars.get("low", close)
+        return compute_atr(high, low, close, period)
+
+    @staticmethod
+    def calculate_supertrend(
+        df_bars: pd.DataFrame, period: int = 10, multiplier: float = 3.0
+    ) -> Tuple[pd.Series, pd.Series]:
+        close = df_bars["close"]
+        high = df_bars.get("high", close)
+        low = df_bars.get("low", close)
+        res = compute_supertrend(high, low, close, period, multiplier)
+        numeric_dir = res["direction"].apply(lambda d: 1 if d == "BULLISH" else -1)
+        return res["supertrend"], numeric_dir
+
