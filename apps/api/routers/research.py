@@ -98,11 +98,67 @@ async def get_active_consensus_feed():
                 StructuredAgentOutput(
                     agent="Quant Analyst", asset=sym, thesis="Positive momentum factor alignment.",
                     bull_case="Top decile momentum score.", bear_case="Short term mean reversion risk.",
-                    evidence=["z-score +1.4"], score=81.0, confidence=0.88,
+                    evidence=["Statistical Z-Score +1.6"], score=80.0, confidence=0.88,
                 ),
             ],
-            market_regime=MarketRegime.BULL_TRENDING if "BTC" in sym or "NVDA" in sym else MarketRegime.SIDEWAYS_LOW_VOL,
+            market_regime=MarketRegime.BULL_TRENDING,
         )
         results.append(res)
-
     return results
+
+
+@router.get("/debate/latest")
+async def get_latest_debate(symbol: str = "AAPL"):
+    """Return live 2-round dialectic debate, adversarial critique, and supervisor synthesis."""
+    from ai.debate.dialect_debate import DialecticDebateEngine
+    from data.market.market_manager import get_market_data_manager
+    market_mgr = get_market_data_manager()
+    price_info = market_mgr.get_latest_price(symbol)
+    
+    engine = DialecticDebateEngine()
+    result = engine.run_debate(
+        asset=symbol,
+        market_data={
+            "price": price_info["price"],
+            "macro": {"cpi_yoy": 2.4, "fed_funds_rate": 4.75, "net_liquidity_trend": "EXPANDING"},
+            "indicators": {"rsi_14": 60.0, "supertrend_direction": "BULLISH", "ema_20": price_info["price"] * 0.98},
+            "fundamentals": {"revenue_growth_yoy": 22.0, "operating_margin": 32.0, "pe_ratio": 28.0},
+            "sentiment": {"news_sentiment_score": 0.70, "put_call_ratio": 0.65},
+        },
+        regime="BULL_TRENDING",
+    )
+    return result
+
+
+@router.get("/memory/search")
+async def search_vector_memory(query: str = "breakout momentum", top_k: int = 5):
+    """Search Qdrant episodic vector memory for historical trades and lessons."""
+    from ai.memory.qdrant_memory import vector_memory
+    results = vector_memory.search_similar(query_text=query, top_k=top_k)
+    return {
+        "query": query,
+        "results_count": len(results),
+        "total_memories_stored": vector_memory.count(),
+        "memories": results,
+    }
+
+
+@router.get("/autopsies/recent")
+async def get_recent_autopsies():
+    """Return forensic post-trade autopsies and mistake classifications."""
+    from ai.memory.qdrant_memory import vector_memory
+    items = list(vector_memory.memories.values())[-10:]
+    return [
+        {
+            "autopsy_id": m.memory_id,
+            "symbol": m.symbol,
+            "strategy_id": m.strategy_id,
+            "market_regime": m.market_regime,
+            "trade_pnl": m.trade_pnl,
+            "trade_pnl_pct": m.trade_pnl_pct,
+            "mistake_category": m.mistake_category,
+            "lesson_learned": m.lesson_learned,
+            "timestamp": m.timestamp,
+        }
+        for m in reversed(items)
+    ]

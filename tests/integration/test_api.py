@@ -96,3 +96,17 @@ def test_risk_status_and_circuit_breaker():
     reset_resp = client.post("/api/v1/risk/circuit-breaker/reset")
     assert reset_resp.status_code == 200
     assert reset_resp.json()["circuit_breaker_active"] is False
+
+
+def test_ai_debate_and_memory_endpoints():
+    debate_resp = client.get("/api/v1/research/debate/latest?symbol=AAPL")
+    assert debate_resp.status_code == 200
+    debate_data = debate_resp.json()
+    assert "round_1_theses" in debate_data
+    assert "synthesis" in debate_data
+
+    mem_resp = client.get("/api/v1/research/memory/search?query=breakout")
+    assert mem_resp.status_code == 200
+    mem_data = mem_resp.json()
+    assert "memories" in mem_data
+

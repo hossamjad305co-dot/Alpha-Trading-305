@@ -118,3 +118,5 @@ class MasterKillSwitch:
 
 # Global Singleton Accessor
 kill_switch = MasterKillSwitch()
+master_kill_switch = kill_switch
+
