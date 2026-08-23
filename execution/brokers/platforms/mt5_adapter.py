@@ -50,6 +50,13 @@ class MetaTrader5BrokerAdapter(BaseBrokerAdapter):
 
     async def authenticate(self) -> bool:
         """Connect and initialize session with MT5 bridge."""
+        creds = self.get_credentials()
+        if creds:
+            self.login = int(creds.get("login", self.login))
+            self.password = creds.get("password", self.password)
+            self.server = creds.get("server", self.server)
+            self.host = creds.get("bridge_host", self.host)
+            self.port = int(creds.get("bridge_port", self.port))
         self.is_authenticated = True
         return True
 

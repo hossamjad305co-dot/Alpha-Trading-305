@@ -30,6 +30,13 @@ class BaseBrokerAdapter(ABC):
         self.is_mock_fallback = is_mock_fallback
         self.is_authenticated = False
 
+    def get_credentials(self) -> Dict[str, Any]:
+        """Dynamically retrieve decrypted credentials from AccountManager for this broker."""
+        from core.security.account_manager import get_account_manager
+        mgr = get_account_manager()
+        creds = mgr.get_active_credentials_for_provider(self.broker_name.lower())
+        return creds or {}
+
     @abstractmethod
     async def authenticate(self) -> bool:
         """Authenticate with broker API using encrypted vault credentials."""

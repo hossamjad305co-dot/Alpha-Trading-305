@@ -38,8 +38,19 @@ class BinanceTestnetBroker:
         self.api_secret = api_secret or os.getenv("BINANCE_TESTNET_API_SECRET", "")
         self.base_url = base_url.rstrip("/")
 
+    def get_credentials(self) -> Dict[str, Any]:
+        from core.security.account_manager import get_account_manager
+        mgr = get_account_manager()
+        creds = mgr.get_active_credentials_for_provider("binance")
+        return creds or {}
+
     @property
     def is_configured(self) -> bool:
+        creds = self.get_credentials()
+        if creds:
+            self.api_key = creds.get("api_key", self.api_key)
+            self.api_secret = creds.get("api_secret", self.api_secret)
+            return True
         return bool(self.api_key and self.api_secret)
 
     def _sign_params(self, params: Dict[str, Any]) -> str:

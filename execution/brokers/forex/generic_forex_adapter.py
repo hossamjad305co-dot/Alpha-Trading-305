@@ -43,9 +43,16 @@ class GenericForexBrokerAdapter(BaseBrokerAdapter):
 
     @property
     def is_configured(self) -> bool:
+        creds = self.get_credentials()
+        if creds:
+            return True
         return bool(self.api_key and self.account_id)
 
     async def authenticate(self) -> bool:
+        creds = self.get_credentials()
+        if creds:
+            self.api_key = creds.get("api_key", creds.get("api_token", creds.get("access_token", self.api_key)))
+            self.account_id = creds.get("account_id", creds.get("client_key", self.account_id))
         self.is_authenticated = True
         return True
 

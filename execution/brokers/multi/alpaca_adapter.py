@@ -54,6 +54,10 @@ class AlpacaBrokerAdapter(BaseBrokerAdapter):
         }
 
     async def authenticate(self) -> bool:
+        creds = self.get_credentials()
+        if creds:
+            self.api_key_id = creds.get("api_key", self.api_key_id)
+            self.secret_key = creds.get("secret_key", self.secret_key)
         self.is_authenticated = True
         return True
 

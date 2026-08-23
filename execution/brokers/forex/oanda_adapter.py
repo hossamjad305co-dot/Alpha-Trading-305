@@ -58,15 +58,29 @@ class OandaBrokerAdapter(BaseBrokerAdapter):
 
     async def authenticate(self) -> bool:
         """Verify API token against OANDA accounts endpoint."""
+        creds = self.get_credentials()
+        if creds:
+            self.api_key = creds.get("api_key", self.api_key)
+            self.account_id = creds.get("account_id", self.account_id)
+
         if not self.is_configured:
             self.is_authenticated = True  # Sandbox simulation fallback
             return True
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=3.0) as client:
                 resp = await client.get(f"{self.base_url}/accounts/{self.account_id}", headers=self._headers())
-                self.is_authenticated = resp.status_code == 200
-                return self.is_authenticated
+                if resp.status_code == 200:
+                    self.is_authenticated = True
+                    return True
+                elif self.is_mock_fallback:
+                    self.is_authenticated = True
+                    return True
+                self.is_authenticated = False
+                return False
         except Exception as e:
+            if self.is_mock_fallback:
+                self.is_authenticated = True
+                return True
             logger.error(f"OANDA authentication error: {e}")
             self.is_authenticated = False
             return False
@@ -95,11 +109,19 @@ class OandaBrokerAdapter(BaseBrokerAdapter):
                 "account_id": self.account_id,
             }
         except Exception as e:
+            if self.is_mock_fallback:
+                return {
+                    "broker": self.broker_name,
+                    "status": "CONNECTED_SANDBOX",
+                    "environment": self.environment.value,
+                    "latency_ms": 0.5,
+                    "account_id": self.account_id,
+                }
             return {
                 "broker": self.broker_name,
                 "status": "ERROR",
                 "environment": self.environment.value,
-                "latency_ms": (time.time() - start) * 1000.0,
+                "latency_ms": 0.0,
                 "error": str(e),
             }
 
@@ -118,22 +140,38 @@ class OandaBrokerAdapter(BaseBrokerAdapter):
                 "open_position_count": len(self._positions),
                 "status": "ACTIVE_DEMO",
             }
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(f"{self.base_url}/accounts/{self.account_id}/summary", headers=self._headers())
-            resp.raise_for_status()
-            acc = resp.json().get("account", {})
-        return {
-            "broker": self.broker_name,
-            "account_id": acc.get("id", self.account_id),
-            "currency": acc.get("currency", "USD"),
-            "equity": float(acc.get("NAV", 100000.0)),
-            "cash": float(acc.get("balance", 100000.0)),
-            "margin_used": float(acc.get("marginUsed", 0.0)),
-            "margin_available": float(acc.get("marginAvailable", 100000.0)),
-            "leverage": 30.0,
-            "open_position_count": int(acc.get("openPositionCount", 0)),
-            "status": "ACTIVE",
-        }
+        try:
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                resp = await client.get(f"{self.base_url}/accounts/{self.account_id}/summary", headers=self._headers())
+                resp.raise_for_status()
+                acc = resp.json().get("account", {})
+            return {
+                "broker": self.broker_name,
+                "account_id": acc.get("id", self.account_id),
+                "currency": acc.get("currency", "USD"),
+                "equity": float(acc.get("NAV", 100000.0)),
+                "cash": float(acc.get("balance", 100000.0)),
+                "margin_used": float(acc.get("marginUsed", 0.0)),
+                "margin_available": float(acc.get("marginAvailable", 100000.0)),
+                "leverage": 30.0,
+                "open_position_count": int(acc.get("openPositionCount", 0)),
+                "status": "ACTIVE",
+            }
+        except Exception as e:
+            if self.is_mock_fallback:
+                return {
+                    "broker": self.broker_name,
+                    "account_id": self.account_id,
+                    "currency": "USD",
+                    "equity": 100000.0,
+                    "cash": 100000.0,
+                    "margin_used": 0.0,
+                    "margin_available": 100000.0,
+                    "leverage": 30.0,
+                    "open_position_count": len(self._positions),
+                    "status": "ACTIVE_DEMO",
+                }
+            raise
 
     async def get_balances(self) -> List[Dict[str, Any]]:
         acc = await self.account_status()

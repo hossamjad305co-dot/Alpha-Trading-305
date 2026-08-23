@@ -41,9 +41,16 @@ class GenericCryptoBrokerAdapter(BaseBrokerAdapter):
 
     @property
     def is_configured(self) -> bool:
+        creds = self.get_credentials()
+        if creds:
+            return True
         return bool(self.api_key and self.api_secret)
 
     async def authenticate(self) -> bool:
+        creds = self.get_credentials()
+        if creds:
+            self.api_key = creds.get("api_key", self.api_key)
+            self.api_secret = creds.get("api_secret", creds.get("private_key", self.api_secret))
         self.is_authenticated = True
         return True
 

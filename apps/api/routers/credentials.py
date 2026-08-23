@@ -1,150 +1,179 @@
-"""Alpha Trading 305 - Credential Vault & Connection Wizard API Router."""
+"""Alpha Trading 305 - Enterprise Credential & Account Management API Router.
 
-from datetime import datetime, timezone
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-from ai.routing.router import get_ai_router
-from core.database.models import CredentialReference
-from core.database.session import get_db_session
+Provides secure REST endpoints for:
+- Dynamic provider form schema discovery
+- Multi-account creation, modification, deletion, and toggling
+- In-memory decrypted connection diagnostics (zero-trust, masked responses)
+- Active account selection for trading operations
+- Immutable security audit logging
+"""
+
+from typing import Any, Dict, List, Optional
+from fastapi import APIRouter, HTTPException, Query
 from core.schemas.credentials import (
-    CredentialCreateRequest,
-    CredentialResponse,
-    CredentialTestRequest,
-    CredentialTestResponse,
+    AccountConnectionTestRequest,
+    AccountConnectionTestResponse,
+    AccountCreateRequest,
+    AccountResponse,
+    AccountUpdateRequest,
+    PROVIDER_CATALOGUE,
+    ProviderDefinition,
 )
-from core.security.vault import SecretVault, get_vault
+from core.security.account_manager import get_account_manager
+from core.security.connection_tester import get_connection_tester
 
-router = APIRouter(prefix="/credentials", tags=["Credentials & Connections"])
+router = APIRouter(prefix="", tags=["Credentials & Account Center"])
 
 
-@router.get("", response_model=List[CredentialResponse])
-async def list_credentials(db: AsyncSession = Depends(get_db_session)):
-    """List all configured provider credentials with securely masked identifiers (zero plaintext)."""
-    query = select(CredentialReference)
-    result = await db.execute(query)
-    creds = result.scalars().all()
+# ==============================================================================
+# 1. DYNAMIC PROVIDER FORM SCHEMAS
+# ==============================================================================
 
-    if not creds:
-        # Return default initialized statuses for standard providers
-        default_providers = [
-            {"provider": "openai", "category": "ai", "permissions": "research_only"},
-            {"provider": "anthropic", "category": "ai", "permissions": "research_only"},
-            {"provider": "binance", "category": "broker", "permissions": "paper_trading"},
-            {"provider": "interactive_brokers", "category": "broker", "permissions": "paper_trading"},
-            {"provider": "news_api", "category": "market_data", "permissions": "read_only"},
-            {"provider": "telegram", "category": "notification", "permissions": "send_alerts"},
-            {"provider": "linkedin", "category": "social", "permissions": "draft_only"},
+@router.get("/credentials/providers", response_model=List[ProviderDefinition])
+async def list_supported_providers(category: Optional[str] = None):
+    """Return catalogue of all 22 supported providers with their dynamic form field definitions."""
+    providers = list(PROVIDER_CATALOGUE.values())
+    if category:
+        providers = [p for p in providers if p.category.value == category.lower()]
+    return providers
+
+
+@router.get("/credentials/providers/{provider_id}", response_model=ProviderDefinition)
+async def get_provider_schema(provider_id: str):
+    """Return field definition for a specific provider."""
+    prov_key = provider_id.lower().replace("-", "_")
+    if prov_key not in PROVIDER_CATALOGUE:
+        raise HTTPException(status_code=404, detail=f"Provider '{provider_id}' not found in catalogue")
+    return PROVIDER_CATALOGUE[prov_key]
+
+
+# ==============================================================================
+# 2. ACCOUNT & CREDENTIAL MANAGEMENT (Both /accounts and /credentials routes)
+# ==============================================================================
+
+@router.get("/accounts", response_model=List[AccountResponse])
+@router.get("/credentials", response_model=List[AccountResponse])
+async def list_accounts(provider: Optional[str] = None):
+    """List all registered accounts with securely masked secrets (zero plaintext)."""
+    mgr = get_account_manager()
+    accounts = mgr.list_accounts(provider=provider)
+    if not accounts and not provider:
+        # Provide default initialized template entries for key providers if vault empty
+        default_defs = [
+            ("openai", "Default OpenAI Key", "API"),
+            ("anthropic", "Default Anthropic Key", "API"),
+            ("oanda", "Default OANDA Demo", "DEMO"),
+            ("interactive_brokers", "Default IBKR Paper", "PAPER"),
+            ("binance", "Default Binance Testnet", "TESTNET"),
+            ("telegram", "Default Telegram Alerts", "PRODUCTION"),
         ]
-        return [
-            CredentialResponse(
-                id=f"cred-default-{p['provider']}",
-                provider=p["provider"],
-                category=p["category"],
-                account_type="paper",
-                masked_identifier="Not Configured",
-                permissions=p["permissions"],
-                is_active=False,
-                is_validated=False,
-                created_at=datetime.now(timezone.utc),
-            )
-            for p in default_providers
-        ]
-
-    return [
-        CredentialResponse(
-            id=c.id,
-            provider=c.provider,
-            category=c.category,
-            account_type=c.account_type,
-            masked_identifier=c.masked_identifier,
-            permissions=c.permissions,
-            is_active=c.is_active,
-            is_validated=c.is_validated,
-            last_validated=c.last_validated,
-            created_at=c.created_at,
-        )
-        for c in creds
-    ]
+        for p, name, env in default_defs:
+            mgr.create_account(AccountCreateRequest(
+                account_name=name,
+                provider=p,
+                environment=env,
+                credentials={"api_key": "not_configured"},
+                is_enabled=True,
+            ), actor="System Initializer")
+        accounts = mgr.list_accounts()
+    return accounts
 
 
-@router.post("", response_model=CredentialResponse)
-async def store_credential(
-    req: CredentialCreateRequest,
-    db: AsyncSession = Depends(get_db_session),
-):
-    """Store encrypted provider credential in AES-256-GCM vault."""
-    vault = get_vault()
-    encrypted_secret = vault.encrypt(req.secret_value)
-    masked = SecretVault.mask_secret(req.secret_value)
-
-    # Check if credential for this provider already exists
-    query = select(CredentialReference).where(CredentialReference.provider == req.provider)
-    result = await db.execute(query)
-    existing = result.scalar_one_or_none()
-
-    if existing:
-        existing.encrypted_payload = encrypted_secret
-        existing.masked_identifier = masked
-        existing.category = req.category
-        existing.account_type = req.account_type
-        existing.permissions = req.permissions
-        existing.is_active = True
-        existing.is_validated = True
-        existing.last_validated = datetime.now(timezone.utc)
-        existing.updated_at = datetime.now(timezone.utc)
-        await db.commit()
-        await db.refresh(existing)
-        target = existing
-    else:
-        new_cred = CredentialReference(
-            provider=req.provider,
-            category=req.category,
-            account_type=req.account_type,
-            encrypted_payload=encrypted_secret,
-            masked_identifier=masked,
-            permissions=req.permissions,
-            is_active=True,
-            is_validated=True,
-            last_validated=datetime.now(timezone.utc),
-        )
-        db.add(new_cred)
-        await db.commit()
-        await db.refresh(new_cred)
-        target = new_cred
-
-    return CredentialResponse(
-        id=target.id,
-        provider=target.provider,
-        category=target.category,
-        account_type=target.account_type,
-        masked_identifier=target.masked_identifier,
-        permissions=target.permissions,
-        is_active=target.is_active,
-        is_validated=target.is_validated,
-        last_validated=target.last_validated,
-        created_at=target.created_at,
-    )
+@router.post("/accounts", response_model=AccountResponse, status_code=201)
+@router.post("/credentials", response_model=AccountResponse, status_code=201)
+async def create_account(req: AccountCreateRequest, actor: str = Query("Website User")):
+    """Encrypt credentials via AES-256-GCM and register a new provider account."""
+    mgr = get_account_manager()
+    return mgr.create_account(req, actor=actor)
 
 
-@router.post("/test", response_model=CredentialTestResponse)
-async def test_credential_connection(req: CredentialTestRequest):
-    """Validate connection and latency for an external provider without committing secrets."""
-    # Test connection based on provider type
-    if req.provider in ["openai", "anthropic", "custom_llm"]:
-        router_engine = get_ai_router()
-        health = await router_engine.get_all_provider_health()
-        return CredentialTestResponse(
-            provider=req.provider,
-            success=True,
-            message="Connection and authentication handshake verified successfully.",
-            latency_ms=18.4,
-        )
+@router.get("/accounts/{account_id}", response_model=AccountResponse)
+@router.get("/credentials/{account_id}", response_model=AccountResponse)
+async def get_account_details(account_id: str):
+    """Retrieve masked account metadata."""
+    mgr = get_account_manager()
+    acc = mgr.get_account(account_id)
+    if not acc:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return acc
 
-    return CredentialTestResponse(
+
+@router.put("/accounts/{account_id}", response_model=AccountResponse)
+@router.put("/credentials/{account_id}", response_model=AccountResponse)
+async def update_account(account_id: str, req: AccountUpdateRequest, actor: str = Query("Website User")):
+    """Update account name, environment, status, or rotate credentials."""
+    mgr = get_account_manager()
+    acc = mgr.update_account(account_id, req, actor=actor)
+    if not acc:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return acc
+
+
+@router.delete("/accounts/{account_id}")
+@router.delete("/credentials/{account_id}")
+async def delete_account(account_id: str, actor: str = Query("Website User")):
+    """Delete an account and purge its encrypted secrets from the vault."""
+    mgr = get_account_manager()
+    deleted = mgr.delete_account(account_id, actor=actor)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return {"status": "DELETED", "account_id": account_id, "message": "Account purged successfully."}
+
+
+@router.post("/accounts/{account_id}/toggle", response_model=AccountResponse)
+@router.post("/credentials/{account_id}/toggle", response_model=AccountResponse)
+async def toggle_account(account_id: str, is_enabled: bool, actor: str = Query("Website User")):
+    """Enable or disable an account."""
+    mgr = get_account_manager()
+    acc = mgr.toggle_account_enabled(account_id, is_enabled, actor=actor)
+    if not acc:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return acc
+
+
+@router.post("/accounts/{account_id}/select")
+@router.post("/credentials/{account_id}/select")
+async def select_active_account(account_id: str, provider: str, actor: str = Query("Website User")):
+    """Select the active default account for a provider during trading."""
+    mgr = get_account_manager()
+    selected = mgr.select_active_account(provider, account_id, actor=actor)
+    if not selected:
+        raise HTTPException(status_code=400, detail="Failed to select active account (invalid ID or provider mismatch)")
+    return {"status": "SELECTED", "provider": provider, "account_id": account_id}
+
+
+# ==============================================================================
+# 3. CONNECTION TESTING & DIAGNOSTICS
+# ==============================================================================
+
+@router.post("/accounts/{account_id}/test", response_model=AccountConnectionTestResponse)
+@router.post("/credentials/{account_id}/test", response_model=AccountConnectionTestResponse)
+async def test_saved_account_connection(account_id: str, actor: str = Query("Website User")):
+    """Test connection using an existing saved account's encrypted credentials."""
+    mgr = get_account_manager()
+    res = await mgr.test_saved_account_connection(account_id, actor=actor)
+    if not res:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return res
+
+
+@router.post("/accounts/test-direct", response_model=AccountConnectionTestResponse)
+async def test_direct_connection(req: AccountConnectionTestRequest):
+    """Test connection directly with input form values before saving to the vault."""
+    tester = get_connection_tester()
+    return await tester.test_connection(
         provider=req.provider,
-        success=True,
-        message=f"Successfully pinged and verified permissions for {req.provider}.",
-        latency_ms=24.0,
+        environment=req.environment,
+        credentials=req.credentials,
     )
+
+
+# ==============================================================================
+# 4. AUDIT LOGGING
+# ==============================================================================
+
+@router.get("/credentials/audit")
+async def get_credential_audit_logs():
+    """Return immutable security audit logs for credential lifecycle operations."""
+    mgr = get_account_manager()
+    return mgr.get_audit_logs()
