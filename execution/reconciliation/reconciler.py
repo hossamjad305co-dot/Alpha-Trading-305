@@ -18,6 +18,7 @@ Any critical mismatch immediately triggers an alert and enters SAFE_STATE.
 from datetime import datetime, timezone
 from enum import Enum
 import logging
+import time
 from typing import Any, Dict, List, Optional
 from core.events.bus import Event, EventType, get_event_bus
 from core.schemas.risk import PortfolioState
@@ -134,7 +135,7 @@ class PortfolioReconciler:
             if not result.is_clean:
                 logger.error(f"⚠️ RECONCILIATION DISCREPANCY on {adapter.broker_name}: {result.discrepancies}")
                 # Emit system audit event
-                self.event_bus.publish(
+                await self.event_bus.publish(
                     Event(
                         event_id=f"disc-{adapter.broker_name.lower()}-{int(time.time()*1000)}",
                         event_type=EventType.ALERT_NOTIFICATION,

@@ -171,3 +171,135 @@ async def get_reconciliation_history() -> List[Dict[str, Any]]:
     reconciler = get_portfolio_reconciler()
     return reconciler.get_latest_reconciliation_status()
 
+
+@router.post("/session/start")
+async def start_paper_session(actor: str = "Operator") -> Dict[str, Any]:
+    """Start autonomous continuous paper trading session."""
+    from execution.paper.session_store import PaperSessionStatus, get_paper_session_store
+    store = get_paper_session_store()
+    store.status = PaperSessionStatus.RUNNING
+    store.record_operator_action("START_SESSION", actor=actor, details={"session_id": store.session_id})
+    return {"status": "RUNNING", "session_id": store.session_id, "message": "Paper trading session is now active."}
+
+
+@router.post("/session/stop")
+async def stop_paper_session(actor: str = "Operator") -> Dict[str, Any]:
+    """Stop autonomous continuous paper trading session."""
+    from execution.paper.session_store import PaperSessionStatus, get_paper_session_store
+    store = get_paper_session_store()
+    store.status = PaperSessionStatus.PAUSED
+    store.record_operator_action("STOP_SESSION", actor=actor, details={"session_id": store.session_id})
+    return {"status": "PAUSED", "session_id": store.session_id, "message": "Paper trading session paused."}
+
+
+@router.post("/strategies/{strategy_id}/pause")
+async def pause_strategy(strategy_id: str, actor: str = "Operator") -> Dict[str, Any]:
+    """Pause execution for a specific quant strategy."""
+    from execution.paper.session_store import get_paper_session_store
+    store = get_paper_session_store()
+    store.paused_strategies.add(strategy_id)
+    if strategy_id in store.strategy_health:
+        store.strategy_health[strategy_id].is_active = False
+    store.record_operator_action("PAUSE_STRATEGY", actor=actor, details={"strategy_id": strategy_id})
+    return {"status": "PAUSED", "strategy_id": strategy_id}
+
+
+@router.post("/strategies/{strategy_id}/resume")
+async def resume_strategy(strategy_id: str, actor: str = "Operator") -> Dict[str, Any]:
+    """Resume execution for a specific quant strategy."""
+    from execution.paper.session_store import get_paper_session_store
+    store = get_paper_session_store()
+    store.paused_strategies.discard(strategy_id)
+    if strategy_id in store.strategy_health:
+        store.strategy_health[strategy_id].is_active = True
+    store.record_operator_action("RESUME_STRATEGY", actor=actor, details={"strategy_id": strategy_id})
+    return {"status": "ACTIVE", "strategy_id": strategy_id}
+
+
+@router.post("/brokers/{broker_id}/pause")
+async def pause_broker(broker_id: str, actor: str = "Operator") -> Dict[str, Any]:
+    """Pause routing to a specific broker adapter."""
+    from execution.paper.session_store import get_paper_session_store
+    store = get_paper_session_store()
+    store.paused_brokers.add(broker_id)
+    store.record_operator_action("PAUSE_BROKER", actor=actor, details={"broker_id": broker_id})
+    return {"status": "PAUSED", "broker_id": broker_id}
+
+
+@router.post("/brokers/{broker_id}/resume")
+async def resume_broker(broker_id: str, actor: str = "Operator") -> Dict[str, Any]:
+    """Resume routing to a specific broker adapter."""
+    from execution.paper.session_store import get_paper_session_store
+    store = get_paper_session_store()
+    store.paused_brokers.discard(broker_id)
+    store.record_operator_action("RESUME_BROKER", actor=actor, details={"broker_id": broker_id})
+    return {"status": "ACTIVE", "broker_id": broker_id}
+
+
+@router.post("/reconcile-now")
+async def reconcile_all_brokers_now() -> Dict[str, Any]:
+    """Trigger immediate two-way reconciliation across all 17 registered broker adapters."""
+    from core.schemas.risk import PortfolioState
+    from execution.brokers.registry import get_broker_registry
+    from execution.paper.session_store import get_paper_session_store
+    from execution.reconciliation.reconciler import get_portfolio_reconciler
+
+    registry = get_broker_registry()
+    reconciler = get_portfolio_reconciler()
+    store = get_paper_session_store()
+
+    portfolio = PortfolioState(
+        total_equity=store.current_equity,
+        cash_balance=store.cash_balance,
+        margin_available=store.margin_available,
+    )
+
+    results = []
+    for broker_id in registry.list_brokers():
+        adapter = registry.get_adapter(broker_id)
+        res = await reconciler.reconcile_broker(adapter, portfolio, local_open_orders=[])
+        results.append(res.to_dict())
+
+    return {"status": "RECONCILIATION_COMPLETED", "brokers_reconciled": len(results), "results": results}
+
+
+@router.post("/simulate-30d")
+async def run_30_day_simulation_endpoint() -> Dict[str, Any]:
+    """Run full 30-day realistic continuous paper simulation with diverse market regimes and fault injection."""
+    from execution.paper.multi_day_simulator import get_multi_day_simulator
+    simulator = get_multi_day_simulator()
+    return await simulator.run_30_day_simulation(trades_per_day=4)
+
+
+@router.get("/telemetry")
+async def get_session_telemetry() -> Dict[str, Any]:
+    """Return institutional mathematical telemetry (VaR, CVaR, Sharpe, Sortino, Calmar, Exposure)."""
+    from execution.paper.session_store import get_paper_session_store
+    store = get_paper_session_store()
+    return store.compute_telemetry().model_dump()
+
+
+@router.get("/strategies/health")
+async def get_strategies_health() -> Dict[str, Any]:
+    """Return performance and risk breakdown for each quantitative strategy."""
+    from execution.paper.session_store import get_paper_session_store
+    store = get_paper_session_store()
+    return {k: v.model_dump() for k, v in store.strategy_health.items()}
+
+
+@router.get("/agents/health")
+async def get_agents_health() -> Dict[str, Any]:
+    """Return execution metrics and disagreement statistics for each swarm agent."""
+    from execution.paper.session_store import get_paper_session_store
+    store = get_paper_session_store()
+    return {k: v.model_dump() for k, v in store.agent_health.items()}
+
+
+@router.get("/daily-reports")
+async def get_daily_reports() -> List[Dict[str, Any]]:
+    """Return all historical End-of-Day (EOD) audit reports."""
+    from execution.paper.session_store import get_paper_session_store
+    store = get_paper_session_store()
+    return [r.model_dump() for r in store.daily_reports]
+
+
