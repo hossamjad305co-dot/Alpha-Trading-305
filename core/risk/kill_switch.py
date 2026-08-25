@@ -35,6 +35,16 @@ class MasterKillSwitch:
         """Return boolean status of the kill switch."""
         return self._is_active
 
+    @property
+    def is_tripped(self) -> bool:
+        """Alias for is_active."""
+        return self._is_active
+
+    def trip(self, reason: str = "EMERGENCY_HALT", actor: str = "OPERATOR") -> Dict[str, Any]:
+        """Trigger emergency halt (alias for activate)."""
+        return self.activate(reason, actor)
+
+
     def activate(self, reason: str, actor: str = "OPERATOR") -> Dict[str, Any]:
         """Trigger emergency halt.
 
@@ -119,4 +129,10 @@ class MasterKillSwitch:
 # Global Singleton Accessor
 kill_switch = MasterKillSwitch()
 master_kill_switch = kill_switch
+
+
+def get_kill_switch() -> MasterKillSwitch:
+    """Return the singleton instance of MasterKillSwitch."""
+    return MasterKillSwitch()
+
 

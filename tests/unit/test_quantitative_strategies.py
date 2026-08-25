@@ -84,6 +84,7 @@ def test_strategy_signal_to_proposal_conversion_and_risk_evaluation(sample_ohlcv
     sig.entry_price = 150.0
     sig.stop_price = 145.0
     sig.target_price = 160.0
+    sig.confidence = 0.85
 
     proposal = sig.to_trade_proposal(account_id="acc-test-01", quantity=10.0)
     assert proposal is not None
@@ -94,9 +95,11 @@ def test_strategy_signal_to_proposal_conversion_and_risk_evaluation(sample_ohlcv
     assert proposal.limit_price == 150.0
 
     # Evaluate through Risk Engine and execute via Order Manager
+    from core.execution.execution_policy import ExecutionPolicyEngine, TradingVelocityConfig
     risk = DeterministicRiskEngine(RiskConfiguration(max_single_position_pct=0.10))
     broker = MockBroker()
-    om = OrderManager(risk_engine_instance=risk, broker_instance=broker)
+    ep = ExecutionPolicyEngine(TradingVelocityConfig(min_entry_interval_sec=0))
+    om = OrderManager(risk_engine_instance=risk, broker_instance=broker, execution_policy_instance=ep)
     portfolio = PortfolioState(total_equity=100000.0, cash_balance=100000.0, margin_available=100000.0)
 
     exec_res = om.submit_proposal(proposal, portfolio, market_price=150.0)

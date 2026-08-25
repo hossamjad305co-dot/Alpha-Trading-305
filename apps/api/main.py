@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from apps.api.routers import (
     auth,
     brokers,
+    control_center,
     credentials,
     integrations,
     learning,
@@ -14,6 +15,7 @@ from apps.api.routers import (
     quant,
     research,
     risk,
+    security,
     strategies,
     system,
 )
@@ -63,9 +65,10 @@ def create_app() -> FastAPI:
     )
 
     # CORS configuration for frontend dashboard
+    cors_origins = [o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=cors_origins if cors_origins else ["*"],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -74,7 +77,9 @@ def create_app() -> FastAPI:
     # Mount API Routers under /api/v1
     api_v1 = "/api/v1"
     app.include_router(auth.router, prefix=api_v1)
+    app.include_router(security.router, prefix=api_v1)
     app.include_router(brokers.router, prefix=api_v1)
+    app.include_router(control_center.router, prefix=api_v1)
     app.include_router(credentials.router, prefix=api_v1)
     app.include_router(market.router, prefix=api_v1)
     app.include_router(research.router, prefix=api_v1)
@@ -85,6 +90,7 @@ def create_app() -> FastAPI:
     app.include_router(learning.router, prefix=api_v1)
     app.include_router(integrations.router, prefix=api_v1)
     app.include_router(system.router, prefix=api_v1)
+
 
     # Direct health & root endpoints
     @app.get("/")

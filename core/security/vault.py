@@ -13,7 +13,14 @@ class SecretVault:
     """Provides authenticated AES-256-GCM encryption and decryption for API secrets and credentials."""
 
     def __init__(self, master_key: Optional[str] = None):
-        raw_key = master_key or get_settings().VAULT_ENCRYPTION_KEY
+        settings = get_settings()
+        raw_key = master_key or settings.VAULT_ENCRYPTION_KEY
+        if settings.APP_ENV.lower() == "production" and (not raw_key or raw_key == "alpha305-vault-aes-key-32chars!!"):
+            raise RuntimeError(
+                "CRITICAL SECURITY VIOLATION: Production environment requires a dedicated, non-default VAULT_ENCRYPTION_KEY."
+            )
+        if not raw_key:
+            raise ValueError("Vault master encryption key cannot be empty.")
         # Derive fixed 256-bit (32-byte) key using SHA-256
         self._key = hashlib.sha256(raw_key.encode("utf-8")).digest()
         self._aesgcm = AESGCM(self._key)

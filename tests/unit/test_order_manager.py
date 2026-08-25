@@ -12,9 +12,14 @@ from execution.state_machine import OrderState
 
 @pytest.fixture(autouse=True)
 def clean_state():
+    from core.execution.execution_policy import get_execution_policy_engine
     kill_switch.reset_for_testing()
+    ep = get_execution_policy_engine()
+    ep.reset_for_testing()
+    ep.config.min_entry_interval_sec = 0
     yield
     kill_switch.reset_for_testing()
+    ep.reset_for_testing()
 
 
 @pytest.fixture

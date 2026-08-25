@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     DASHBOARD_PORT: int = Field(default=3000, description="Frontend dashboard port")
     DEBUG: bool = Field(default=True, description="Debug mode")
     LOG_LEVEL: str = Field(default="INFO", description="Logging level")
+    CORS_ORIGINS: str = Field(
+        default="*",
+        description="Comma-separated allowed CORS origins, e.g. 'https://alpha-trading-305.vercel.app,http://localhost:3000'",
+    )
 
     # Security & Encryption (AES-256-GCM Vault & JWT)
     SECRET_KEY: str = Field(
@@ -53,6 +57,13 @@ class Settings(BaseSettings):
         description="SAFETY SWITCH: Must be explicitly True to route orders to live brokers",
     )
 
+    # ZERO-COST PURE QUANT MODE
+    # If True, enforces 100% mathematical/quant execution with $0.00 LLM token spend.
+    ZERO_TOKEN_QUANT_MODE: bool = Field(
+        default=True,
+        description="Zero-Cost Pure Quant Mode: 100% mathematical engine execution with 0 LLM API spend",
+    )
+
     # Default Paper Trading Capital
     PAPER_INITIAL_CAPITAL: float = Field(
         default=100000.0,
@@ -62,6 +73,13 @@ class Settings(BaseSettings):
     # AI Provider Optional Default Keys
     OPENAI_API_KEY: Optional[str] = None
     ANTHROPIC_API_KEY: Optional[str] = None
+    GEMINI_API_KEY: Optional[str] = None
+    DEEPSEEK_API_KEY: Optional[str] = None
+    KIMI_API_KEY: Optional[str] = None
+    KIMI_BASE_URL: str = "https://api.moonshot.cn/v1"
+    KIMI_MODEL: Optional[str] = None
+    MAGNIFIC_API_KEY: Optional[str] = None
+    MAGNIFIC_BASE_URL: str = "https://api.magnific.ai/v1"
     CUSTOM_LLM_BASE_URL: Optional[str] = None
     CUSTOM_LLM_API_KEY: Optional[str] = None
 
@@ -103,3 +121,7 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Return cached application settings singleton."""
     return Settings()
+
+
+settings = get_settings()
+

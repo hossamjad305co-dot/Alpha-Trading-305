@@ -34,13 +34,21 @@ class RiskConfiguration(BaseModel):
     max_total_drawdown_pct: float = Field(default=0.12, description="Max peak-to-trough portfolio drawdown (e.g. 12%)")
     max_gross_leverage: float = Field(default=2.0, description="Max total portfolio gross leverage (e.g. 2.0x)")
     max_single_position_pct: float = Field(default=0.10, description="Max single asset allocation of total NAV (e.g. 10%)")
+    max_forex_exposure_pct: float = Field(default=0.30, description="Max aggregate forex allocation of total NAV (e.g. 30%)")
+    max_stocks_exposure_pct: float = Field(default=1.0, description="Max aggregate stock allocation of total NAV (e.g. 100% default)")
     max_crypto_exposure_pct: float = Field(default=0.25, description="Max aggregate crypto allocation of total NAV (e.g. 25%)")
     max_sector_exposure_pct: float = Field(default=0.35, description="Max single sector allocation of total NAV (e.g. 35%)")
     max_order_adv_pct: float = Field(default=0.02, description="Max order size as percentage of 20-day ADV (e.g. 2%)")
     max_order_dollar_value: float = Field(default=50000.0, description="Absolute ceiling on a single order size in USD")
+    max_forex_single_position: float = Field(default=50000.0, description="Max single position size in USD for Forex")
+    max_forex_leverage: float = Field(default=50.0, description="Max leverage for Forex")
+    forex_enabled: bool = Field(default=True, description="Whether Forex asset class is enabled")
+    stocks_enabled: bool = Field(default=True, description="Whether Stocks asset class is enabled")
+    crypto_enabled: bool = Field(default=True, description="Whether Crypto asset class is enabled")
     require_stop_loss: bool = Field(default=False, description="Whether an explicit stop-loss is mandatory")
-    allowed_asset_classes: List[str] = Field(default_factory=lambda: ["EQUITY", "ETF", "CRYPTO", "FX", "COMMODITY"])
+    allowed_asset_classes: List[str] = Field(default_factory=lambda: ["EQUITY", "ETF", "CRYPTO", "FX", "FOREX", "COMMODITY"])
     authorized_strategies: List[str] = Field(default_factory=lambda: ["*"])  # * means all registered strategies
+
 
 
 class PositionState(BaseModel):

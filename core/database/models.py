@@ -440,3 +440,285 @@ class SystemAlertRecord(Base):
     source = Column(String(64), nullable=False)
     message = Column(Text, nullable=False)
     is_resolved = Column(Boolean, default=False)
+
+
+# ==============================================================================
+# 3. CONTROL CENTER & HARD RISK POLICY ENTITIES
+# ==============================================================================
+
+class CapitalAllocationPolicy(Base):
+    """Operator Capital Allocation policy (Forex, Stocks, Crypto, Cash Reserve) & Profit policy."""
+    __tablename__ = "capital_allocation_policies"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    version = Column(Integer, default=1, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    
+    # Target allocations (0.0 to 1.0)
+    forex_pct = Column(Float, default=0.30, nullable=False)
+    stocks_pct = Column(Float, default=0.30, nullable=False)
+    crypto_pct = Column(Float, default=0.10, nullable=False)
+    cash_reserve_pct = Column(Float, default=0.30, nullable=False)
+    
+    # Profit distribution policy
+    reinvestment_pct = Column(Float, default=0.50, nullable=False)
+    profit_reserve_pct = Column(Float, default=0.30, nullable=False)
+    withdrawal_target_pct = Column(Float, default=0.20, nullable=False)
+    
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    updated_by = Column(String(100), default="operator", nullable=False)
+
+
+class ForexRiskPolicy(Base):
+    """Forex-specific hard deterministic risk parameters."""
+    __tablename__ = "forex_risk_policies"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    is_enabled = Column(Boolean, default=True, nullable=False)
+    max_capital_allocation_usd = Column(Float, default=3000.0, nullable=False)
+    max_gross_exposure_usd = Column(Float, default=10000.0, nullable=False)
+    max_single_position_usd = Column(Float, default=1000.0, nullable=False)
+    max_leverage = Column(Float, default=30.0, nullable=False)
+    risk_per_trade_pct = Column(Float, default=0.01, nullable=False)
+    max_daily_loss_usd = Column(Float, default=250.0, nullable=False)
+    
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class AgentControlPolicy(Base):
+    """AI agent autonomy mode, environment, and asset/strategy execution permissions."""
+    __tablename__ = "agent_control_policies"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    operating_mode = Column(String(32), default="SEMI_AUTONOMOUS", nullable=False)  # ADVISORY, SEMI_AUTONOMOUS, FULLY_AUTONOMOUS
+    environment = Column(String(16), default="PAPER", nullable=False)  # PAPER, LIVE
+    forex_enabled = Column(Boolean, default=True, nullable=False)
+    stocks_enabled = Column(Boolean, default=False, nullable=False)
+    crypto_enabled = Column(Boolean, default=False, nullable=False)
+    strategy_permissions_json = Column(Text, default='{"HMM_MOMENTUM": true, "STAT_ARB": true, "MEAN_REVERSION": true, "BREAKOUT": true}', nullable=False)
+    live_confirmation_hash = Column(String(256), nullable=True)
+    live_enabled_at = Column(DateTime(timezone=True), nullable=True)
+    
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class ConfigurationAuditLog(Base):
+    """Immutable audit trail for all Control Center and Risk policy mutations."""
+    __tablename__ = "configuration_audit_logs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    timestamp = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
+    operator = Column(String(100), default="operator", nullable=False)
+    ip_address = Column(String(45), nullable=True)
+    section = Column(String(50), nullable=False)  # CAPITAL_ALLOCATION, FOREX_RISK, AGENT_CONTROL, SECURITY, AI_CONFIG, NEWS, NOTIFICATIONS
+    setting_key = Column(String(100), nullable=False)
+    old_value = Column(Text, nullable=False)
+    new_value = Column(Text, nullable=False)
+    reason = Column(Text, nullable=True)
+
+
+class SecurityPolicyRecord(Base):
+    """Persistent 4-Tier Security & Multi-Factor Auth Configuration."""
+    __tablename__ = "security_policies"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    mode = Column(String(32), default="MODE_A", nullable=False)  # MODE_A, MODE_B, MODE_C, MODE_D
+    password_count_required = Column(Integer, default=1, nullable=False)
+    otp_count_required = Column(Integer, default=1, nullable=False)
+    enabled_otp_channels_json = Column(Text, default='["TOTP", "EMAIL"]', nullable=False)
+    primary_otp_channel = Column(String(32), default="TOTP", nullable=False)
+    secondary_otp_channel = Column(String(32), default="EMAIL", nullable=True)
+    max_failed_attempts = Column(Integer, default=5, nullable=False)
+    lockout_duration_minutes = Column(Integer, default=15, nullable=False)
+    otp_expiration_seconds = Column(Integer, default=300, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    updated_by = Column(String(100), default="operator", nullable=False)
+
+
+class AIProviderPolicy(Base):
+    """Persistent AI Provider Model Selection & Task Role Assignments."""
+    __tablename__ = "ai_provider_policies"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    primary_provider = Column(String(64), default="openai", nullable=False)
+    secondary_provider = Column(String(64), default="anthropic", nullable=False)
+    fallback_provider = Column(String(64), default="mock", nullable=False)
+    role_assignments_json = Column(Text, default='{"MACRO": "openai", "TECHNICAL": "anthropic", "FUNDAMENTAL": "gemini", "SENTIMENT": "gemini", "DEVILS_ADVOCATE": "anthropic", "SUPERVISOR": "openai", "QUANT": "deepseek"}', nullable=False)
+    daily_token_limit = Column(Integer, default=1000000, nullable=False)
+    daily_cost_budget_usd = Column(Float, default=25.0, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class MarketIntelligencePolicy(Base):
+    """Persistent News & Economic Data Source Configuration."""
+    __tablename__ = "market_intelligence_policies"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    enabled_news_sources_json = Column(Text, default='["bloomberg", "reuters", "wsj", "coindesk"]', nullable=False)
+    enabled_macro_sources_json = Column(Text, default='["fred", "fmp", "alphavantage"]', nullable=False)
+    news_polling_interval_sec = Column(Integer, default=60, nullable=False)
+    macro_polling_interval_sec = Column(Integer, default=300, nullable=False)
+    min_trust_score_pct = Column(Float, default=0.70, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class NotificationPolicy(Base):
+    """Persistent Notification & Alert Channel Configuration."""
+    __tablename__ = "notification_policies"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    telegram_enabled = Column(Boolean, default=True, nullable=False)
+    email_enabled = Column(Boolean, default=True, nullable=False)
+    webhooks_enabled = Column(Boolean, default=False, nullable=False)
+    alert_on_risk_rejection = Column(Boolean, default=True, nullable=False)
+    alert_on_daily_loss_breach = Column(Boolean, default=True, nullable=False)
+    alert_on_kill_switch = Column(Boolean, default=True, nullable=False)
+    alert_on_security_event = Column(Boolean, default=True, nullable=False)
+    alert_on_broker_disconnect = Column(Boolean, default=True, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class SystemPreferencePolicy(Base):
+    """Platform Display, Timezone & Personalization Preferences."""
+    __tablename__ = "system_preference_policies"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    base_currency = Column(String(8), default="USD", nullable=False)
+    display_timezone = Column(String(64), default="UTC", nullable=False)
+    ui_theme = Column(String(16), default="dark", nullable=False)
+    chart_candle_style = Column(String(16), default="candlestick", nullable=False)
+    auto_refresh_interval_sec = Column(Integer, default=5, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class TradingVelocityPolicy(Base):
+    """Persistent Trading Velocity, Concurrency Limits & Execution Policy Configuration."""
+    __tablename__ = "trading_velocity_policies"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    tempo = Column(String(32), default="BALANCED", nullable=False)  # CONSERVATIVE | BALANCED | ACTIVE | AGGRESSIVE | CUSTOM
+    max_concurrent_positions = Column(Integer, default=20, nullable=False)
+    max_concurrent_orders = Column(Integer, default=10, nullable=False)
+    max_trades_per_hour = Column(Integer, default=12, nullable=False)
+    max_trades_per_day = Column(Integer, default=40, nullable=False)
+    min_entry_interval_sec = Column(Integer, default=60, nullable=False)
+    min_ai_confidence_pct = Column(Float, default=70.0, nullable=False)
+    min_expected_risk_reward = Column(Float, default=1.80, nullable=False)
+    max_active_capital_deployment_pct = Column(Float, default=60.0, nullable=False)
+    max_portfolio_exposure_pct = Column(Float, default=55.0, nullable=False)
+    asset_limits_json = Column(Text, default='{}', nullable=False)
+    configuration_risk_score = Column(Float, default=32.5, nullable=False)
+    configuration_risk_level = Column(String(16), default="MODERATE", nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    updated_by = Column(String(100), default="operator", nullable=False)
+
+
+class AISwarmPolicy(Base):
+    """Persistent Adaptive AI Swarm Orchestrator Configuration & Resource Caps."""
+    __tablename__ = "ai_swarm_policies"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    swarm_mode = Column(String(32), default="ADAPTIVE", nullable=False)  # FIXED | ADAPTIVE | COST_OPTIMIZED | SPEED_OPTIMIZED | MAXIMUM_INTELLIGENCE | CUSTOM
+    max_parallel_agents = Column(Integer, default=16, nullable=False)
+    max_agents_per_role = Column(Integer, default=3, nullable=False)
+    max_daily_token_budget = Column(Integer, default=2000000, nullable=False)
+    max_daily_ai_cost = Column(Float, default=50.0, nullable=False)
+    max_request_rate_per_min = Column(Integer, default=60, nullable=False)
+    max_ai_latency_sec = Column(Float, default=10.0, nullable=False)
+    max_concurrent_ai_requests = Column(Integer, default=8, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    updated_by = Column(String(100), default="operator", nullable=False)
+
+
+class AIModelRoutingPolicy(Base):
+    """Persistent Role-to-Model Routing Matrix Configuration."""
+    __tablename__ = "ai_model_routing_policies"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    role = Column(String(64), unique=True, index=True, nullable=False)
+    primary_model_id = Column(String(64), nullable=False)
+    fallback_model_id = Column(String(64), nullable=False)
+    priority = Column(Integer, default=1, nullable=False)
+    enabled = Column(Boolean, default=True, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class CapitalStateRecord(Base):
+    """Authoritative capital, margin, and Daily Loss Lock snapshot record."""
+    __tablename__ = "capital_state_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    account_capital = Column(Float, default=400.0, nullable=False)
+    cash_balance = Column(Float, default=400.0, nullable=False)
+    available_capital = Column(Float, default=400.0, nullable=False)
+    deployed_capital = Column(Float, default=0.0, nullable=False)
+    reserved_capital = Column(Float, default=0.0, nullable=False)
+    unrealized_pnl = Column(Float, default=0.0, nullable=False)
+    realized_pnl = Column(Float, default=0.0, nullable=False)
+    daily_pnl = Column(Float, default=0.0, nullable=False)
+    daily_return_pct = Column(Float, default=0.0, nullable=False)
+    peak_equity = Column(Float, default=400.0, nullable=False)
+    current_drawdown_pct = Column(Float, default=0.0, nullable=False)
+    max_allowed_daily_drawdown_pct = Column(Float, default=1.5, nullable=False)
+    max_daily_loss_usd = Column(Float, default=6.0, nullable=False)
+    is_daily_loss_locked = Column(Boolean, default=False, nullable=False)
+    timestamp = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class TradeCostBreakdown(Base):
+    """Normalized transaction cost attribution per trade."""
+    __tablename__ = "trade_cost_breakdowns"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    trade_id = Column(String(64), unique=True, index=True, nullable=False)
+    symbol = Column(String(32), index=True, nullable=False)
+    asset_class = Column(String(32), nullable=False)
+    strategy_id = Column(String(64), index=True, nullable=False)
+    quantity = Column(Float, nullable=False)
+    entry_price = Column(Float, nullable=False)
+    exit_price = Column(Float, nullable=False)
+    gross_pnl_usd = Column(Float, nullable=False)
+    fees_usd = Column(Float, nullable=False)
+    spread_usd = Column(Float, nullable=False)
+    slippage_usd = Column(Float, nullable=False)
+    ai_cost_usd = Column(Float, nullable=False)
+    market_impact_usd = Column(Float, nullable=False)
+    total_friction_usd = Column(Float, nullable=False)
+    net_pnl_usd = Column(Float, nullable=False)
+    net_return_pct = Column(Float, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class DrawdownGovernorState(Base):
+    """Persistent state of the Drawdown Governor & Profit Protection."""
+    __tablename__ = "drawdown_governor_states"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    stage = Column(String(32), default="NORMAL", nullable=False)
+    profit_protection_mode = Column(String(32), default="NORMAL", nullable=False)
+    consecutive_losses = Column(Integer, default=0, nullable=False)
+    peak_daily_profit_usd = Column(Float, default=0.0, nullable=False)
+    daily_loss_limit_pct = Column(Float, default=1.5, nullable=False)
+    allow_new_entries = Column(Boolean, default=True, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+class OpportunityFlowMetric(Base):
+    """Opportunity funnel telemetry snapshot."""
+    __tablename__ = "opportunity_flow_metrics"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    scanned_count = Column(Integer, default=0, nullable=False)
+    qualified_count = Column(Integer, default=0, nullable=False)
+    rejected_count = Column(Integer, default=0, nullable=False)
+    ai_analyzed_count = Column(Integer, default=0, nullable=False)
+    risk_approved_count = Column(Integer, default=0, nullable=False)
+    executed_count = Column(Integer, default=0, nullable=False)
+    qualification_rate_pct = Column(Float, default=0.0, nullable=False)
+    execution_rate_pct = Column(Float, default=0.0, nullable=False)
+    rejection_rate_pct = Column(Float, default=0.0, nullable=False)
+    recorded_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+
+

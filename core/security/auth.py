@@ -8,7 +8,9 @@ from passlib.context import CryptContext
 from pydantic import BaseModel
 from core.config.settings import get_settings
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+import hashlib
+import os
+
 ALGORITHM = "HS256"
 
 
@@ -27,14 +29,46 @@ class TokenData(BaseModel):
     user_id: Optional[str] = None
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify raw password against bcrypt hash."""
-    return pwd_context.verify(plain_password, hashed_password)
+try:
+    import bcrypt
 
+    def get_password_hash(password: str) -> str:
+        """Hash password with bcrypt."""
+        salt = bcrypt.gensalt()
+        return bcrypt.hashpw(password.encode("utf-8"), salt).decode("utf-8")
 
-def get_password_hash(password: str) -> str:
-    """Hash password with bcrypt."""
-    return pwd_context.hash(password)
+    def verify_password(plain_password: str, hashed_password: str) -> bool:
+        """Verify raw password against bcrypt or pbkdf2 hash."""
+        if hashed_password.startswith("$2b$") or hashed_password.startswith("$2a$"):
+            try:
+
+                return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
+            except Exception:
+                return False
+        # Fallback PBKDF2
+        try:
+            salt_hex, hash_hex = hashed_password.split(":")
+            calc = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), bytes.fromhex(salt_hex), 100000).hex()
+            return calc == hash_hex
+        except Exception:
+            return False
+
+except ImportError:
+    def get_password_hash(password: str) -> str:
+        """Hash password with SHA256 PBKDF2 fallback."""
+        salt = os.urandom(16)
+        h = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100000)
+        return f"{salt.hex()}:{h.hex()}"
+
+    def verify_password(plain_password: str, hashed_password: str) -> bool:
+        """Verify raw password against pbkdf2 hash."""
+        try:
+            salt_hex, hash_hex = hashed_password.split(":")
+            calc = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), bytes.fromhex(salt_hex), 100000).hex()
+            return calc == hash_hex
+        except Exception:
+            return False
+
 
 
 def create_access_token(data: Dict[str, Any], expires_delta: Optional[timedelta] = None) -> str:

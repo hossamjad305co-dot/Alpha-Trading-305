@@ -146,7 +146,51 @@ class DeterministicRiskEngine:
         # ======================================================================
         # CHECK 5: Asset Class & Sector Exposure Limits
         # ======================================================================
-        if proposal.asset_class == "CRYPTO":
+        asset_cls = (proposal.asset_class or "EQUITY").upper()
+        
+        # Asset Class Enablement Check
+        if asset_cls in ["FX", "FOREX"] and not self.config.forex_enabled:
+            failed_checks.append(RiskCheckName.EXPOSURE_LIMITS.value)
+            reasons.append("Forex asset class trading is disabled by operator policy")
+        elif asset_cls in ["EQUITY", "STOCKS"] and not self.config.stocks_enabled:
+            failed_checks.append(RiskCheckName.EXPOSURE_LIMITS.value)
+            reasons.append("Stocks asset class trading is disabled by operator policy")
+        elif asset_cls == "CRYPTO" and not self.config.crypto_enabled:
+            failed_checks.append(RiskCheckName.EXPOSURE_LIMITS.value)
+            reasons.append("Crypto asset class trading is disabled by operator policy")
+        elif asset_cls in ["FX", "FOREX"]:
+            existing_fx_val = sum(
+                abs(p.quantity * p.current_price)
+                for p in portfolio.positions.values()
+                if p.asset_class in ["FX", "FOREX"]
+            )
+            max_fx_val = portfolio.total_equity * self.config.max_forex_exposure_pct
+            rem_fx_val = max(0.0, max_fx_val - existing_fx_val)
+            if (existing_fx_val + (allocated_qty * ref_price)) > max_fx_val:
+                failed_checks.append(RiskCheckName.EXPOSURE_LIMITS.value)
+                reasons.append(
+                    f"Aggregate Forex exposure limit reached: projected ${existing_fx_val + (allocated_qty * ref_price):.2f} > max allowed ${max_fx_val:.2f} ({self.config.max_forex_exposure_pct*100:.1f}% NAV)"
+                )
+            else:
+                passed_checks.append(RiskCheckName.EXPOSURE_LIMITS.value)
+        elif asset_cls in ["EQUITY", "STOCKS"]:
+            if self.config.max_stocks_exposure_pct is not None and self.config.max_stocks_exposure_pct < 1.0:
+                existing_stocks_val = sum(
+                    abs(p.quantity * p.current_price)
+                    for p in portfolio.positions.values()
+                    if p.asset_class in ["EQUITY", "STOCKS"] or not p.asset_class
+                )
+                max_stocks_val = portfolio.total_equity * self.config.max_stocks_exposure_pct
+                if (existing_stocks_val + (allocated_qty * ref_price)) > max_stocks_val:
+                    failed_checks.append(RiskCheckName.EXPOSURE_LIMITS.value)
+                    reasons.append(
+                        f"Aggregate Stocks exposure limit reached: projected ${existing_stocks_val + (allocated_qty * ref_price):.2f} > max allowed ${max_stocks_val:.2f} ({self.config.max_stocks_exposure_pct*100:.1f}% NAV)"
+                    )
+                else:
+                    passed_checks.append(RiskCheckName.EXPOSURE_LIMITS.value)
+            else:
+                passed_checks.append(RiskCheckName.EXPOSURE_LIMITS.value)
+        elif asset_cls == "CRYPTO":
             existing_crypto_val = sum(
                 abs(p.quantity * p.current_price)
                 for p in portfolio.positions.values()
@@ -172,6 +216,7 @@ class DeterministicRiskEngine:
                 passed_checks.append(RiskCheckName.EXPOSURE_LIMITS.value)
         else:
             passed_checks.append(RiskCheckName.EXPOSURE_LIMITS.value)
+
 
         # ======================================================================
         # CHECK 6: Position Size & ADV Liquidity Limits
