@@ -27,14 +27,23 @@ class RiskEngine:
         max_portfolio_drawdown: float = 0.12,
         max_daily_loss: float = 0.04,
         max_crypto_allocation: float = 0.25,
+        max_forex_allocation: float = 0.30,
+        max_stocks_allocation: float = 0.30,
         max_single_position_pct: float = 0.10,
         max_crypto_exposure_pct: Optional[float] = None,
+        max_forex_exposure_pct: Optional[float] = None,
+        max_stocks_exposure_pct: Optional[float] = None,
         max_daily_drawdown_pct: Optional[float] = None,
         max_sector_exposure_pct: float = 0.35,
+        forex_enabled: bool = True,
+        stocks_enabled: bool = True,
+        crypto_enabled: bool = True,
         circuit_breaker_active: bool = False,
         **kwargs: Any,
     ):
         crypto_exp = max_crypto_exposure_pct if max_crypto_exposure_pct is not None else max_crypto_allocation
+        forex_exp = max_forex_exposure_pct if max_forex_exposure_pct is not None else max_forex_allocation
+        stocks_exp = max_stocks_exposure_pct if max_stocks_exposure_pct is not None else max_stocks_allocation
         daily_dd = max_daily_drawdown_pct if max_daily_drawdown_pct is not None else max_daily_loss
 
         self.config = RiskConfiguration(
@@ -42,10 +51,16 @@ class RiskEngine:
             max_total_drawdown_pct=max_portfolio_drawdown,
             max_daily_drawdown_pct=daily_dd,
             max_crypto_exposure_pct=crypto_exp,
+            max_forex_exposure_pct=forex_exp,
+            max_stocks_exposure_pct=stocks_exp,
             max_single_position_pct=max_single_position_pct,
             max_sector_exposure_pct=max_sector_exposure_pct,
+            forex_enabled=forex_enabled,
+            stocks_enabled=stocks_enabled,
+            crypto_enabled=crypto_enabled,
         )
         self.engine = DeterministicRiskEngine(self.config)
+
         if circuit_breaker_active:
             kill_switch.activate("MANUAL_INITIALIZATION_TRIGGER", "SYSTEM_INIT")
 

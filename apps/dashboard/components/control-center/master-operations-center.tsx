@@ -231,13 +231,11 @@ export function MasterOperationsCenter() {
               <Sliders className="w-5 h-5" />
             </span>
             <h2 className="text-xl font-extrabold text-white tracking-wide">
-              {t.brandTitle} — {t.masterOpsHub}
+              {t.pageHeaderTitle}
             </h2>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            {isRtl
-              ? "مضاعفة رأس المال التلقائية • توافق زمني رباعي للفوركس • توازن المخاطر العكسي • حراس بوابات الوسطاء"
-              : "Dynamic Capital Compounding • 4-Tier Forex Alignment • Inverse-Vol Risk Parity • Broker Watchdogs"}
+            {t.pageHeaderSubtitle}
           </p>
         </div>
         <div className="flex items-center gap-3">

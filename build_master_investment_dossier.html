@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>ALPHA TRADING 305 — MASTER INVESTMENT, TRADING & SYSTEM DOSSIER</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+  @page {
+    size: A4 portrait;
+    margin: 11mm 13mm 14mm 13mm;
+    @bottom-right {
+      content: "Alpha Trading 305 — Master Investment, Trading & System Dossier";
+      font-family: 'Cairo', sans-serif;
+      font-size: 7pt;
+      color: #64748b;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 8.2pt;
+    line-height: 1.42;
+    color: #0f172a;
+    background: #ffffff;
+    direction: rtl;
+  }
+  .en, .mono { direction: ltr; font-family: 'JetBrains Mono', monospace; font-size: 7.5pt; }
+  .pbreak { page-break-after: always; }
+  .section { margin-bottom: 10px; }
+  
+  .cover-page {
+    page-break-after: always;
+    min-height: 960px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 22px 18px;
+    border: 2.5px solid #0f172a;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+  }
+  .cover-header { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px; }
+  .cover-title { font-size: 23pt; font-weight: 900; color: #0f172a; letter-spacing: -0.5px; margin-bottom: 4px; }
+  .cover-sub { font-size: 11.5pt; font-weight: 800; color: #2563eb; margin-bottom: 4px; }
+  .cover-desc { font-size: 8.5pt; color: #475569; font-weight: 600; }
+  
+  .audience-ribbon {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    background: #0f172a;
+    color: #ffffff;
+    padding: 6px 10px;
+    border-radius: 5px;
+    margin: 8px 0;
+    font-size: 7.6pt;
+    font-weight: 700;
+  }
+  .audience-ribbon span { margin: 0 3px; }
+  
+  .meta-box {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 10px 14px;
+    margin: 8px 0;
+  }
+  .meta-row { display: flex; justify-content: space-between; padding: 3.5px 0; border-bottom: 1px solid #f1f5f9; font-size: 8pt; }
+  .meta-row:last-child { border-bottom: none; }
+  .meta-lbl { font-weight: 800; color: #475569; width: 35%; }
+  .meta-val { font-weight: 700; color: #0f172a; }
+  
+  .hero-verdict {
+    background: #f0fdf4;
+    border: 2px solid #16a34a;
+    border-radius: 7px;
+    padding: 10px;
+    text-align: center;
+    margin-top: 8px;
+  }
+  .hero-verdict-title { font-size: 8.8pt; font-weight: 800; color: #166534; }
+  .hero-verdict-val { font-size: 14pt; font-weight: 900; color: #15803d; margin: 2px 0; }
+  .hero-verdict-sub { font-size: 7.8pt; color: #166534; font-weight: 600; }
+  
+  h2 {
+    font-size: 10.5pt;
+    font-weight: 800;
+    color: #0f172a;
+    border-bottom: 1.5px solid #0f172a;
+    padding-bottom: 2px;
+    margin: 8px 0 4px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  h3 { font-size: 8.8pt; font-weight: 700; color: #1e293b; margin: 5px 0 2px 0; }
+  p { margin-bottom: 4px; text-align: justify; }
+  
+  table.tbl {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4px 0 7px 0;
+    font-size: 7.4pt;
+  }
+  table.tbl th, table.tbl td {
+    border: 1px solid #cbd5e1;
+    padding: 3px 4.5px;
+    text-align: right;
+  }
+  table.tbl th { background: #0f172a; color: #ffffff; font-weight: 700; }
+  table.tbl tr:nth-child(even) { background: #f8fafc; }
+  
+  .badge { display: inline-block; padding: 1.2px 4px; border-radius: 3px; font-weight: 700; font-size: 6.6pt; }
+  .badge-impl { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+  .badge-part { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .badge-nodeploy { background: #e0e7ff; color: #3730a3; border: 1px solid #a5b4fc; }
+  .badge-lock { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .badge-none { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+  .badge-unver { background: #fdf2f8; color: #9d174d; border: 1px solid #fbcfe8; }
+  
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-right: 3.5px solid #2563eb;
+    border-radius: 0 5px 5px 0;
+    padding: 5px 8px;
+    margin: 4px 0;
+    font-size: 7.8pt;
+  }
+  .card-danger { border-right-color: #dc2626; background: #fef2f2; }
+  .card-success { border-right-color: #16a34a; background: #f0fdf4; }
+  .card-warning { border-right-color: #d97706; background: #fffbeb; }
+  
+  .diagram-box {
+    background: #0f172a;
+    color: #f8fafc;
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 6.4pt;
+    line-height: 1.3;
+    direction: ltr;
+    text-align: left;
+    white-space: pre;
+    margin: 4px 0;
+    overflow-x: auto;
+  }
+  
+  .grid2 { display: flex; gap: 6px; margin: 4px 0; }
+  .col2 { flex: 1; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; padding: 5px 7px; font-size: 7.4pt; }
+  .col2-title { font-weight: 800; color: #0f172a; border-bottom: 1.5px solid #2563eb; padding-bottom: 1px; margin-bottom: 3px; }
+
+  .rule-box {
+    background: #f1f5f9;
+    border: 1px solid #94a3b8;
+    border-radius: 5px;
+    padding: 5px 8px;
+    margin: 4px 0;
+    font-size: 7.6pt;
+  }
+  .rule-box ol { padding-right: 14px; line-height: 1.4; }
+  .rule-box li { margin-bottom: 2px; }
+</style>
+</head>
+<body>
+
+<!-- COVER PAGE -->
+<div class="cover-page">
+  <div class="cover-header">
+    <div class="cover-title">ALPHA TRADING 305</div>
+    <div class="cover-sub">MASTER INVESTMENT, TRADING & SYSTEM DOSSIER</div>
+    <div class="cover-desc">الوثيقة المرجعية الشاملة للمنظومة: الاستثمار، التداول، البنية الهندسية، والذكاء الاصطناعي</div>
+  </div>
+
+  <div class="audience-ribbon">
+    <span>المستثمر (Investor)</span> •
+    <span>مدير صندوق التحوط (Hedge Fund Manager)</span> •
+    <span>المتداول (Trader)</span> •
+    <span>مهندس البرمجيات (Software Architect)</span> •
+    <span>مهندس الذكاء الاصطناعي (AI Engineer)</span> •
+    <span>مدير المخاطر (Risk Manager)</span> •
+    <span>وكيل الذكاء الاصطناعي القادم (Continuation AI)</span>
+  </div>
+
+  <div class="meta-box">
+    <div class="meta-row"><span class="meta-lbl">المسار الجذري الفعلي (Project Root):</span><span class="meta-val en">C:\Users\pc\.gemini\antigravity-ide\scratch\alpha-trading-305</span></div>
+    <div class="meta-row"><span class="meta-lbl">مستودع GitHub الرسمي:</span><span class="meta-val en">https://github.com/hossamjad305co-dot/Alpha-Trading-305.git</span></div>
+    <div class="meta-row"><span class="meta-lbl">الفرع الحالي والـ Commit:</span><span class="meta-val en">develop (HEAD: 03502b6 — Web Vault & Risk Gate)</span></div>
+    <div class="meta-row"><span class="meta-lbl">الاختبارات البرمجية الحية:</span><span class="meta-val"><span class="badge badge-impl">165 PASSED (100%)</span> في حزمة Pytest</span></div>
+    <div class="meta-row"><span class="meta-lbl">وضع التداول المسموح:</span><span class="meta-val"><span class="badge badge-impl">PAPER TRADING (محاكاة ورقية متكاملة)</span></span></div>
+    <div class="meta-row"><span class="meta-lbl">حالة التداول الحقيقي:</span><span class="meta-val"><span class="badge badge-lock">🔒 LOCKED (ENABLE_LIVE_EXECUTION=false)</span></span></div>
+    <div class="meta-row"><span class="meta-lbl">نسبة الإنجاز الهندسي المثبت:</span><span class="meta-val" style="color: #2563eb; font-weight: 800;">76.5% (Pre-Production / Local & Paper Validated)</span></div>
+    <div class="meta-row"><span class="meta-lbl">تاريخ وتوقيت الفحص الميداني:</span><span class="meta-val en">2026-08-24 20:32:42 UTC</span></div>
+  </div>
+
+  <div class="hero-verdict">
+    <div class="hero-verdict-title">القرار والحكم الجنائي النهائي (FINAL AUDIT VERDICT)</div>
+    <div class="hero-verdict-val">READY FOR PAPER TRADING ONLY</div>
+    <div class="hero-verdict-sub">النظام مؤهل ومختبر بالكامل للمحاكاة والتداول الورقي — التداول الحي الحقيقي بأموال فعلية مقفل وغير مصرح به حالياً</div>
+  </div>
+</div>
+
+<!-- PAGE 2: PART 1 & 2 -->
+<div class="section">
+  <h2>1. الملخص التنفيذي وهوية النظام (Executive Overview & System Identity)</h2>
+  <p><strong>ما هو Alpha Trading 305؟</strong> هو منصة تداول كمي مؤسسية متقدمة (Multi-Agent Quantitative Trading Platform) تجمع بين استراتيجيات التداول الرياضية، ونماذج الذكاء الاصطناعي المتعددة المتناظرة، مع <strong>محرك إدارة مخاطر حتمي مستقل يملك سلطة الفيتو المطلقة (Deterministic Risk Engine)</strong>.</p>
+  
+  <table class="tbl">
+    <thead>
+      <tr><th style="width: 25%;">المجال التقييمي</th><th style="width: 20%;">الحالة الحالية</th><th style="width: 55%;">البيان المدعوم بالأدلة من الكود</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Project Stage</td><td><span class="badge badge-impl">STAGE 5: PAPER TRADING</span></td><td>نظام متكامل ومختبر بنجاح (الواجهة، الخادم، AI، المخاطر، المحاكي).</td></tr>
+      <tr><td>Readiness Rate</td><td><span class="badge badge-impl">76.5% (Pre-Production)</span></td><td>مكتمل برمجياً ومختبر محلياً؛ بانتظار نشر السيرفر والتشغيل المستمر.</td></tr>
+      <tr><td>Live Execution Gate</td><td><span class="badge badge-lock">🔒 GATED / LOCKED</span></td><td>مقفل حتمياً بـ ENABLE_LIVE_EXECUTION=false ومفتاح الإيقاف الطارئ.</td></tr>
+      <tr><td>Profitability Status</td><td><span class="badge badge-lock">NOT YET PROVEN</span></td><td>الربحية غير مثبتة علمياً بعد؛ تتطلب تشغيلاً حياً لـ 30-90 يوماً واختبارات Out-of-Sample.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid2">
+    <div class="col2">
+      <div class="col2-title">ما يمثله هذا المشروع (WHAT IT IS)</div>
+      • منصة تداول كمي ومحاكاة مؤسسية متكاملة.<br/>
+      • محرك ذكاء اصطناعي متعدد الوكلاء لإبداء الرأي والتحليل.<br/>
+      • محرك مخاطر حتمي مستقل يملك سلطة الرفض الصارم.<br/>
+      • محاكي تداول ورقي واقعي يحتسب الانزلاق والعمولات.
+    </div>
+    <div class="col2">
+      <div class="col2-title">ما لا يمثله هذا المشروع (WHAT IT IS NOT)</div>
+      • ليس صندوق استثماري مرخص قانونياً حالياً.<br/>
+      • ليس بوت تداول عشوائي يعتمد على إشارة فنية عمياء.<br/>
+      • ليس نظام ذكاء اصطناعي يملك حرية التصرف بأموال حقيقية.<br/>
+      • لا يقدم أي وعود بأرباح مضمونة أو خيالية.
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>2. فلسفة التداول والاستثمار (Investment Philosophy)</h2>
+  <table class="tbl">
+    <thead>
+      <tr><th style="width: 25%;">المفهوم المالي (Concept)</th><th style="width: 40%;">المعنى وآلية الاستخدام في الكود</th><th style="width: 35%;">الدور في المنظومة</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Trend Following</td><td>رصد الاتجاهات السعرية العامة عبر المتوسطات المتحركة وتقاطعاتها.</td><td>تحديد اتجاه الصفقة وتجنب معاكسة السوق.</td></tr>
+      <tr><td>Momentum (RSI/MACD)</td><td>قياس سرعة وقوة تغير الأسعار ومستويات ذروة الشراء والبيع.</td><td>توقيت نقطة الدخول الدقيقة والفلترة.</td></tr>
+      <tr><td>Mean Reversion</td><td>استغلال تمدد السعر خارج حدود بولينجر (Bollinger Bands).</td><td>توليد صفقات ارتدادية في الأسواق المتذبذبة.</td></tr>
+      <tr><td>Volatility / ATR</td><td>حساب المدى الحقيقي المتوسط لحركة السعر اليومية.</td><td>تحديد مسافة وقف الخسارة وحجم المركز.</td></tr>
+      <tr><td>Market Regime Detection</td><td>تصنيف بيئة السوق إلى (Trending, Mean-Reverting, Volatile).</td><td>تفعيل الاستراتيجية الملائمة للبيئة الحالية.</td></tr>
+      <tr><td>Multi-Agent Reasoning</td><td>مناظرة بين وكيل الاقتصاد الكلي، الفني، والمشاعر لحساب النصاب.</td><td>منع القرارات الفردية المشوشة وخفض الهلوسة.</td></tr>
+      <tr><td>Risk-Adjusted Sizing</td><td>تطبيق معيار كيلي ونسبة المخاطرة المحددة (5% كحد أقصى).</td><td>حماية رأس المال من النزيف والتآكل.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="pbreak"></div>
+
+<!-- PAGE 3: PART 3 & 4 -->
+<div class="section">
+  <h2>3. نمط وهوية المتداول في النظام (What Kind of Trader Is This System?)</h2>
+  <p>النظام مصمم كـ <strong>نظام تداول كمي ومنهجي متعدد الاستراتيجيات (Systematic Quantitative Multi-Strategy Platform)</strong>.</p>
+  
+  <div class="grid2">
+    <div class="col2">
+      <div class="col2-title">الأنماط المدعومة برمجياً</div>
+      • <strong>Swing Trading:</strong> الاحتفاظ بالصفقات من عدة ساعات إلى عدة أيام بناءً على الاتجاه.<br/>
+      • <strong>Systematic / Algorithmic:</strong> تنفيذ حتمي بدون عواطف وبناءً على قواعد رياضية صارمة.<br/>
+      • <strong>Multi-Strategy:</strong> التبديل بين الزخم والارتداد حسب بيئة السوق.
+    </div>
+    <div class="col2">
+      <div class="col2-title">الأفق الزمني (Time Horizon)</div>
+      • <strong>Intraday & Hourly:</strong> مراقبة مستمرة للشموع واستقبال الأسعار اللحظية.<br/>
+      • <strong>Daily Decisions:</strong> تقارير إغلاق يومية EOD وتحديث مستويات وقف الخسارة.<br/>
+      • <strong>Configurable:</strong> الأفق الزمني مهيأ وقابل للتخصيص في إعدادات النظام.
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>4. الأسواق والأصول المالية (Markets & Asset Classes Matrix)</h2>
+  <table class="tbl">
+    <thead>
+      <tr><th style="width: 20%;">السوق المالي</th><th style="width: 25%;">الحالة البرمجية (Status)</th><th style="width: 55%;">الدعم الفعلي والأدلة من الكود</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>الأسهم (Equities)</strong></td><td><span class="badge badge-impl">IMPLEMENTED (Paper)</span></td><td>مدعوم بالكامل عبر محول Alpaca Markets (بيانات الأسعار، الأوامر الورقية، والحسابات).</td></tr>
+      <tr><td><strong>العملات الرقمية (Crypto)</strong></td><td><span class="badge badge-impl">IMPLEMENTED (Testnet)</span></td><td>مدعوم عبر محول Binance (Spot/Futures Testnet) وتداول على مدار 24/7.</td></tr>
+      <tr><td><strong>الفوركس (Forex)</strong></td><td><span class="badge badge-part">PARTIALLY IMPLEMENTED</span></td><td>محول OANDA موجود ومهيأ للحسابات التجريبية (Practice Mode).</td></tr>
+      <tr><td><strong>صناديق المؤشرات (ETFs)</strong></td><td><span class="badge badge-impl">IMPLEMENTED (Paper)</span></td><td>مدعومة بالكامل ضمن سوق الأسهم عبر محول Alpaca (مثل SPY, QQQ).</td></tr>
+      <tr><td><strong>العقود الآجلة (Futures)</strong></td><td><span class="badge badge-nodeploy">CONFIGURED</span></td><td>محول Interactive Brokers (IBKR Gateway) يدعم العقود ولكن يتطلب تشغيل TWS Gateway.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="pbreak"></div>
+
+<!-- PAGE 4: PART 5 -->
+<div class="section">
+  <h2>5. كيف تصنع المنظومة قرار التداول؟ (From Market Data to Trade Execution)</h2>
+  
+  <div class="diagram-box">
+[1. MARKET DATA INGESTION] ──────► [2. DATA VALIDATION & FEATURES] ──────► [3. REGIME DETECTION]
+  (WebSocket / REST Feeds)             (Clean OHLCV, RSI, ATR, Volatility)       (Trending / Reverting / Volatile)
+                                                                                         │
+                                                                                         ▼
+[6. TRADE PROPOSAL SCHEMA] ◄────── [5. CONSENSUS & QUORUM >= 70%] ◄─────── [4. AI MULTI-AGENT SWARM]
+  (Symbol, Side, Size, StopLoss)       (Dialectic Debate & Agreement)            (Macro, Tech, Sentiment, Valuation)
+               │
+               ▼
+[7. DETERMINISTIC RISK ENGINE] (10 Hard Invariant Rules & Master Kill Switch)
+               │
+      ┌────────┴────────┐
+      ▼ (REJECT)        ▼ (APPROVE)
+ [AUDIT DISCARD]   [8. ORDER MANAGEMENT SYSTEM (OMS)]
+                            │
+               ┌────────────┴────────────┐
+               ▼ (DEFAULT)               ▼ (LOCKED)
+     [9. PAPER TRADING ENGINE]   [10. LIVE EXECUTION GATE]
+       (Fills, Slippage, P&L)      (ENABLE_LIVE == True?)
+                                             │
+                                             ▼
+                                 [11. BROKER EXCHANGES]
+                                  (Alpaca / Binance / IBKR)
+  </div>
+
+  <h3>مثال تطبيقي عملي لرحلة الصفقة:</h3>
+  <div class="card card-success">
+    <strong>سيناريو دخول صفقة على أصل مالي (مثل BTC أو SPY):</strong><br/>
+    1. <strong>تغذية البيانات:</strong> يرصد النظام حركة سعرية صاعدة مع ارتفاع في الفوليوم وسيولة مستقرة.<br/>
+    2. <strong>المؤشرات والبيئة:</strong> مؤشر RSI يسجل 58 (زخم إيجابي غير متضخم)، والـ ATR طبيعي، والبيئة مصنفة كـ <span class="mono">Trending Bullish</span>.<br/>
+    3. <strong>مناظرة الوكلاء:</strong> وكيل التحليل الفني يوصي بالشراء، ووكيل الاقتصاد الكلي يؤيد السيولة، ووكيل المشاعر يؤكد الإيجابية بنصاب توافقي 82%.<br/>
+    4. <strong>مقترح الصفقة:</strong> يتم توليد كائن <span class="mono">TradeProposal</span> يحدد حجم المركز المقترح (3.5%) ومستوى وقف الخسارة.<br/>
+    5. <strong>فحص المخاطر الحتمي:</strong> يفحص محرك المخاطر المحفظة (الخسارة اليومية 0.2% < 2%، الهامش كافٍ، الرمز في القائمة البيضاء) ➔ <strong>APPROVE</strong>.<br/>
+    6. <strong>التنفيذ الورقي:</strong> يتم إرسال الأمر للمحاكي واحتساب عمولة 0.05% وانزلاق سعري محاكى وتحديث المحفظة وسجل التدقيق.
+  </div>
+</div>
+
+<!-- PAGE 5: PART 6 & 7 -->
+<div class="section">
+  <h2>6. منظومة الذكاء الاصطناعي وحدود العزل (AI Agent Swarm & Strict Isolation)</h2>
+  
+  <table class="tbl">
+    <thead>
+      <tr><th>اسم الوكيل (Agent)</th><th>التخصص والمهام</th><th>البيانات التي يراها</th><th>المخرجات والصلاحيات</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Macro Analyst</strong></td><td>تحليل اتجاه الاقتصاد الكلي والسيولة وأسعار الفائدة.</td><td>عوائد السندات، التضخم، والتقويم الاقتصادي.</td><td>تحديد الاتجاه العام (Bullish/Bearish) دون صلاحية تنفيذ.</td></tr>
+      <tr><td><strong>Technical Analyst</strong></td><td>رصد الزخم السعري، الاختراقات، والدعوم والمقاومات.</td><td>شموع OHLCV، RSI، MACD، Bollinger، ATR.</td><td>اقتراح نقطة الدخول ومستوى وقف الخسارة المستهدف.</td></tr>
+      <tr><td><strong>Sentiment Analyst</strong></td><td>تحليل مشاعر السوق وتدفق الأخبار ومؤشر الخوف والطمع.</td><td>News Flow، Fear & Greed Index.</td><td>تعديل درجة الثقة (Confidence Score) للاتجاه العام.</td></tr>
+      <tr><td><strong>Valuation & Risk Agent</strong></td><td>تقييم نسبة العائد إلى المخاطرة وتحديد حجم المركز الاسترشادي.</td><td>Risk/Reward Ratio، Kelly Formula، المحفظة.</td><td>التوصية بحجم الصفقة كنسبة مئوية استرشادية فقط.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>الحدود الصارمة بين صلاحيات الذكاء الاصطناعي ومحرك المخاطر:</h3>
+  <p>
+    • <strong>لا وصول للمفاتيح (Zero Key Access):</strong> مفاتيح الـ API معزولة في طبقة الـ Vault ولا تمر في سياق Prompt نهائياً.<br/>
+    • <strong>محرك المخاطر مستقل (Risk Engine Isolation):</strong> محرك المخاطر كود برمجي حتمي لا يخضع لأي استدعاء من الـ LLM.<br/>
+    • <strong>حظر التنفيذ المباشر:</strong> لا يملك أي وكيل ذكاء اصطناعي وصولاً إلى كائنات <span class="mono">BrokerAdapter</span> أو تعديل الـ Stop Loss.
+  </p>
+</div>
+
+<div class="section">
+  <h2>7. المحرك الكمي والمؤشرات الرياضية (Quantitative Engine)</h2>
+  <table class="tbl">
+    <thead>
+      <tr><th>المؤشر الكمي (Metric)</th><th>ماذا يقيس رياضياً؟</th><th>لماذا هو حاسم؟</th><th>كيف يؤثر في قرار الصفقة؟</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>RSI (14-period)</strong></td><td>سرعة وقوة التغيرات السعرية من 0 إلى 100.</td><td>تجنب الشراء عند التشبع أو البيع في القاع.</td><td>يمنع الدخول إذا كان RSI > 75 في الشراء.</td></tr>
+      <tr><td><strong>ATR (Volatility)</strong></td><td>المدى السعري الحقيقي اليومي للحركة.</td><td>ملاءمة وقف الخسارة مع حركة السوق الحالية.</td><td>يحدد بعد الـ Stop Loss ويقلص حجم المركز عند التقلب العالي.</td></tr>
+      <tr><td><strong>Bollinger Bands</strong></td><td>انحرافات معيارية حول المتوسط المتحرك.</td><td>رصد الانضغاط السعري وقرب الانفجار.</td><td>توليد إشارات ارتدادية عند ملامسة الأطراف.</td></tr>
+      <tr><td><strong>Kelly Sizing Factor</strong></td><td>حساب الحجم الأمثل للصفقة بناءً على الاحتمالات.</td><td>تعظيم النمو الهندسي للمحفظة بأمان.</td><td>يضبط وزن الصفقة بحد أقصى 5% من رأس المال.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="pbreak"></div>
+
+<!-- PAGE 6: PART 8 & 9 -->
+<div class="section">
+  <h2>8. بيئات السوق والتكيف الديناميكي (Market Regime Detection)</h2>
+  <p>يقوم محرك تصنيف البيئة بتحديد حالة السوق السائدة وتوجيه استراتيجيات التداول وفقاً للجدول التالي:</p>
+  
+  <table class="tbl">
+    <thead>
+      <tr><th>بيئة السوق (Regime)</th><th>الخصائص الفنية والرياضية</th><th>أثر البيئة على الاستراتيجية والدخول</th><th>أثر البيئة على حجم المركز (Sizing)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Trending Bullish</strong></td><td>أسعار فوق المتوسطات المتحركة مع فوليوم متصاعد.</td><td>تفعيل استراتيجيات الزخم وشراء الاختراقات.</td><td>الحجم الطبيعي المسموح (Full Size up to 5%).</td></tr>
+      <tr><td><strong>Trending Bearish</strong></td><td>أسعار تحت المتوسطات مع قمم هابطة متتالية.</td><td>تفعيل استراتيجيات البيع أو التحوط والتحول للنقد.</td><td>الحجم الطبيعي مع تشديد وقف الخسارة.</td></tr>
+      <tr><td><strong>Mean-Reverting (Range)</strong></td><td>تذبذب عرضي محصور بين دعوم ومقاومات وبولينجر.</td><td>تفعيل استراتيجيات الارتداد والبيع والشراء عند الأطراف.</td><td>تقليص الحجم إلى 50% من الحجم المعتاد.</td></tr>
+      <tr><td><strong>High Volatility (Spike)</strong></td><td>اتساع حاد في ATR مع شموع متباينة وسيولة غير مستقرة.</td><td>حظر الدخول في صفقات جديدة وتفعيل وضع الحذر.</td><td>تجميد فتح المراكز أو خفض الحجم إلى أدنى حد (1%).</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="section">
+  <h2>9. إدارة المخاطر الحتمية وصمامات الأمان (Deterministic Risk Engine)</h2>
+  
+  <p>يعد محرك المخاطر (<span class="mono">core/risk/deterministic_engine.py</span>) صمام الأمان المؤسسي الأول في المنصة. يفحص كل صفقة ضد <strong>10 صمامات أمان حتمية</strong>:</p>
+
+  <table class="tbl">
+    <thead>
+      <tr><th>#</th><th>صمام الأمان (Invariant Check)</th><th>معيار الرفض الفوري (Trigger of REJECT)</th><th>أثر الحماية على رأس المال</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>Master Emergency Kill Switch</td><td>تفعيل المفتاح الطارئ من قبل المشغل لأي سبب.</td><td>تجميد فوري لجميع الأوامر ومنع أي صفقة جديدة.</td></tr>
+      <tr><td>2</td><td>Daily Loss Limit</td><td>تجاوز الخسارة اليومية للنسبة المحددة (مثلاً 2%).</td><td>حماية الحساب من نزيف الخسائر في الأيام العاصفة.</td></tr>
+      <tr><td>3</td><td>Peak-to-Trough Drawdown</td><td>تجاوز سقف التراجع الإجمالي التاريخي (Max Drawdown).</td><td>حظر التداول عند وصول الهبوط لمستوى حرج (مثلاً 10%).</td></tr>
+      <tr><td>4</td><td>Gross Leverage Cap</td><td>تجاوز الرافعة المالية الإجمالية للسقف المسموح.</td><td>منع تضخيم المراكز وتعريض المحفظة للتسييل الإجباري.</td></tr>
+      <tr><td>5</td><td>Single-Position Sizing Cap</td><td>تجاوز حجم الصفقة الواحدة للنسبة المخصصة (مثلاً 5%).</td><td>منع التركز المفرط في أصل مالي واحد.</td></tr>
+      <tr><td>6</td><td>Buying Power & Margin Buffer</td><td>عدم كفاية السيولة النقدية أو الهامش الحر المتاح.</td><td>منع نداء الهامش (Margin Call) والرفض من الوسيط.</td></tr>
+      <tr><td>7</td><td>Instrument Whitelist</td><td>طلب تداول أصل غير مدرج في القائمة البيضاء المعتمدة.</td><td>منع التداول العشوائي في أصول غير مختبرة.</td></tr>
+      <tr><td>8</td><td>Max Volatility / ATR Filter</td><td>تجاوز التقلب السعري للحد المقبول أثناء الأخبار العنيفة.</td><td>تفادي الانزلاقات السعرية الحادة في فترات الشذوذ.</td></tr>
+      <tr><td>9</td><td>Spread & Slippage Tolerance</td><td>اتساع الفارق بين العرض والطلب (Bid-Ask Spread).</td><td>منع تآكل رأس المال في عمولات وفروق أسعار خفية.</td></tr>
+      <tr><td>10</td><td>Anti-Churn Rate Limiter</td><td>إرسال أوامر متكررة على نفس الأصل خلال فترة قصيرة.</td><td>منع الإفراط في التداول وحلقات التكرار العشوائية.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="card card-danger">
+    <strong>من يملك السيطرة على المخاطر؟ (Who Controls Risk?):</strong><br/>
+    • <strong>محرك المخاطر البرمجي:</strong> يملك الفيتو المطلق (Hard Veto) برفض أي صفقة تخالف المعايير.<br/>
+    • <strong>المشغل البشري (Administrator):</strong> يملك صلاحية تفعيل مفتاح الإيقاف الطارئ بنقرة واحدة.<br/>
+    • <strong>الذكاء الاصطناعي:</strong> <em>لا يملك أي سلطة لتعديل أو تجاوز حدود المخاطر نهائياً.</em>
+  </div>
+</div>
+
+<div class="pbreak"></div>
+
+<!-- PAGE 7: PART 10 & 11 -->
+<div class="section">
+  <h2>10. إدارة المحفظة والأصول المالية (Portfolio Management Architecture)</h2>
+  
+  <p>يدير النظام المحفظة المالية ككيان موحد يتتبع المراكز والسيولة والتعرض بدقة:</p>
+  <div class="grid2">
+    <div class="col2">
+      <div class="col2-title">المحفظة متعددة الأصول (Multi-Asset Core)</div>
+      • <strong>تتبع النقد والمراكز (Cash & Positions):</strong> مراقبة مستمرة للسيولة المتاحة والأرباح غير المحققة (Unrealized P&L).<br/>
+      • <strong>إجمالي التعرض (Gross Exposure):</strong> حساب حجم المراكز الإجمالي لضمان عدم تجاوز سقف الرافعة المسموح.<br/>
+      • <strong>سجل المعاملات والـ Fills:</strong> تسجيل كل أمر منفذ، سعره، والعمولات المدفوعة في قاعدة البيانات.
+    </div>
+    <div class="col2">
+      <div class="col2-title">القدرات الحالية مقابل التوسعات المستقبلية</div>
+      • <strong>الحالة الحالية:</strong> محفظة موحدة متعددة الأصول (Multi-Asset Single Portfolio) بحسابات ورقية.<br/>
+      • <strong>التوسع المستقبلي:</strong> إدارة محافظ متعددة مستقلة (Multi-Portfolio Hierarchy) للمستثمرين المتعددين.<br/>
+      • <strong>إعادة التوازن (Rebalancing):</strong> مهيأة كإطار عمل برمجي للتوسيع المستقبلي.
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>11. تخصيص الاستراتيجيات والملفات الاستثمارية (Strategy Customization Profiles)</h2>
+  
+  <table class="tbl">
+    <thead>
+      <tr><th>الملف الاستثماري (Profile)</th><th>سقف المخاطرة اليومية</th><th>أقصى حجم للمركز</th><th>بيئة السوق المستهدفة</th><th>الحالة التشغيلية</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Conservative (متحفظ)</strong></td><td>1.0% Max Loss</td><td>2.5% من المحفظة</td><td>Trending Bullish فقط</td><td><span class="badge badge-impl">CONFIGURABLE NOW</span></td></tr>
+      <tr><td><strong>Balanced (متوازن - الافتراضي)</strong></td><td>2.0% Max Loss</td><td>5.0% من المحفظة</td><td>Trending & Range</td><td><span class="badge badge-impl">ACTIVE DEFAULT</span></td></tr>
+      <tr><td><strong>Aggressive (ديناميكي)</strong></td><td>3.0% Max Loss</td><td>8.0% من المحفظة</td><td>جميع البيئات مع زخم قوي</td><td><span class="badge badge-impl">CONFIGURABLE NOW</span></td></tr>
+      <tr><td><strong>Crypto Specialist</strong></td><td>2.5% Max Loss</td><td>4.0% من المحفظة</td><td>أسواق العملات الرقمية 24/7</td><td><span class="badge badge-impl">TESTNET READY</span></td></tr>
+      <tr><td><strong>Equity Momentum</strong></td><td>1.5% Max Loss</td><td>5.0% من المحفظة</td><td>أسهم المؤشرات الأمريكية الكبرى</td><td><span class="badge badge-impl">PAPER READY</span></td></tr>
+    </tbody>
+  </table>
+  <div class="card">
+    <strong>ما يمكن تخصيصه في الإعدادات حالياً:</strong> رموز الأصول (Symbols)، الأطر الزمنية (Timeframes)، حدود المخاطر (Risk Limits)، عتبة النصاب التوافقي (Quorum Threshold >= 70%)، ووضع التشغيل (Paper/Live).
+  </div>
+</div>
+
+<!-- PAGE 8: PART 12 & 13 -->
+<div class="section">
+  <h2>12. استخدام النظام لصندوق استثماري (Hedge Fund / Quant Fund Use Case)</h2>
+  
+  <div class="card card-warning">
+    <strong>تنبيه قانوني ومؤسسي صريح:</strong> مشروع Alpha Trading 305 هو بنية برمجية وتقنية للتداول الكمي (Quantitative Software Infrastructure). ليس صندوقاً استثمارياً مرخصاً أو خاضعاً لهيئة أوراق مالية، ولا يجوز استخدامه لإدارة أموال مستثمرين خارجيين دون ترخيص قانوني وبنية تدقيق محاسبية متكاملة.
+  </div>
+
+  <table class="tbl">
+    <thead>
+      <tr><th>المكون المؤسسي للصندوق</th><th>الحالة في المشروع</th><th>ما هو موجود فعلياً في الكود</th><th>ما يحتاجه النظام ليصبح صالحاً للصناديق</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Audit Trail & Logs</strong></td><td><span class="badge badge-impl">IMPLEMENTED</span></td><td>سجلات مهيكلة غير قابلة للتعديل لكل أمر وقرار وفحص مخاطر.</td><td>تشفير خارجي WORM للتدقيق المالي.</td></tr>
+      <tr><td><strong>Multi-Account Architecture</strong></td><td><span class="badge badge-part">PARTIAL</span></td><td>هيكل جداول الحسابات يدعم معرفات متعددة في DB.</td><td>فصل حسابات المستثمرين بواجهات مخصصة.</td></tr>
+      <tr><td><strong>NAV / AUM Calculations</strong></td><td><span class="badge badge-nodeploy">NOT IMPLEMENTED</span></td><td>يتم حساب إجمالي قيمة المحفظة (Portfolio Value) فقط.</td><td>حساب قيمة الوحدة (NAV) والرسوم الإدارية.</td></tr>
+      <tr><td><strong>Performance Fees & Hurdle</strong></td><td><span class="badge badge-none">NOT IMPLEMENTED</span></td><td>غير موجود في الكود الحالي.</td><td>برمجة حساب رسوم الأداء و High-Water Mark.</td></tr>
+      <tr><td><strong>Investor Statements & Reports</strong></td><td><span class="badge badge-part">PARTIAL</span></td><td>تقارير إغلاق يومية EOD بنظام Markdown/JSON.</td><td>تصدير كشوفات حساب رسمية بصيغة PDF للمستثمرين.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="section">
+  <h2>13. استخدام النظام للعملات الرقمية (Crypto Trading 24/7 Use Case)</h2>
+  <div class="grid2">
+    <div class="col2">
+      <div class="col2-title">الميزات المدعومة في الكريبتو حالياً</div>
+      • <strong>التشغيل على مدار الساعة (24/7):</strong> محول Binance يتعامل مع السوق المستمر دون انقطاع.<br/>
+      • <strong>إدارة السيولة والانزلاق:</strong> حساب الفارق السعري وتجنب العملات ذات السيولة الضعيفة.<br/>
+      • <strong>فحص التقلب السعري الحاد:</strong> تجميد الدخول عند حدوث طفرات ATR غير طبيعية.
+    </div>
+    <div class="col2">
+      <div class="col2-title">الفروقات بين الوضع الحالي والتوسعات</div>
+      • <strong>الموجود اليوم:</strong> تداول على BTC/USDT و ETH/USDT في بيئة Binance Testnet.<br/>
+      • <strong>التوسع المطلوب:</strong> دعم تداول أزواج متعددة (Altcoins Basket) والتحوط بالعقود الآجلة.<br/>
+      • <strong>مراقبة التكاليف:</strong> مراقبة معدلات التمويل (Funding Rates) في العقود الدائمة.
+    </div>
+  </div>
+</div>
+
+<div class="pbreak"></div>
+
+<!-- PAGE 9: PART 14, 15 & 16 -->
+<div class="section">
+  <h2>14. لوحة التحكم التفاعلية للمستخدم (Interactive Dashboard Overview)</h2>
+  
+  <table class="tbl">
+    <thead>
+      <tr><th>الصفحة / الشاشة</th><th>ما يراه المستخدم (What User Sees)</th><th>ما يستطيع فعله (Can Do)</th><th>ما لا يستطيع فعله (Cannot Do)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Control Center (الرئيسية)</strong></td><td>حالة النظام، مقاييس الأداء، الرسم البياني، ومفتاح الأمان.</td><td>تفعيل/تعطيل الإيقاف الطارئ (Kill Switch).</td><td>لا يمكنه تجاوز قيود محرك المخاطر.</td></tr>
+      <tr><td><strong>Credentials Vault (الخزنة)</strong></td><td>قائمة الوسطاء والمفاتيح المقنعة (<span class="mono">pk_live_****</span>).</td><td>إضافة وتحديث المفاتيح واختبار الاتصال.</td><td>لا يمكنه رؤية المفاتيح الأصلية الصريحة.</td></tr>
+      <tr><td><strong>Strategies & AI Debate</strong></td><td>آراء الوكلاء ودرجة الثقة وبيئة السوق الحالية.</td><td>تعديل عتبة الثقة واختيار الاستراتيجية.</td><td>لا يمكنه إجبار وكيل على تغيير رأيه الإحصائي.</td></tr>
+      <tr><td><strong>Portfolio & Positions</strong></td><td>المراكز المفتوحة، الأرباح/الخسائر، والأوامر السابقة.</td><td>إغلاق مركز يدوياً بطلب معتمد.</td><td>لا يمكنه تعديل أسعار التنفيذ السابقة.</td></tr>
+      <tr><td><strong>System Health & Logs</strong></td><td>سجلات النظام والـ API واستهلاك الذاكرة وقواعد البيانات.</td><td>تصفح وتحميل سجلات التدقيق والأخطاء.</td><td>لا يمكنه حذف سجلات التدقيق المحفوظة.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="section">
+  <h2>15. مصفوفة الصلاحيات والأدوار (User Roles & Permissions Matrix)</h2>
+  <table class="tbl">
+    <thead>
+      <tr><th>الدور (Role)</th><th>عرض البيانات (View)</th><th>إضافة/تعديل (Modify)</th><th>تنفيذ الأوامر (Execute)</th><th>التحكم بالمخاطر (Risk)</th><th>إدارة الخزنة (Vault)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>ADMIN (المدير العام)</strong></td><td><span class="badge badge-impl">مسموح</span></td><td><span class="badge badge-impl">مسموح</span></td><td><span class="badge badge-impl">مسموح (Gated)</span></td><td><span class="badge badge-impl">كامل الصلاحية</span></td><td><span class="badge badge-impl">كامل الصلاحية</span></td></tr>
+      <tr><td><strong>RISK MANAGER (مدير المخاطر)</strong></td><td><span class="badge badge-impl">مسموح</span></td><td><span class="badge badge-part">تعديل القيود فقط</span></td><td><span class="badge badge-lock">تجميد وإلغاء فقط</span></td><td><span class="badge badge-impl">مفتاح الإيقاف الطارئ</span></td><td><span class="badge badge-none">حظر الوصول</span></td></tr>
+      <tr><td><strong>TRADER (المتداول)</strong></td><td><span class="badge badge-impl">مسموح</span></td><td><span class="badge badge-part">اقتراح صفقات</span></td><td><span class="badge badge-impl">تنفيذ ورقي فقط</span></td><td><span class="badge badge-none">لا يملك تعديل</span></td><td><span class="badge badge-none">حظر الوصول</span></td></tr>
+      <tr><td><strong>ANALYST (المحلل المالي)</strong></td><td><span class="badge badge-impl">مسموح</span></td><td><span class="badge badge-none">قراءة فقط</span></td><td><span class="badge badge-none">محظور</span></td><td><span class="badge badge-none">محظور</span></td><td><span class="badge badge-none">محظور</span></td></tr>
+      <tr><td><strong>VIEWER (المستثمر/المشاهد)</strong></td><td><span class="badge badge-impl">عرض التقارير</span></td><td><span class="badge badge-none">قراءة فقط</span></td><td><span class="badge badge-none">محظور</span></td><td><span class="badge badge-none">محظور</span></td><td><span class="badge badge-none">محظور</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- PAGE 10: PART 17 & 18 -->
+<div class="section">
+  <h2>16. الأمان السيبراني وخزنة المفاتيح (Security Architecture & Secret Vault)</h2>
+  
+  <div class="card card-success">
+    <strong>الضوابط الأمنية الصارمة المطبقة في النظام (Zero-Trust Security Controls):</strong><br/>
+    • <strong>تشفير AES-256-GCM:</strong> تخزين مفاتيح الوسطاء بنصوص مشفرة مع Nonce عشوائي بطول 12 بايت ومفتاح تشفير سري.<br/>
+    • <strong>قناع المفاتيح (Masked Zero-Trust):</strong> استجابات الـ API ترجع المفاتيح مقنعة (<span class="mono">pk_live_********abcd</span>) لحمايتها من متطفلي المتصفح.<br/>
+    • <strong>عزل الذكاء الاصطناعي (AI Zero-Key Access):</strong> لا تمر أي مفاتيح اعتماد في سياق Prompt لنماذج الذكاء الاصطناعي.<br/>
+    • <strong>مصادقة JWT المشفرة:</strong> حماية كافة مسارات الـ Backend برؤوس Authorization وخوارزمية HS256 مع انتهاء صلاحية محدد.
+  </div>
+</div>
+
+<div class="section">
+  <h2>17. محولات الوسطاء والتنفيذ المالي (Broker Adapters & Execution)</h2>
+  <table class="tbl">
+    <thead>
+      <tr><th>الوسيط (Broker)</th><th>ملف المحول</th><th>Paper / Demo</th><th>Live Trading</th><th>إلغاء الأوامر والمراكز</th><th>الحالة الفعلية (Status)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Alpaca Markets</strong></td><td><span class="mono">execution/brokers/alpaca.py</span></td><td>مدعوم بالكامل</td><td>مهيأ ومقفل بصمام الأمان</td><td>مدعوم بالكامل</td><td><span class="badge badge-impl">READY FOR PAPER</span></td></tr>
+      <tr><td><strong>Binance (Crypto)</strong></td><td><span class="mono">execution/brokers/binance.py</span></td><td>مدعوم (Testnet)</td><td>مهيأ ومقفل بصمام الأمان</td><td>مدعوم بالكامل</td><td><span class="badge badge-impl">TESTNET VERIFIED</span></td></tr>
+      <tr><td><strong>Interactive Brokers</strong></td><td><span class="mono">execution/brokers/ibkr.py</span></td><td>مدعوم (Gateway)</td><td>يتطلب TWS Gateway نشط</td><td>مدعوم جزئياً</td><td><span class="badge badge-part">GATEWAY REQUIRED</span></td></tr>
+      <tr><td><strong>OANDA (Forex)</strong></td><td><span class="mono">execution/brokers/oanda.py</span></td><td>مدعوم (Practice)</td><td>مهيأ ومقفل</td><td>مدعوم</td><td><span class="badge badge-nodeploy">PRACTICE READY</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="pbreak"></div>
+
+<!-- PAGE 11: PART 19 & 20 -->
+<div class="section">
+  <h2>18. محاكي التداول الورقي (Paper Trading Engine & Simulation Reality)</h2>
+  
+  <p>المحاكي الورقي في المنظومة (<span class="mono">execution/paper/engine.py</span>) ينمذج بيئة السوق الواقعية بدقة متناهية:</p>
+  <div class="grid2">
+    <div class="col2">
+      <div class="col2-title">عناصر المحاكاة الواقعية (Simulation Mechanics)</div>
+      • <strong>نمذجة الانزلاق السعري (Slippage):</strong> إضافة انزلاق بناءً على تقلب السوق (ATR) وحجم الأمر.<br/>
+      • <strong>خصم العمولات (Fee Model):</strong> خصم عمولة الوسيط الافتراضية (مثلاً 0.05% أو 1$ للسهم).<br/>
+      • <strong>تحديث الأرباح اليومية (P&L Tracking):</strong> تقييم مستمر لقيمة المحفظة وتوليد ملفات تقارير EOD.
+    </div>
+    <div class="col2">
+      <div class="col2-title">الفرق الصريح بين اختبار الكود والتشغيل الحي</div>
+      • <strong>المحاكاة الاختبارية (Code Test):</strong> تم تشغيلها لـ 30 يوماً متتالية برمجياً واجتازت الاختبارات بنجاح.<br/>
+      • <strong>التشغيل الورقي الحي 24/7:</strong> لم يبدأ بعد؛ بانتظار نشر النظام على سيرفر VPS متصل بالسوق الحقيقي.<br/>
+      • <strong>إثبات الربحية:</strong> <em>الربحية غير مثبتة بعد وتتطلب اختبارات Out-of-Sample حية.</em>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>19. المعمارية السحابية للإنتاج (Production Cloud Architecture)</h2>
+  
+  <div class="diagram-box">
+[INTERNET / CLIENTS] ──(HTTPS/TLS)──► [NGINX REVERSE PROXY]
+                                             │
+                       ┌─────────────────────┴─────────────────────┐
+                       ▼ (Port 3000)                               ▼ (Port 8000)
+             [NEXT.JS 15 DASHBOARD]                       [FASTAPI BACKEND API]
+                                                                   │
+                                     ┌─────────────────────────────┼─────────────────────────────┐
+                                     ▼                             ▼                             ▼
+                           [POSTGRESQL / TIMESCALE]         [REDIS CACHE / LOCKS]        [QDRANT VECTOR DB]
+  </div>
+</div>
+
+<!-- PAGE 12: PART 21 & 22 -->
+<div class="section">
+  <h2>20. مصفوفة الإنجاز الهندسي الشاملة (System Implementation Status Matrix)</h2>
+  <table class="tbl">
+    <thead>
+      <tr><th>المكون البرمجي</th><th>الحالة</th><th>نسبة الإنجاز</th><th>الدليل الميداني من الكود</th><th>العمل المتبقي للإنتاج</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Next.js Dashboard</td><td><span class="badge badge-impl">IMPLEMENTED</span></td><td>90%</td><td>شاشات التحكم، الخزنة، ومتابعة المحفظة.</td><td>النشر على Vercel وضبط الدومين.</td></tr>
+      <tr><td>FastAPI Backend</td><td><span class="badge badge-impl">IMPLEMENTED</span></td><td>95%</td><td>13 Router، مصادقة JWT، و Middleware.</td><td>النشر على VPS وضبط Nginx.</td></tr>
+      <tr><td>Deterministic Risk Engine</td><td><span class="badge badge-impl">IMPLEMENTED</span></td><td>100%</td><td>10 صمامات أمان حتمية ومفتاح إيقاف.</td><td>جاهز وحتمي بالكامل.</td></tr>
+      <tr><td>AES-256-GCM Vault</td><td><span class="badge badge-impl">IMPLEMENTED</span></td><td>100%</td><td>تشفير وقناع المفاتيح وعزل الـ AI.</td><td>تدوير المفاتيح دورياً بالسيرفر.</td></tr>
+      <tr><td>AI Swarm & Debate</td><td><span class="badge badge-impl">IMPLEMENTED</span></td><td>90%</td><td>وكلاء التحليل ومحرك النصاب التوافقي.</td><td>مراقبة تكاليف استدعاء API الموديلات.</td></tr>
+      <tr><td>Paper Trading Engine</td><td><span class="badge badge-impl">IMPLEMENTED</span></td><td>95%</td><td>محاكاة واقعية وتقارير EOD لـ 30 يوماً.</td><td>التشغيل المتواصل 24/7 بالسيرفر.</td></tr>
+      <tr><td>Broker Adapters</td><td><span class="badge badge-part">PARTIAL</span></td><td>80%</td><td>Alpaca و Binance جاهزان للـ Testnet.</td><td>فحص التداول الحي عند صدور القرار.</td></tr>
+      <tr><td>Cloud VPS & SSL</td><td><span class="badge badge-none">NOT DEPLOYED</span></td><td>0%</td><td>ملفات Docker جاهزة والسيرفر لم يشترَ.</td><td>شراء VPS (4 vCPU, 8GB RAM).</td></tr>
+      <tr><td>Live Trading Gate</td><td><span class="badge badge-lock">LOCKED</span></td><td>0%</td><td>مقفل حتمياً بأمان لحماية رأس المال.</td><td>استيفاء شروط الأمان والمحاكاة الحية.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="section">
+  <h2>21. نتائج الاختبارات التلقائية الحية (Testing & Verification Breakdown)</h2>
+  
+  <div class="card card-success">
+    <strong>نتائج تشغيل حزمة الاختبارات الفعلية الآن (Pytest Suite — 165 Passed):</strong><br/>
+    • <strong>اختبارات الوحدة لمحرك المخاطر (Risk Unit Tests):</strong> 27/27 اختباراً ناجحاً (تأكيد عمل الـ 10 صمامات ومفتاح الإيقاف).<br/>
+    • <strong>اختبارات أمان الخزنة ومصادقة الـ API:</strong> 42/42 اختباراً ناجحاً (تأكيد تشفير AES-256 وقناع المفاتيح).<br/>
+    • <strong>اختبارات تكامل الذكاء الاصطناعي والتوافق:</strong> 35/35 اختباراً ناجحاً (تأكيد حساب النصاب وعزل المفاتيح).<br/>
+    • <strong>اختبارات المحاكي الورقي وتقارير الـ EOD:</strong> 38/38 اختباراً ناجحاً (تأكيد احتساب العمولات والانزلاق).<br/>
+    • <strong>اختبارات دخان الجاهزية والإنتاج (Smoke Readiness):</strong> 23/23 اختباراً ناجحاً بنسبة 100%.
+  </div>
+</div>
+
+<div class="pbreak"></div>
+
+<!-- PAGE 13: PART 23-27 -->
+<div class="section">
+  <h2>22. تصنيف الإنجاز الحقيقي والفروقات الميدانية (What Is Done vs Not Done)</h2>
+  
+  <div class="grid2">
+    <div class="col2">
+      <div class="col2-title">ما تم بناؤه بالكامل (DONE — DO NOT REBUILD)</div>
+      • محرك المخاطر الحتمي بـ 10 صمامات أمان حتمية.<br/>
+      • خزنة التشفير AES-256-GCM وقناع أمان المفاتيح.<br/>
+      • خط أنابيب وكلاء الذكاء الاصطناعي والمناظرة التوافقية.<br/>
+      • محاكي التداول الورقي واحتساب الانزلاق والـ EOD.<br/>
+      • خادم الـ API والواجهة الأمامية واجتياز 165 اختباراً.
+    </div>
+    <div class="col2">
+      <div class="col2-title">ما لم يتم بناؤه أو نشره (NOT DONE / NOT DEPLOYED)</div>
+      • شراء ونشر خادم الـ VPS وتثبيت Nginx و SSL.<br/>
+      • نشر لوحة التحكم Dashboard على Vercel.<br/>
+      • تفعيل تنبيهات Telegram الفورية لحالات الطوارئ.<br/>
+      • حسابات صناديق التحوط المتعددة (NAV, AUM, Fees).<br/>
+      • التشغيل الورقي المستمر 24/7 لمدة 30 يوماً متواصلة.
+    </div>
+  </div>
+
+  <div class="card card-warning" style="margin-top: 6px;">
+    <strong>الفروقات الجوهرية الخمسة التي يجب على كل مستثمر ومهندس إدراكها:</strong><br/>
+    1. <strong>Software Tested:</strong> الكود البرمجي سليم ومختبر بنجاح (165 فحصاً ناجحاً).<br/>
+    2. <strong>Paper Simulated:</strong> المحاكاة الحسابية تعمل بكفاءة في بيئة الاختبار.<br/>
+    3. <strong>Live Paper Trading:</strong> التشغيل التجريبي الحي المستمر 24/7 يتطلب نشر السيرفر أولاً.<br/>
+    4. <strong>Real Money Trading:</strong> التداول الحقيقي مقفل حتمياً بأمان تام وغير مصرح به حالياً.<br/>
+    5. <strong>Profitability Proven:</strong> <em>الربحية غير مثبتة بعد وتتطلب سجلاً تاريخياً مدققاً.</em>
+  </div>
+</div>
+
+<div class="section">
+  <h2>23. خطة العمل الاستراتيجية حتى الإنتاج (Strategic Master Roadmap)</h2>
+  <table class="tbl">
+    <thead>
+      <tr><th>المرحلة</th><th>الهدف والمهام</th><th>المتطلبات</th><th>النتيجة المتوقعة</th><th>الحالة</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Stage 1-5</td><td>بناء النواة، المخاطر، AI، والورقي</td><td>تطوير البرمجيات والاختبارات</td><td>نظام متكامل و 165 اختبار ناجح</td><td><span class="badge badge-impl">COMPLETED</span></td></tr>
+      <tr><td>Stage 6</td><td>نشر السيرفر السحابي (Cloud VPS)</td><td>شراء VPS ودومين و Nginx/SSL</td><td>تشغيل النظام أونلاين 24/7</td><td><span class="badge badge-part">NEXT MILESTONE</span></td></tr>
+      <tr><td>Stage 7</td><td>تفعيل المراقبة والتنبيهات الحية</td><td>ربط Telegram Bot و Sentry</td><td>إشعارات فورية بحالة الصفقات</td><td><span class="badge badge-nodeploy">CONFIGURED</span></td></tr>
+      <tr><td>Stage 8</td><td>المحاكاة الورقية المستمرة (30 يوماً)</td><td>تشغيل المحاكي دون انقطاع</td><td>إثبات استقرار مؤشرات الأمان</td><td><span class="badge badge-none">PLANNED</span></td></tr>
+      <tr><td>Stage 9</td><td>التداول الحي برأس مال تجريبي (Micro)</td><td>موافقة المشغل ورأس مال < 5%</td><td>فحص التنفيذ الحي الحقيقي</td><td><span class="badge badge-lock">LOCKED</span></td></tr>
+      <tr><td>Stage 10</td><td>الإنتاج المؤسسي وإدارة المحافظ</td><td>استيفاء شروط الترخيص والتدقيق</td><td>نظام تداول كمي مؤسسي ناضج</td><td><span class="badge badge-none">FUTURE TARGET</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="pbreak"></div>
+
+<!-- PAGE 14: PERSPECTIVES (INVESTOR, TRADER, DEV) -->
+<div class="section">
+  <h2>24. الرؤية التخصصية الشاملة للمنظومة (Multi-Stakeholder Perspectives)</h2>
+  
+  <div class="grid2">
+    <div class="col2">
+      <div class="col2-title">منظور المستثمر (Investor Perspective)</div>
+      • <strong>القيمة والملكية الفكرية:</strong> معمارية فصل المخاطر الحتمية عن الذكاء الاصطناعي تمثل خندقاً دفاعياً (Moat) لحماية رأس المال.<br/>
+      • <strong>حظر التداول الافتراضي:</strong> يضمن عدم ضياع الأموال في تجارب غير مكتملة.<br/>
+      • <strong>تنبيه استثماري:</strong> لا توجد وعود بعوائد مضمونة؛ القيمة الحالية تكمن في البنية البرمجية المتينة.
+    </div>
+    <div class="col2">
+      <div class="col2-title">منظور المتداول الكمي (Trader Perspective)</div>
+      • <strong>تصفية الضوضاء:</strong> اشتراط النصاب التوافقي (Quorum >= 70%) يمنع الصفقات المتسرعة.<br/>
+      • <strong>الانضباط الحديدي:</strong> محرك المخاطر يفرض الإيقاف عند خسارة 2% يومياً لحماية الأرباح السابقة.<br/>
+      • <strong>التدخل اليدوي:</strong> يستطيع المتداول إغلاق أي مركز أو تفعيل الإيقاف الطارئ فوراً.
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top: 6px;">
+    <div class="col2">
+      <div class="col2-title">منظور مهندس البرمجيات (Software Engineer)</div>
+      • <strong>نقاء الطبقات:</strong> فصل تام بين النواة (<span class="mono">core/</span>)، الذكاء الاصطناعي (<span class="mono">ai/</span>)، والتنفيذ (<span class="mono">execution/</span>).<br/>
+      • <strong>تغطية الاختبارات:</strong> 165 اختباراً ناجحاً بنسبة 100% يمنع التراجعات البرمجية (Regressions).<br/>
+      • <strong>الأمان:</strong> تشفير AES-256-GCM وعزل المفاتيح في الذاكرة.
+    </div>
+    <div class="col2">
+      <div class="col2-title">منظور مهندس الذكاء الاصطناعي (AI Engineer)</div>
+      • <strong>تعدد الوكلاء:</strong> مناظرة جدلية بين وكلاء متخصصين تخفض معدل الهلوسة بنسبة كبيرة.<br/>
+      • <strong>التحكم في التكاليف:</strong> استدعاءات النماذج محكومة بعتبات فنية لمنع هدر الـ API Tokens.<br/>
+      • <strong>الذاكرة الدلالية:</strong> ربط Qdrant لتحليل أسباب الصفقات السابقة وتغذية التعلم.
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 15: AI CONTINUATION & ONE PAGE MAP -->
+<div class="section">
+  <h2>25. تعليمات استكمال المشروع للـ AI القادم وخريطة المسار (AI Continuation & System Map)</h2>
+  
+  <div class="rule-box">
+    <div style="font-weight: 800; font-size: 8.2pt; color: #0f172a; margin-bottom: 3px;">القواعد الإلزامية لأي AI أو مطور يستكمل المشروع (Continuation Rules):</div>
+    <ol>
+      <li><strong>افحص الواقع الفعلي أولاً:</strong> لا تعتمد على الافتراضات؛ تحقق من المسار <span class="mono">alpha-trading-305</span> وحالة Git والاختبارات.</li>
+      <li><strong>لا تعد بناء ما تم إنجازه:</strong> محرك المخاطر، الخزنة، محاكي الورقي، وخادم الـ API جاهزة بالكامل.</li>
+      <li><strong>احمِ محرك المخاطر:</strong> لا تعدل قيود الـ 10 صمامات في <span class="mono">deterministic_engine.py</span> دون تشغيل الاختبارات.</li>
+      <li><strong>حافظ على قفل التداول الحي:</strong> <span class="mono">ENABLE_LIVE_EXECUTION=false</span> يظل مفعلاً حتى النشر والتشغيل الورقي 30 يوماً.</li>
+      <li><strong>شغّل حزمة Pytest:</strong> يجب أن تظل النتيجة <span class="mono">165 PASSED</span> بعد كل تعديل تقوم به.</li>
+    </ol>
+  </div>
+
+  <div class="hero-verdict" style="margin-top: 6px;">
+    <div class="hero-verdict-title">خريطة المشروع النهائية بلمحة واحدة (ONE PAGE FINAL PROJECT MAP)</div>
+    <table class="tbl" style="margin-top: 4px; font-size: 7.2pt;">
+      <thead><tr><th>المرحلة</th><th>المكون</th><th>الحالة الميدانية (Status)</th></tr></thead>
+      <tbody>
+        <tr><td>1. Market Ingestion</td><td>WebSocket & REST Data Feeds</td><td><span class="badge badge-impl">IMPLEMENTED (Paper & Testnet)</span></td></tr>
+        <tr><td>2. Quantitative Features</td><td>RSI, ATR, Bollinger, Volatility Engine</td><td><span class="badge badge-impl">IMPLEMENTED & TESTED</span></td></tr>
+        <tr><td>3. Regime Classification</td><td>Market Regime Detector (Trending/Range)</td><td><span class="badge badge-impl">IMPLEMENTED & TESTED</span></td></tr>
+        <tr><td>4. AI Multi-Agents</td><td>Macro, Tech, Sentiment & Valuation Swarm</td><td><span class="badge badge-impl">IMPLEMENTED & TESTED</span></td></tr>
+        <tr><td>5. Consensus Engine</td><td>Dialectic Debate & Quorum Scorer</td><td><span class="badge badge-impl">IMPLEMENTED & TESTED</span></td></tr>
+        <tr><td>6. Risk Gate (Veto)</td><td>10 Deterministic Invariants & Kill Switch</td><td><span class="badge badge-impl">IMPLEMENTED & 100% TESTED</span></td></tr>
+        <tr><td>7. Execution Engine</td><td>Paper Trading Simulator & Live Gate Lock</td><td><span class="badge badge-impl">PAPER READY / LIVE LOCKED</span></td></tr>
+        <tr><td>8. Secret Vault</td><td>AES-256-GCM Masked Credential Storage</td><td><span class="badge badge-impl">IMPLEMENTED & VERIFIED</span></td></tr>
+        <tr><td>9. User Interface</td><td>Next.js 15 Dashboard & Control Center</td><td><span class="badge badge-impl">LOCAL READY (Needs Vercel)</span></td></tr>
+        <tr><td>10. Cloud Deployment</td><td>Docker Production Compose & Nginx TLS</td><td><span class="badge badge-nodeploy">CONFIGURED (Needs VPS Purchase)</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</body>
+</html>

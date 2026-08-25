@@ -39,6 +39,15 @@ import {
   AlertTriangle,
   RefreshCw,
   ServerOff,
+  Gauge,
+  Key,
+  Smartphone,
+  FileKey,
+  Server,
+  SlidersVertical,
+  Bell,
+  HardDrive,
+  UserCheck,
 } from "lucide-react";
 
 import { SystemStatusBar } from "@/components/control-center/system-status";
@@ -65,6 +74,8 @@ import { CapitalAllocatorPanel } from "@/components/control-center/capital-alloc
 import { ResearchLabPanel } from "@/components/control-center/research-lab-panel";
 import { PerformanceOptimizationPanel } from "@/components/control-center/performance-optimization-panel";
 import { MasterOperationsCenter } from "@/components/control-center/master-operations-center";
+import { VPSManagerPanel } from "@/components/control-center/vps-manager-panel";
+import { AIKeysPoolPanel } from "@/components/control-center/ai-keys-pool-panel";
 import { apiUrl, safeFetchJson } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
@@ -84,9 +95,9 @@ const ALL_12_MARKETS = [
   { id: "PORTFOLIO", label: "Portfolio Governance", icon: PieChart },
 ];
 
-export default function ControlCenterPage() {
+export default function OwnerControlCenterPage() {
   const { t, isRtl } = useI18n();
-  const [activeSection, setActiveSection] = useState<string>("master-ops");
+  const [activeSection, setActiveSection] = useState<string>("overview");
   const [selectedMarketId, setSelectedMarketId] = useState<string>("FOREX");
   const [isMarketsMenuOpen, setIsMarketsMenuOpen] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -129,7 +140,7 @@ export default function ControlCenterPage() {
 
   // Risk Governor State
   const [governor, setGovernor] = useState({
-    status: "NORMAL",
+    stage: "NORMAL",
     max_portfolio_heat_pct: 15.0,
     current_portfolio_heat_pct: 4.8,
     var_95_daily_usd: 18.5,
@@ -245,8 +256,15 @@ export default function ControlCenterPage() {
 
   return (
     <div className="min-h-screen bg-[#070b14] text-slate-100 flex flex-col font-sans selection:bg-cyan-500/30">
-      {/* Top Status Bar */}
-      <SystemStatusBar />
+      {/* Top Global Status Bar */}
+      <SystemStatusBar
+        capital={capital}
+        governor={governor}
+        securityMode="MODE_D"
+        isRefreshing={isRefreshing}
+        backendOffline={backendOffline}
+        onRefresh={fetchAllTelemetry}
+      />
 
       {/* Backend Offline Notice Banner */}
       {backendOffline && (
@@ -272,111 +290,178 @@ export default function ControlCenterPage() {
 
       {/* Layout Body */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Institutional Navigation Sidebar */}
-        <aside className="w-64 bg-[#0a0f1d] border-r rtl:border-r-0 rtl:border-l border-slate-800 flex flex-col justify-between p-3.5 space-y-4">
-          <div className="space-y-1 font-mono text-xs overflow-y-auto">
-            <div className="px-3 py-1.5 text-[10px] font-bold text-indigo-400 uppercase tracking-wider">
-              {isRtl ? "مركز تحكم المالك والأمان" : "Owner & Security"}
+        {/* Institutional 9-Domain Navigation Sidebar */}
+        <aside className="w-72 bg-[#0a0f1d] border-r rtl:border-r-0 rtl:border-l border-slate-800 flex flex-col justify-between p-3.5 space-y-4 shrink-0">
+          <div className="space-y-3 font-mono text-xs overflow-y-auto max-h-[calc(100vh-80px)] pr-1">
+            {/* 1. COMMAND DOMAIN */}
+            <div className="space-y-1">
+              <div className="px-3 py-1 text-[10px] font-bold text-indigo-400 uppercase tracking-wider">
+                {t.domainCommand}
+              </div>
+              <button
+                onClick={() => setActiveSection("overview")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "overview"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <Sliders className={`w-4 h-4 ${activeSection === "overview" ? "text-indigo-400" : "text-slate-500"}`} />
+                  <span>{t.navOverview}</span>
+                </div>
+                {activeSection === "overview" && <ChevronRight className="w-3.5 h-3.5 text-indigo-400 rtl:rotate-180" />}
+              </button>
+
+              <button
+                onClick={() => setActiveSection("command-cockpit")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "command-cockpit"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <LayoutDashboard className={`w-4 h-4 ${activeSection === "command-cockpit" ? "text-indigo-400" : "text-slate-500"}`} />
+                  <span>{t.navLiveStatus}</span>
+                </div>
+              </button>
             </div>
 
-            {/* 1. Master Operations Hub */}
-            <button
-              onClick={() => setActiveSection("master-ops")}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                activeSection === "master-ops"
-                  ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-              }`}
-            >
-              <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                <Sliders className={`w-4 h-4 ${activeSection === "master-ops" ? "text-indigo-400" : "text-slate-500"}`} />
-                <span>{t.masterOpsHub}</span>
+            {/* 2. SECURITY DOMAIN (FIRST-CLASS) */}
+            <div className="space-y-1 pt-1 border-t border-slate-800/60">
+              <div className="px-3 py-1 text-[10px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{t.domainSecurity}</span>
               </div>
-              {activeSection === "master-ops" && <ChevronRight className="w-3.5 h-3.5 text-indigo-400 rtl:rotate-180" />}
-            </button>
-
-            {/* 2. Security & MFA Center */}
-            <button
-              onClick={() => setActiveSection("security")}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                activeSection === "security"
-                  ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-              }`}
-            >
-              <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                <Lock className={`w-4 h-4 ${activeSection === "security" ? "text-indigo-400" : "text-slate-500"}`} />
-                <span>{isRtl ? "مركز الأمان والمصادقة (MFA)" : "Security & MFA Center"}</span>
-              </div>
-              {activeSection === "security" && <ChevronRight className="w-3.5 h-3.5 text-indigo-400 rtl:rotate-180" />}
-            </button>
-
-            {/* 3. Capital Management Hub */}
-            <button
-              onClick={() => setActiveSection("capital-mgmt")}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                activeSection === "capital-mgmt"
-                  ? "bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 font-bold shadow-lg"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-              }`}
-            >
-              <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                <DollarSign className={`w-4 h-4 ${activeSection === "capital-mgmt" ? "text-emerald-400" : "text-slate-500"}`} />
-                <span>{isRtl ? "إدارة وتخصيص رأس المال" : "Capital Management"}</span>
-              </div>
-              {activeSection === "capital-mgmt" && <ChevronRight className="w-3.5 h-3.5 text-emerald-400 rtl:rotate-180" />}
-            </button>
-
-            {/* 4. Dynamic AI Model Registry */}
-            <button
-              onClick={() => setActiveSection("model-routing")}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                activeSection === "model-routing"
-                  ? "bg-purple-950/90 text-purple-300 border border-purple-500/60 font-bold shadow-lg"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-              }`}
-            >
-              <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                <Cpu className={`w-4 h-4 ${activeSection === "model-routing" ? "text-purple-400" : "text-slate-500"}`} />
-                <span>{isRtl ? "سجل نماذج الذكاء الاصطناعي" : "AI Model Registry"}</span>
-              </div>
-              {activeSection === "model-routing" && <ChevronRight className="w-3.5 h-3.5 text-purple-400 rtl:rotate-180" />}
-            </button>
-
-            {/* 5. AI Swarm Operations */}
-            <button
-              onClick={() => setActiveSection("ai-swarm")}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                activeSection === "ai-swarm"
-                  ? "bg-purple-950/90 text-purple-300 border border-purple-500/60 font-bold shadow-lg"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-              }`}
-            >
-              <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                <Brain className={`w-4 h-4 ${activeSection === "ai-swarm" ? "text-purple-400" : "text-slate-500"}`} />
-                <span>{isRtl ? "سرب عملاء الـ AI (166+)" : "AI Swarm Operations"}</span>
-              </div>
-              {activeSection === "ai-swarm" && <ChevronRight className="w-3.5 h-3.5 text-purple-400 rtl:rotate-180" />}
-            </button>
-
-            <div className="pt-2 px-3 py-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-              {isRtl ? "محركات الأسواق المستقلة (12)" : "12 Market Engines"}
+              <button
+                onClick={() => setActiveSection("security")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "security"
+                    ? "bg-emerald-950/80 text-emerald-300 border border-emerald-500/60 font-bold shadow-lg ring-1 ring-emerald-500/30"
+                    : "text-slate-300 hover:text-white hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <Lock className={`w-4 h-4 ${activeSection === "security" ? "text-emerald-400" : "text-slate-500"}`} />
+                  <span className="font-bold">{t.navSecurityCenter}</span>
+                </div>
+                {activeSection === "security" ? (
+                  <ChevronRight className="w-3.5 h-3.5 text-emerald-400 rtl:rotate-180" />
+                ) : (
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                    MODE D
+                  </span>
+                )}
+              </button>
             </div>
 
-            {/* 12 Market Departments Collapsible Submenu */}
-            <div>
+            {/* 3. TRADING DOMAIN */}
+            <div className="space-y-1 pt-1 border-t border-slate-800/60">
+              <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                {t.domainTrading}
+              </div>
+              <button
+                onClick={() => setActiveSection("trading-engine")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "trading-engine"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <Zap className="w-4 h-4 text-slate-500" />
+                  <span>{t.navTradingEngine}</span>
+                </div>
+              </button>
+              <button
+                onClick={() => setActiveSection("trading-velocity")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "trading-velocity"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <Gauge className="w-4 h-4 text-slate-500" />
+                  <span>{t.navTradingVelocity}</span>
+                </div>
+              </button>
+              <button
+                onClick={() => setActiveSection("paper-lab")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "paper-lab"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <FlaskConical className="w-4 h-4 text-slate-500" />
+                  <span>{t.navPaperTrading}</span>
+                </div>
+              </button>
+            </div>
+
+            {/* 4. INVESTMENT DOMAIN */}
+            <div className="space-y-1 pt-1 border-t border-slate-800/60">
+              <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                {t.domainInvestment}
+              </div>
+              <button
+                onClick={() => setActiveSection("capital-mgmt")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "capital-mgmt"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <DollarSign className="w-4 h-4 text-slate-500" />
+                  <span>{t.navStrategicPortfolio}</span>
+                </div>
+              </button>
+              <button
+                onClick={() => setActiveSection("investment-engine")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "investment-engine"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <TrendingUp className="w-4 h-4 text-slate-500" />
+                  <span>{t.navInvestmentEngine}</span>
+                </div>
+              </button>
+              <button
+                onClick={() => setActiveSection("theses")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "theses"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <FileText className="w-4 h-4 text-slate-500" />
+                  <span>{t.navTheses}</span>
+                </div>
+              </button>
+            </div>
+
+            {/* 5. MARKETS DOMAIN (12 MARKETS) */}
+            <div className="space-y-1 pt-1 border-t border-slate-800/60">
               <button
                 onClick={() => setIsMarketsMenuOpen(!isMarketsMenuOpen)}
                 className="w-full flex items-center justify-between px-3 py-1.5 text-[10px] font-bold text-slate-400 hover:text-slate-200 uppercase tracking-wider transition-colors cursor-pointer"
               >
-                <span>{isRtl ? "قائمة الأسواق الـ 12" : "Select Market Engine"}</span>
-                {isMarketsMenuOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3 rtl:rotate-180" />}
+                <span>{t.domainMarkets}</span>
+                <ChevronDown className={`w-3 h-3 transition-transform ${isMarketsMenuOpen ? "" : "-rotate-90"}`} />
               </button>
 
               {isMarketsMenuOpen && (
                 <div className="pl-2 rtl:pl-0 rtl:pr-2 space-y-0.5 mt-0.5 border-l rtl:border-l-0 rtl:border-r border-slate-800 ml-3 rtl:ml-0 rtl:mr-3">
                   {ALL_12_MARKETS.map((market) => {
-                    const MarketIcon = market.icon;
+                    const Icon = market.icon;
                     const isSelected = activeSection === "market-panel" && selectedMarketId === market.id;
                     return (
                       <button
@@ -384,11 +469,11 @@ export default function ControlCenterPage() {
                         onClick={() => handleSelectMarket(market.id)}
                         className={`w-full flex items-center space-x-2 rtl:space-x-reverse px-2.5 py-1.5 rounded text-[11px] transition-all cursor-pointer ${
                           isSelected
-                            ? "bg-cyan-950 text-cyan-300 border border-cyan-800 font-bold"
+                            ? "bg-indigo-900/70 text-white font-bold border border-indigo-500/40"
                             : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/50"
                         }`}
                       >
-                        <MarketIcon className={`w-3.5 h-3.5 ${isSelected ? "text-cyan-400" : "text-slate-500"}`} />
+                        <Icon className={`w-3.5 h-3.5 ${isSelected ? "text-indigo-400" : "text-slate-500"}`} />
                         <span>{market.label}</span>
                       </button>
                     );
@@ -397,167 +482,159 @@ export default function ControlCenterPage() {
               )}
             </div>
 
-            <div className="pt-2 px-3 py-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-              {isRtl ? "المحركات والتداول" : "Trading & Risk Core"}
+            {/* 6. INTELLIGENCE DOMAIN */}
+            <div className="space-y-1 pt-1 border-t border-slate-800/60">
+              <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                {t.domainIntelligence}
+              </div>
+              <button
+                onClick={() => setActiveSection("models")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "models"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <Cpu className="w-4 h-4 text-slate-500" />
+                  <span>{t.navModelRegistry}</span>
+                </div>
+              </button>
+              <button
+                onClick={() => setActiveSection("ai-operations")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "ai-operations"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <Brain className="w-4 h-4 text-slate-500" />
+                  <span>{t.navAiSwarm}</span>
+                </div>
+              </button>
+              <button
+                onClick={() => setActiveSection("ai-keys")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "ai-keys"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <Key className="w-4 h-4 text-slate-500" />
+                  <span>{t.aiPoolTitle}</span>
+                </div>
+              </button>
             </div>
 
-            <button
-              onClick={() => setActiveSection("command")}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                activeSection === "command"
-                  ? "bg-cyan-950/80 text-cyan-300 border border-cyan-700/60 font-bold shadow-sm"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-              }`}
-            >
-              <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                <LayoutDashboard className={`w-4 h-4 ${activeSection === "command" ? "text-cyan-400" : "text-slate-500"}`} />
-                <span>{t.commandCockpit}</span>
+            {/* 7. RISK DOMAIN */}
+            <div className="space-y-1 pt-1 border-t border-slate-800/60">
+              <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                {t.domainRisk}
               </div>
-              {activeSection === "command" && <ChevronRight className="w-3.5 h-3.5 text-cyan-400 rtl:rotate-180" />}
-            </button>
+              <button
+                onClick={() => setActiveSection("risk-governor")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "risk-governor"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <ShieldAlert className="w-4 h-4 text-slate-500" />
+                  <span>{t.navRiskControl}</span>
+                </div>
+              </button>
+              <button
+                onClick={() => setActiveSection("profitability")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "profitability"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <Activity className="w-4 h-4 text-slate-500" />
+                  <span>{t.navProfitProtection}</span>
+                </div>
+              </button>
+            </div>
 
-            <button
-              onClick={() => setActiveSection("trading-engine")}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                activeSection === "trading-engine"
-                  ? "bg-amber-950/80 text-amber-300 border border-amber-700/60 font-bold shadow-sm"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-              }`}
-            >
-              <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                <Zap className={`w-4 h-4 ${activeSection === "trading-engine" ? "text-amber-400" : "text-slate-500"}`} />
-                <span>{t.tradingEngine}</span>
+            {/* 8. BROKERS & SYSTEM */}
+            <div className="space-y-1 pt-1 border-t border-slate-800/60">
+              <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                {t.domainBrokers} &amp; {t.domainSystem}
               </div>
-              {activeSection === "trading-engine" && <ChevronRight className="w-3.5 h-3.5 text-amber-400 rtl:rotate-180" />}
-            </button>
-
-            <button
-              onClick={() => setActiveSection("risk")}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                activeSection === "risk"
-                  ? "bg-cyan-950/80 text-cyan-300 border border-cyan-700/60 font-bold shadow-sm"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-              }`}
-            >
-              <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                <ShieldAlert className={`w-4 h-4 ${activeSection === "risk" ? "text-cyan-400" : "text-slate-500"}`} />
-                <span>{t.riskGovernor}</span>
-              </div>
-              {activeSection === "risk" && <ChevronRight className="w-3.5 h-3.5 text-cyan-400 rtl:rotate-180" />}
-            </button>
-
-            <button
-              onClick={() => setActiveSection("profitability")}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                activeSection === "profitability"
-                  ? "bg-cyan-950/80 text-cyan-300 border border-cyan-700/60 font-bold shadow-sm"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-              }`}
-            >
-              <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                <TrendingUp className={`w-4 h-4 ${activeSection === "profitability" ? "text-cyan-400" : "text-slate-500"}`} />
-                <span>{t.profitability}</span>
-              </div>
-              {activeSection === "profitability" && <ChevronRight className="w-3.5 h-3.5 text-cyan-400 rtl:rotate-180" />}
-            </button>
-
-            <button
-              onClick={() => setActiveSection("audit")}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                activeSection === "audit"
-                  ? "bg-cyan-950/80 text-cyan-300 border border-cyan-700/60 font-bold shadow-sm"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-              }`}
-            >
-              <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                <History className={`w-4 h-4 ${activeSection === "audit" ? "text-cyan-400" : "text-slate-500"}`} />
-                <span>{t.auditLedger}</span>
-              </div>
-              {activeSection === "audit" && <ChevronRight className="w-3.5 h-3.5 text-cyan-400 rtl:rotate-180" />}
-            </button>
+              <button
+                onClick={() => setActiveSection("vps-manager")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "vps-manager"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <Server className="w-4 h-4 text-slate-500" />
+                  <span>{t.navSystemHealth}</span>
+                </div>
+              </button>
+              <button
+                onClick={() => setActiveSection("audit-ledger")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
+                  activeSection === "audit-ledger"
+                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                }`}
+              >
+                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                  <History className="w-4 h-4 text-slate-500" />
+                  <span>{t.navAuditLog}</span>
+                </div>
+              </button>
+            </div>
           </div>
 
-          {/* Sidebar Footer */}
-          <div className="pt-3 border-t border-slate-800/80 text-[11px] text-slate-500 space-y-1 font-mono">
-            <div className="flex items-center justify-between text-slate-400">
-              <span>Security Tier:</span>
-              <strong className="text-emerald-400">Tier 4 Multi-Pass</strong>
+          {/* Footer Security Badges */}
+          <div className="pt-3 border-t border-slate-800/80 text-[11px] text-slate-400 space-y-1.5 font-mono">
+            <div className="flex items-center justify-between">
+              <span>Security Mode:</span>
+              <strong className="text-emerald-400 font-bold">MODE D (2PW+2OTP)</strong>
             </div>
-            <div className="flex items-center justify-between text-slate-400">
+            <div className="flex items-center justify-between">
               <span>Live Execution:</span>
-              <strong className="text-rose-400">HARD LOCKED</strong>
+              <strong className="text-rose-400 font-bold">HARD LOCKED</strong>
             </div>
           </div>
         </aside>
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto p-6 bg-[#070b14]">
-          <div className="max-w-7xl mx-auto">
-            {activeSection === "master-ops" && <MasterOperationsCenter />}
-
+          <div className="max-w-7xl mx-auto space-y-6">
+            {/* View Dispatcher */}
+            {activeSection === "overview" && <MasterOperationsCenter />}
             {activeSection === "security" && <SecurityCenterPanel />}
-
-            {activeSection === "capital-mgmt" && <CapitalPanel capital={capital} />}
-
-            {activeSection === "model-routing" && <ModelRouting models={models} />}
-
-            {activeSection === "ai-swarm" && <AIOperations overview={null} profitability={profitability} />}
-
-            {activeSection === "command" && (
-              <CommandCockpit
-                capital={capital}
-                profitability={profitability}
-                governor={governor}
-                trading={tradingMetrics}
-              />
+            {activeSection === "capital-mgmt" && <CapitalPanel />}
+            {activeSection === "models" && <ModelRouting />}
+            {activeSection === "ai-operations" && <AIOperations />}
+            {activeSection === "ai-keys" && <AIKeysPoolPanel />}
+            {activeSection === "market-panel" && <MarketControlPanel marketId={selectedMarketId} />}
+            {activeSection === "command-cockpit" && (
+              <CommandCockpit capital={capital} governor={governor} profitability={profitability} />
             )}
-
-            {activeSection === "trading-engine" && <TradingEnginePanel metrics={tradingMetrics} />}
-
-            {activeSection === "investment-engine" && <InvestmentEnginePanel metrics={investmentMetrics} />}
-
-            {activeSection === "strategies" && (
-              <StrategyLibraryPanel strategies={strategies.length > 0 ? strategies : []} />
+            {activeSection === "trading-engine" && (
+              <TradingEnginePanel metrics={tradingMetrics} onRefresh={fetchAllTelemetry} />
             )}
-
-            {activeSection === "theses" && <InvestmentThesisPanel theses={theses.length > 0 ? theses : []} />}
-
-            {activeSection === "allocator" && <CapitalAllocatorPanel allocation={allocation} />}
-
-            {activeSection === "performance-optimization" && <PerformanceOptimizationPanel />}
-
-            {activeSection === "research" && (
-              <ResearchLabPanel experiments={experiments.length > 0 ? experiments : []} />
+            {activeSection === "trading-velocity" && <TradingVelocity />}
+            {activeSection === "paper-lab" && <PaperLab />}
+            {activeSection === "investment-engine" && (
+              <InvestmentEnginePanel metrics={investmentMetrics} onRefresh={fetchAllTelemetry} />
             )}
-
-            {activeSection === "market-panel" && (
-              <MarketControlPanel marketId={selectedMarketId} marketData={marketDiagnostics} />
-            )}
-
-            {activeSection === "agent-command" && (
-              <AgentCommandCenter
-                departments={departments}
-                agentHealth={agentHealth}
-                selectedDepartmentFilter={selectedMarketId}
-              />
-            )}
-
-            {activeSection === "intelligence" && (
-              <RealTimeIntelligence
-                dataSources={dataSources}
-                events={events}
-                latencies={latencies}
-                correlations={correlations}
-              />
-            )}
-
-            {activeSection === "risk" && <RiskGovernor governor={governor} capital={capital} />}
-
-            {activeSection === "profitability" && (
-              <ProfitabilityPanel profitability={profitability} capital={capital} />
-            )}
-
-            {activeSection === "audit" && <AuditLedger logs={auditLogs.length > 0 ? auditLogs : []} />}
+            {activeSection === "theses" && <InvestmentThesisPanel theses={theses} onRefresh={fetchAllTelemetry} />}
+            {activeSection === "risk-governor" && <RiskGovernor governor={governor} />}
+            {activeSection === "profitability" && <ProfitabilityPanel profitability={profitability} />}
+            {activeSection === "vps-manager" && <VPSManagerPanel />}
+            {activeSection === "audit-ledger" && <AuditLedger />}
           </div>
         </main>
       </div>

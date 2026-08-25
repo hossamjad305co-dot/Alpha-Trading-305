@@ -31,9 +31,12 @@ class OrderManager:
         self,
         risk_engine_instance: Optional[DeterministicRiskEngine] = None,
         broker_instance: Optional[MockBroker] = None,
+        execution_policy_instance: Optional[Any] = None,
     ):
+        from core.execution.execution_policy import get_execution_policy_engine
         self.risk_engine = risk_engine_instance or risk_engine
         self.broker = broker_instance or mock_broker
+        self.execution_policy = execution_policy_instance or get_execution_policy_engine()
         self.orders: Dict[str, Dict[str, Any]] = {}
         self.executed_trades_count: int = 0
         self.rejected_proposals_count: int = 0
@@ -91,7 +94,30 @@ class OrderManager:
                 "message": "Order blocked by Pre-Trade Risk Engine",
             }
 
-        # 3. Handle Approved or Adjusted Orders: Route to Broker
+        # 3. Execution Policy Enforcement Gate (Velocity, Concurrency, Frequency, Quality)
+        exec_policy = self.execution_policy
+        policy_decision = exec_policy.evaluate_proposal(proposal, portfolio, market_price=ref_price)
+        
+        if not policy_decision.allowed:
+            self.rejected_proposals_count += 1
+            order_record["status"] = "POLICY_BLOCKED"
+            order_record["broker_order_id"] = None
+            order_record["executed_fill"] = None
+            order_record["policy_violations"] = policy_decision.violated_limits
+            order_record["policy_reasons"] = policy_decision.reasons
+            self.orders[client_order_id] = order_record
+            logger.warning(
+                f"🛑 TRADE PROPOSAL BLOCKED by Execution Policy: {proposal.symbol} | Reasons: {policy_decision.reasons}"
+            )
+            return {
+                "success": False,
+                "order": order_record,
+                "risk_evaluation": risk_eval.model_dump(),
+                "execution_policy": policy_decision.to_dict(),
+                "message": f"Order blocked by Execution Policy: {'; '.join(policy_decision.reasons)}",
+            }
+
+        # 4. Handle Approved Orders: Route to Broker
         order_record["status"] = OrderState.RISK_APPROVED.value
         exec_quantity = risk_eval.approved_quantity
 
@@ -106,6 +132,7 @@ class OrderManager:
                 market_price=ref_price,
             )
             self.executed_trades_count += 1
+            exec_policy.record_execution()
             order_record["status"] = OrderState.FILLED.value
             order_record["broker_order_id"] = broker_fill["order_id"]
             order_record["executed_fill"] = broker_fill

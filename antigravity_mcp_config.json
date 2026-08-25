@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "alpha-trading-305": {
+      "command": "python",
+      "args": [
+        "core/mcp/mcp_server.py"
+      ],
+      "env": {
+        "ZERO_TOKEN_QUANT_MODE": "true",
+        "ENABLE_LIVE_EXECUTION": "false"
+      },
+      "description": "Alpha Trading 305 Institutional Quantitative Platform & Control Center MCP Bridge"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "report_id": "EOD-2026-08-12-1787686071",
+  "date": "2026-08-12",
+  "starting_equity": 100000.0,
+  "ending_equity": 100039.56,
+  "daily_pnl": 0.08,
+  "daily_pnl_pct": 0.0,
+  "cumulative_pnl": 39.56,
+  "cumulative_return_pct": 0.04,
+  "trades_count": 2,
+  "winning_trades": 2,
+  "losing_trades": 0,
+  "win_rate_pct": 100.0,
+  "profit_factor": 38.68,
+  "sharpe_ratio": 8.83,
+  "sortino_ratio": 56.04,
+  "calmar_ratio": 0.28,
+  "max_drawdown_pct": 0.0,
+  "value_at_risk_95_usd": 0.05,
+  "cvar_expected_shortfall_usd": 0.5,
+  "risk_vetoes_count": 0,
+  "reconciliation_mismatches_count": 0,
+  "broker_errors_count": 0,
+  "data_outage_events": 0,
+  "regime_distribution": {
+    "BULL_TRENDING": 10,
+    "SIDEWAYS_LOW_VOL": 10,
+    "HIGH_VOLATILITY": 10,
+    "BEAR_TRENDING": 4
+  },
+  "top_forensic_mistakes": [
+    "NONE",
+    "SLIPPAGE_DRAG (0.5 bps)",
+    "EXECUTION_FLAWLESS"
+  ],
+  "system_uptime_pct": 99.98,
+  "created_at": "2026-08-25T19:27:51.756258+00:00"
+}

@@ -3,8 +3,8 @@ import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: "ALPHA TRADING 305 | Institutional Control Center & AI Financial Terminal",
-  description: "AI Financial Research, Quantitative Decision, Multi-Timeframe Forex & Risk Management Platform",
+  title: "ALPHA TRADING 305 — Owner Control Center",
+  description: "Institutional Trading, Investment, Risk & Security Operations",
 };
 
 export default function RootLayout({
