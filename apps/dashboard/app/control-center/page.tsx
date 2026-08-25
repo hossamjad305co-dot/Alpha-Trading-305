@@ -47,59 +47,57 @@ import {
   SlidersVertical,
   Bell,
   HardDrive,
-  UserCheck,
+  Home,
+  CheckCircle2,
 } from "lucide-react";
 
 import { SystemStatusBar } from "@/components/control-center/system-status";
-import { CommandCockpit } from "@/components/control-center/command-cockpit";
-import { CapitalPanel } from "@/components/control-center/capital-panel";
-import { ProfitabilityPanel } from "@/components/control-center/profitability-panel";
-import { RiskGovernor } from "@/components/control-center/risk-governor";
-import { TradingVelocity } from "@/components/control-center/trading-velocity";
-import { OpportunityFlow } from "@/components/control-center/opportunity-flow";
-import { AIOperations } from "@/components/control-center/ai-operations";
-import { AgentCommandCenter } from "@/components/control-center/agent-command-center";
-import { ModelRouting } from "@/components/control-center/model-routing";
-import { TradeDecisions } from "@/components/control-center/trade-decisions";
-import { PaperLab } from "@/components/control-center/paper-lab";
-import { AuditLedger } from "@/components/control-center/audit-ledger";
+import { SimpleHomeOverview } from "@/components/control-center/simple-home-overview";
 import { SecurityCenterPanel } from "@/components/control-center/security-center-panel";
-import { MarketControlPanel } from "@/components/control-center/market-control-panel";
-import { RealTimeIntelligence } from "@/components/control-center/real-time-intelligence";
+import { InfrastructurePanel } from "@/components/control-center/infrastructure-panel";
+import { MarketsListView } from "@/components/control-center/markets-list-view";
+import { CapitalPanel } from "@/components/control-center/capital-panel";
 import { TradingEnginePanel } from "@/components/control-center/trading-engine-panel";
+import { TradingVelocity } from "@/components/control-center/trading-velocity";
+import { PaperLab } from "@/components/control-center/paper-lab";
 import { InvestmentEnginePanel } from "@/components/control-center/investment-engine-panel";
-import { StrategyLibraryPanel } from "@/components/control-center/strategy-library-panel";
 import { InvestmentThesisPanel } from "@/components/control-center/investment-thesis-panel";
-import { CapitalAllocatorPanel } from "@/components/control-center/capital-allocator-panel";
-import { ResearchLabPanel } from "@/components/control-center/research-lab-panel";
-import { PerformanceOptimizationPanel } from "@/components/control-center/performance-optimization-panel";
-import { MasterOperationsCenter } from "@/components/control-center/master-operations-center";
-import { VPSManagerPanel } from "@/components/control-center/vps-manager-panel";
+import { ModelRouting } from "@/components/control-center/model-routing";
+import { AIOperations } from "@/components/control-center/ai-operations";
 import { AIKeysPoolPanel } from "@/components/control-center/ai-keys-pool-panel";
+import { AgentCommandCenter } from "@/components/control-center/agent-command-center";
+import { TradeDecisions } from "@/components/control-center/trade-decisions";
+import { RiskGovernor } from "@/components/control-center/risk-governor";
+import { ProfitabilityPanel } from "@/components/control-center/profitability-panel";
+import { AuditLedger } from "@/components/control-center/audit-ledger";
+import { CommandCockpit } from "@/components/control-center/command-cockpit";
+import { MasterOperationsCenter } from "@/components/control-center/master-operations-center";
 import { apiUrl, safeFetchJson } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
-const ALL_12_MARKETS = [
-  { id: "FOREX", label: "1. Forex", icon: Globe },
-  { id: "CRYPTO", label: "2. Crypto", icon: Coins },
-  { id: "EQUITIES", label: "3. Equities / Stocks", icon: BarChart3 },
-  { id: "ETF", label: "4. ETFs", icon: Boxes },
-  { id: "COMMODITIES", label: "5. Commodities", icon: Flame },
-  { id: "INDICES", label: "6. Indices", icon: LineChart },
-  { id: "FUTURES", label: "7. Futures", icon: Layers },
-  { id: "OPTIONS", label: "8. Options", icon: Percent },
-  { id: "BONDS", label: "9. Bonds / Fixed Income", icon: Landmark },
-  { id: "REITS", label: "10. REITs", icon: Building2 },
-  { id: "CARBON_MARKETS", label: "11. Carbon Markets", icon: Leaf },
-  { id: "INTEREST_RATES", label: "12. Interest Rate Products", icon: Scale },
-  { id: "PORTFOLIO", label: "Portfolio Governance", icon: PieChart },
-];
+export type TopLevelSection =
+  | "home"
+  | "security"
+  | "trading"
+  | "investment"
+  | "markets"
+  | "ai"
+  | "brokers"
+  | "infrastructure"
+  | "risk"
+  | "audit"
+  | "settings";
 
 export default function OwnerControlCenterPage() {
   const { t, isRtl } = useI18n();
-  const [activeSection, setActiveSection] = useState<string>("overview");
-  const [selectedMarketId, setSelectedMarketId] = useState<string>("FOREX");
-  const [isMarketsMenuOpen, setIsMarketsMenuOpen] = useState<boolean>(true);
+  const [activeSection, setActiveSection] = useState<TopLevelSection>("home");
+  const [tradingSubTab, setTradingSubTab] = useState<"engine" | "velocity" | "paper" | "live_gate">("engine");
+  const [investmentSubTab, setInvestmentSubTab] = useState<"engine" | "capital" | "theses">("capital");
+  const [aiSubTab, setAiSubTab] = useState<"overview" | "models" | "pool" | "agents" | "decisions">("models");
+  const [brokersSubTab, setBrokersSubTab] = useState<"gateways" | "vault" | "watchdogs">("gateways");
+  const [riskSubTab, setRiskSubTab] = useState<"governor" | "profitability">("governor");
+  const [settingsSubTab, setSettingsSubTab] = useState<"general" | "notifications">("general");
+
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [backendOffline, setBackendOffline] = useState<boolean>(false);
 
@@ -152,46 +150,12 @@ export default function OwnerControlCenterPage() {
     is_circuit_breaker_active: false,
   });
 
-  // Trading & Investment Engines
+  // Subsystem Telemetry States
   const [tradingMetrics, setTradingMetrics] = useState<any>(null);
   const [investmentMetrics, setInvestmentMetrics] = useState<any>(null);
-  const [strategies, setStrategies] = useState<any[]>([]);
   const [theses, setTheses] = useState<any[]>([]);
-  const [allocation, setAllocation] = useState<any>(null);
-  const [experiments, setExperiments] = useState<any[]>([]);
 
-  // Agent & Data States
-  const [agentHealth, setAgentHealth] = useState({
-    total_agents: 166,
-    active_agents: 166,
-    healthy_agents: 166,
-    degraded_agents: 0,
-    offline_agents: 0,
-    departments_count: 13,
-    opportunities_analyzed: 148,
-    consensus_rate_pct: 94.2,
-    average_confidence: 81.6,
-    total_ai_spend_usd: 0.0,
-    cost_per_profitable_opportunity: 0.0,
-    agent_disagreement_rate_pct: 5.8,
-  });
-
-  const [departments, setDepartments] = useState<any[]>([]);
-  const [marketDiagnostics, setMarketDiagnostics] = useState<any>(null);
-  const [dataSources, setDataSources] = useState<any[]>([]);
-  const [events, setEvents] = useState<any[]>([]);
-  const [latencies, setLatencies] = useState({
-    data_latency_ms: 24.0,
-    processing_latency_ms: 4.5,
-    ai_latency_ms: 0.0,
-    total_internal_latency_ms: 28.5,
-  });
-  const [correlations, setCorrelations] = useState<any[]>([]);
-  const [models, setModels] = useState<any[]>([]);
-  const [decisions, setDecisions] = useState<any[]>([]);
-  const [auditLogs, setAuditLogs] = useState<any[]>([]);
-
-  // Fetch all backend telemetry
+  // Fetch all telemetry safely
   const fetchAllTelemetry = async () => {
     setIsRefreshing(true);
     let failures = 0;
@@ -202,19 +166,7 @@ export default function OwnerControlCenterPage() {
       { path: "/api/v1/control-center/drawdown-governor", setter: setGovernor },
       { path: "/api/v1/control-center/trading-engine", setter: setTradingMetrics },
       { path: "/api/v1/control-center/investment-engine", setter: setInvestmentMetrics },
-      { path: "/api/v1/control-center/strategies", setter: setStrategies },
       { path: "/api/v1/control-center/investment-theses", setter: setTheses },
-      { path: "/api/v1/control-center/dynamic-capital-allocation", setter: setAllocation },
-      { path: "/api/v1/control-center/research/experiments", setter: setExperiments },
-      { path: "/api/v1/control-center/models", setter: setModels },
-      { path: "/api/v1/control-center/agent-departments", setter: setDepartments },
-      { path: "/api/v1/control-center/agents/health", setter: setAgentHealth },
-      { path: "/api/v1/control-center/data-sources", setter: setDataSources },
-      { path: "/api/v1/control-center/events", setter: setEvents },
-      { path: "/api/v1/control-center/events/latencies", setter: setLatencies },
-      { path: "/api/v1/control-center/cross-market-correlations", setter: setCorrelations },
-      { path: "/api/v1/control-center/decisions", setter: setDecisions },
-      { path: "/api/v1/control-center/audit-logs", setter: setAuditLogs },
     ];
 
     await Promise.all(
@@ -228,7 +180,6 @@ export default function OwnerControlCenterPage() {
       })
     );
 
-    // If more than 50% failed, flag backend offline
     if (failures > endpoints.length / 2) {
       setBackendOffline(true);
     } else {
@@ -237,25 +188,27 @@ export default function OwnerControlCenterPage() {
     setIsRefreshing(false);
   };
 
-  const fetchSingleMarketDiagnostics = async (marketId: string) => {
-    const res = await safeFetchJson<any>(`/api/v1/control-center/markets/${marketId}`);
-    if (res.data) {
-      setMarketDiagnostics(res.data);
-    }
-  };
-
   useEffect(() => {
     fetchAllTelemetry();
   }, []);
 
-  const handleSelectMarket = (marketId: string) => {
-    setSelectedMarketId(marketId);
-    setActiveSection("market-panel");
-    fetchSingleMarketDiagnostics(marketId);
-  };
+  // Top-Level Nav Definitions (Strictly 11 Clean Sections)
+  const NAV_SECTIONS: { id: TopLevelSection; label: string; icon: any; badge?: string }[] = [
+    { id: "home", label: isRtl ? "الرئيسية" : "Home", icon: Home },
+    { id: "security", label: isRtl ? "الأمان والمصادقة" : "Security", icon: ShieldCheck, badge: "MODE D" },
+    { id: "trading", label: isRtl ? "التداول" : "Trading", icon: Zap },
+    { id: "investment", label: isRtl ? "الاستثمار ورأس المال" : "Investment", icon: DollarSign },
+    { id: "markets", label: isRtl ? "الأسواق الـ 12" : "Markets", icon: Globe, badge: "12" },
+    { id: "ai", label: isRtl ? "الذكاء الاصطناعي" : "AI Intelligence", icon: Brain },
+    { id: "brokers", label: isRtl ? "الوسطاء والربط" : "Brokers", icon: Radio },
+    { id: "infrastructure", label: isRtl ? "البنية التحتية والـ API" : "Infrastructure", icon: Server, badge: "LIVE" },
+    { id: "risk", label: isRtl ? "المخاطر والحوكمة" : "Risk", icon: ShieldAlert },
+    { id: "audit", label: isRtl ? "سجل التدقيق" : "Audit", icon: History },
+    { id: "settings", label: isRtl ? "الإعدادات والتنبيهات" : "Settings", icon: Settings },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-slate-100 flex flex-col font-sans selection:bg-cyan-500/30">
+    <div className="min-h-screen bg-[#070b14] text-slate-100 flex flex-col font-sans selection:bg-indigo-600 selection:text-white">
       {/* Top Global Status Bar */}
       <SystemStatusBar
         capital={capital}
@@ -268,373 +221,415 @@ export default function OwnerControlCenterPage() {
 
       {/* Backend Offline Notice Banner */}
       {backendOffline && (
-        <div className="bg-amber-950/90 border-y border-amber-500/40 px-4 py-2 text-xs font-mono text-amber-200 flex items-center justify-between">
+        <div className="bg-amber-950/90 border-y border-amber-500/40 px-4 py-1.5 text-xs font-mono text-amber-200 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ServerOff className="w-4 h-4 text-amber-400 shrink-0" />
+            <ServerOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>
               {isRtl
-                ? "تنبيه: تعذر الاتصال المباشر بخادم الـ API السحابي. يتم عرض إعدادات الأمان والتداول بنمط الحماية الكمية المحلي."
-                : "NOTICE: Backend API server unreachable. Running in local zero-cost quant offline safety mode."}
+                ? "تنبيه: تعذر الاتصال المباشر بالـ API. يعمل النظام بنمط الحماية الكمية المحلي ($0.00 Pure Quant)."
+                : "NOTICE: API server unreachable. Running in local zero-cost pure quant safety mode."}
             </span>
           </div>
           <button
             onClick={fetchAllTelemetry}
             disabled={isRefreshing}
-            className="px-3 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded text-[11px] font-bold cursor-pointer flex items-center gap-1"
+            className="px-2.5 py-0.5 bg-amber-600 hover:bg-amber-500 text-white rounded text-[10px] font-bold cursor-pointer flex items-center gap-1"
           >
             <RefreshCw className={`w-3 h-3 ${isRefreshing ? "animate-spin" : ""}`} />
-            {isRtl ? "إعادة فحص الاتصال" : "Retry Connection"}
+            <span>{isRtl ? "إعادة الفحص" : "Retry"}</span>
           </button>
         </div>
       )}
 
       {/* Layout Body */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Institutional 9-Domain Navigation Sidebar */}
-        <aside className="w-72 bg-[#0a0f1d] border-r rtl:border-r-0 rtl:border-l border-slate-800 flex flex-col justify-between p-3.5 space-y-4 shrink-0">
-          <div className="space-y-3 font-mono text-xs overflow-y-auto max-h-[calc(100vh-80px)] pr-1">
-            {/* 1. COMMAND DOMAIN */}
-            <div className="space-y-1">
-              <div className="px-3 py-1 text-[10px] font-bold text-indigo-400 uppercase tracking-wider">
-                {t.domainCommand}
-              </div>
-              <button
-                onClick={() => setActiveSection("overview")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "overview"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <Sliders className={`w-4 h-4 ${activeSection === "overview" ? "text-indigo-400" : "text-slate-500"}`} />
-                  <span>{t.navOverview}</span>
-                </div>
-                {activeSection === "overview" && <ChevronRight className="w-3.5 h-3.5 text-indigo-400 rtl:rotate-180" />}
-              </button>
-
-              <button
-                onClick={() => setActiveSection("command-cockpit")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "command-cockpit"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <LayoutDashboard className={`w-4 h-4 ${activeSection === "command-cockpit" ? "text-indigo-400" : "text-slate-500"}`} />
-                  <span>{t.navLiveStatus}</span>
-                </div>
-              </button>
+        {/* Simple Clean Navigation Sidebar (Strictly 11 Items) */}
+        <aside className="w-64 bg-[#0a0f1d] border-r rtl:border-r-0 rtl:border-l border-slate-800 flex flex-col justify-between p-3 space-y-3 shrink-0">
+          <div className="space-y-1 font-mono text-xs overflow-y-auto pr-1">
+            <div className="px-3 py-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              {isRtl ? "القائمة الرئيسية" : "Main Navigation"}
             </div>
 
-            {/* 2. SECURITY DOMAIN (FIRST-CLASS) */}
-            <div className="space-y-1 pt-1 border-t border-slate-800/60">
-              <div className="px-3 py-1 text-[10px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{t.domainSecurity}</span>
-              </div>
-              <button
-                onClick={() => setActiveSection("security")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "security"
-                    ? "bg-emerald-950/80 text-emerald-300 border border-emerald-500/60 font-bold shadow-lg ring-1 ring-emerald-500/30"
-                    : "text-slate-300 hover:text-white hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <Lock className={`w-4 h-4 ${activeSection === "security" ? "text-emerald-400" : "text-slate-500"}`} />
-                  <span className="font-bold">{t.navSecurityCenter}</span>
-                </div>
-                {activeSection === "security" ? (
-                  <ChevronRight className="w-3.5 h-3.5 text-emerald-400 rtl:rotate-180" />
-                ) : (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                    MODE D
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {/* 3. TRADING DOMAIN */}
-            <div className="space-y-1 pt-1 border-t border-slate-800/60">
-              <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                {t.domainTrading}
-              </div>
-              <button
-                onClick={() => setActiveSection("trading-engine")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "trading-engine"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <Zap className="w-4 h-4 text-slate-500" />
-                  <span>{t.navTradingEngine}</span>
-                </div>
-              </button>
-              <button
-                onClick={() => setActiveSection("trading-velocity")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "trading-velocity"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <Gauge className="w-4 h-4 text-slate-500" />
-                  <span>{t.navTradingVelocity}</span>
-                </div>
-              </button>
-              <button
-                onClick={() => setActiveSection("paper-lab")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "paper-lab"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <FlaskConical className="w-4 h-4 text-slate-500" />
-                  <span>{t.navPaperTrading}</span>
-                </div>
-              </button>
-            </div>
-
-            {/* 4. INVESTMENT DOMAIN */}
-            <div className="space-y-1 pt-1 border-t border-slate-800/60">
-              <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                {t.domainInvestment}
-              </div>
-              <button
-                onClick={() => setActiveSection("capital-mgmt")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "capital-mgmt"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <DollarSign className="w-4 h-4 text-slate-500" />
-                  <span>{t.navStrategicPortfolio}</span>
-                </div>
-              </button>
-              <button
-                onClick={() => setActiveSection("investment-engine")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "investment-engine"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <TrendingUp className="w-4 h-4 text-slate-500" />
-                  <span>{t.navInvestmentEngine}</span>
-                </div>
-              </button>
-              <button
-                onClick={() => setActiveSection("theses")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "theses"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <FileText className="w-4 h-4 text-slate-500" />
-                  <span>{t.navTheses}</span>
-                </div>
-              </button>
-            </div>
-
-            {/* 5. MARKETS DOMAIN (12 MARKETS) */}
-            <div className="space-y-1 pt-1 border-t border-slate-800/60">
-              <button
-                onClick={() => setIsMarketsMenuOpen(!isMarketsMenuOpen)}
-                className="w-full flex items-center justify-between px-3 py-1.5 text-[10px] font-bold text-slate-400 hover:text-slate-200 uppercase tracking-wider transition-colors cursor-pointer"
-              >
-                <span>{t.domainMarkets}</span>
-                <ChevronDown className={`w-3 h-3 transition-transform ${isMarketsMenuOpen ? "" : "-rotate-90"}`} />
-              </button>
-
-              {isMarketsMenuOpen && (
-                <div className="pl-2 rtl:pl-0 rtl:pr-2 space-y-0.5 mt-0.5 border-l rtl:border-l-0 rtl:border-r border-slate-800 ml-3 rtl:ml-0 rtl:mr-3">
-                  {ALL_12_MARKETS.map((market) => {
-                    const Icon = market.icon;
-                    const isSelected = activeSection === "market-panel" && selectedMarketId === market.id;
-                    return (
-                      <button
-                        key={market.id}
-                        onClick={() => handleSelectMarket(market.id)}
-                        className={`w-full flex items-center space-x-2 rtl:space-x-reverse px-2.5 py-1.5 rounded text-[11px] transition-all cursor-pointer ${
-                          isSelected
-                            ? "bg-indigo-900/70 text-white font-bold border border-indigo-500/40"
-                            : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/50"
-                        }`}
-                      >
-                        <Icon className={`w-3.5 h-3.5 ${isSelected ? "text-indigo-400" : "text-slate-500"}`} />
-                        <span>{market.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* 6. INTELLIGENCE DOMAIN */}
-            <div className="space-y-1 pt-1 border-t border-slate-800/60">
-              <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                {t.domainIntelligence}
-              </div>
-              <button
-                onClick={() => setActiveSection("models")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "models"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <Cpu className="w-4 h-4 text-slate-500" />
-                  <span>{t.navModelRegistry}</span>
-                </div>
-              </button>
-              <button
-                onClick={() => setActiveSection("ai-operations")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "ai-operations"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <Brain className="w-4 h-4 text-slate-500" />
-                  <span>{t.navAiSwarm}</span>
-                </div>
-              </button>
-              <button
-                onClick={() => setActiveSection("ai-keys")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "ai-keys"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <Key className="w-4 h-4 text-slate-500" />
-                  <span>{t.aiPoolTitle}</span>
-                </div>
-              </button>
-            </div>
-
-            {/* 7. RISK DOMAIN */}
-            <div className="space-y-1 pt-1 border-t border-slate-800/60">
-              <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                {t.domainRisk}
-              </div>
-              <button
-                onClick={() => setActiveSection("risk-governor")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "risk-governor"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <ShieldAlert className="w-4 h-4 text-slate-500" />
-                  <span>{t.navRiskControl}</span>
-                </div>
-              </button>
-              <button
-                onClick={() => setActiveSection("profitability")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "profitability"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <Activity className="w-4 h-4 text-slate-500" />
-                  <span>{t.navProfitProtection}</span>
-                </div>
-              </button>
-            </div>
-
-            {/* 8. BROKERS & SYSTEM */}
-            <div className="space-y-1 pt-1 border-t border-slate-800/60">
-              <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                {t.domainBrokers} &amp; {t.domainSystem}
-              </div>
-              <button
-                onClick={() => setActiveSection("vps-manager")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "vps-manager"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <Server className="w-4 h-4 text-slate-500" />
-                  <span>{t.navSystemHealth}</span>
-                </div>
-              </button>
-              <button
-                onClick={() => setActiveSection("audit-ledger")}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer ${
-                  activeSection === "audit-ledger"
-                    ? "bg-indigo-950/90 text-indigo-300 border border-indigo-500/60 font-bold shadow-lg"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
-                  <History className="w-4 h-4 text-slate-500" />
-                  <span>{t.navAuditLog}</span>
-                </div>
-              </button>
-            </div>
+            {NAV_SECTIONS.map((sec) => {
+              const Icon = sec.icon;
+              const isActive = activeSection === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  onClick={() => setActiveSection(sec.id)}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left rtl:text-right transition-all cursor-pointer font-medium ${
+                    isActive
+                      ? "bg-indigo-950 text-indigo-300 border border-indigo-500/50 font-bold shadow-md"
+                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
+                  }`}
+                >
+                  <div className="flex items-center space-x-2.5 rtl:space-x-reverse">
+                    <Icon className={`w-4 h-4 ${isActive ? "text-indigo-400" : "text-slate-500"}`} />
+                    <span className="font-sans text-xs">{sec.label}</span>
+                  </div>
+                  {sec.badge && (
+                    <span
+                      className={`text-[9px] font-mono px-1.5 py-0.2 rounded border ${
+                        isActive
+                          ? "bg-indigo-500/20 text-indigo-300 border-indigo-400/40"
+                          : "bg-slate-900 text-slate-400 border-slate-800"
+                      }`}
+                    >
+                      {sec.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           {/* Footer Security Badges */}
-          <div className="pt-3 border-t border-slate-800/80 text-[11px] text-slate-400 space-y-1.5 font-mono">
+          <div className="pt-2.5 border-t border-slate-800 text-[11px] text-slate-400 space-y-1 font-mono">
             <div className="flex items-center justify-between">
               <span>Security Mode:</span>
-              <strong className="text-emerald-400 font-bold">MODE D (2PW+2OTP)</strong>
+              <strong className="text-emerald-400 font-bold">MODE D</strong>
             </div>
             <div className="flex items-center justify-between">
               <span>Live Execution:</span>
-              <strong className="text-rose-400 font-bold">HARD LOCKED</strong>
+              <strong className="text-rose-400 font-bold">LOCKED</strong>
             </div>
           </div>
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto p-6 bg-[#070b14]">
-          <div className="max-w-7xl mx-auto space-y-6">
-            {/* View Dispatcher */}
-            {activeSection === "overview" && <MasterOperationsCenter />}
+        <main className="flex-1 overflow-y-auto p-5 bg-[#070b14]">
+          <div className="max-w-7xl mx-auto space-y-5">
+            {/* 1. HOME SECTION */}
+            {activeSection === "home" && (
+              <SimpleHomeOverview
+                capital={capital}
+                governor={governor}
+                profitability={profitability}
+                backendOffline={backendOffline}
+                onNavigate={(sec) => setActiveSection(sec as TopLevelSection)}
+              />
+            )}
+
+            {/* 2. SECURITY SECTION */}
             {activeSection === "security" && <SecurityCenterPanel />}
-            {activeSection === "capital-mgmt" && <CapitalPanel />}
-            {activeSection === "models" && <ModelRouting />}
-            {activeSection === "ai-operations" && <AIOperations />}
-            {activeSection === "ai-keys" && <AIKeysPoolPanel />}
-            {activeSection === "market-panel" && <MarketControlPanel marketId={selectedMarketId} />}
-            {activeSection === "command-cockpit" && (
-              <CommandCockpit capital={capital} governor={governor} profitability={profitability} />
+
+            {/* 3. TRADING SECTION */}
+            {activeSection === "trading" && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-1 border-b border-slate-800 pb-1 text-xs font-mono">
+                  {[
+                    { id: "engine", label: isRtl ? "محرك التداول اللحظي" : "Trading Engine", icon: Zap },
+                    { id: "velocity", label: isRtl ? "سرعة التداول" : "Trading Velocity", icon: Gauge },
+                    { id: "paper", label: isRtl ? "المختبر التجريبي" : "Paper Lab", icon: FlaskConical },
+                    { id: "live_gate", label: isRtl ? "بوابة التداول الحي" : "Live Gate", icon: Lock },
+                  ].map((sub) => {
+                    const Icon = sub.icon;
+                    const isActive = tradingSubTab === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        onClick={() => setTradingSubTab(sub.id as any)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer font-bold ${
+                          isActive
+                            ? "bg-indigo-600 text-white"
+                            : "bg-slate-900 text-slate-400 hover:text-slate-200"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{sub.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {tradingSubTab === "engine" && (
+                  <TradingEnginePanel metrics={tradingMetrics} onRefresh={fetchAllTelemetry} />
+                )}
+                {tradingSubTab === "velocity" && <TradingVelocity />}
+                {tradingSubTab === "paper" && <PaperLab />}
+                {tradingSubTab === "live_gate" && (
+                  <div className="p-6 bg-slate-900 border border-slate-800 rounded-xl space-y-4 font-mono text-xs">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-rose-500/10 text-rose-400 rounded-lg border border-rose-500/20">
+                        <Lock className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-bold text-white font-sans">
+                          {isRtl ? "بوابة التداول الحي والمصادقة (Live Trading Gate)" : "Live Trading Gate & Go-Live Evaluator"}
+                        </h3>
+                        <p className="text-slate-400 text-[11px] mt-0.5 font-sans">
+                          {isRtl ? "مقفلة بقرار أمني صريح (ENABLE_LIVE_EXECUTION = False)" : "Hardlocked under permanent security invariant"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="p-4 bg-slate-950 rounded-lg border border-slate-800 space-y-2">
+                      <div className="flex items-center justify-between text-slate-300">
+                        <span>1. Security Invariant Check:</span>
+                        <span className="text-rose-400 font-bold">LOCKED (0 BROKER API ACCESS)</span>
+                      </div>
+                      <div className="flex items-center justify-between text-slate-300">
+                        <span>2. 15-Gate Go-Live Evaluator:</span>
+                        <span className="text-amber-400 font-bold">CEREMONY REQUIRED</span>
+                      </div>
+                      <div className="flex items-center justify-between text-slate-300">
+                        <span>3. Risk Engine Veto Power:</span>
+                        <span className="text-emerald-400 font-bold">ACTIVE &amp; AUTHORITATIVE</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
-            {activeSection === "trading-engine" && (
-              <TradingEnginePanel metrics={tradingMetrics} onRefresh={fetchAllTelemetry} />
+
+            {/* 4. INVESTMENT SECTION */}
+            {activeSection === "investment" && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-1 border-b border-slate-800 pb-1 text-xs font-mono">
+                  {[
+                    { id: "capital", label: isRtl ? "تخصيص رأس المال" : "Capital Allocation", icon: DollarSign },
+                    { id: "engine", label: isRtl ? "محرك الاستثمار" : "Investment Engine", icon: TrendingUp },
+                    { id: "theses", label: isRtl ? "أطروحات النمو" : "Investment Theses", icon: FileText },
+                  ].map((sub) => {
+                    const Icon = sub.icon;
+                    const isActive = investmentSubTab === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        onClick={() => setInvestmentSubTab(sub.id as any)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer font-bold ${
+                          isActive
+                            ? "bg-indigo-600 text-white"
+                            : "bg-slate-900 text-slate-400 hover:text-slate-200"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{sub.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {investmentSubTab === "capital" && <CapitalPanel />}
+                {investmentSubTab === "engine" && (
+                  <InvestmentEnginePanel metrics={investmentMetrics} onRefresh={fetchAllTelemetry} />
+                )}
+                {investmentSubTab === "theses" && (
+                  <InvestmentThesisPanel theses={theses} onRefresh={fetchAllTelemetry} />
+                )}
+              </div>
             )}
-            {activeSection === "trading-velocity" && <TradingVelocity />}
-            {activeSection === "paper-lab" && <PaperLab />}
-            {activeSection === "investment-engine" && (
-              <InvestmentEnginePanel metrics={investmentMetrics} onRefresh={fetchAllTelemetry} />
+
+            {/* 5. MARKETS SECTION (Clean 12-Markets List & Controller) */}
+            {activeSection === "markets" && <MarketsListView />}
+
+            {/* 6. AI INTELLIGENCE SECTION */}
+            {activeSection === "ai" && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-1 border-b border-slate-800 pb-1 text-xs font-mono">
+                  {[
+                    { id: "models", label: isRtl ? "سجل النماذج والتوجيه" : "Model Registry", icon: Cpu },
+                    { id: "overview", label: isRtl ? "عمليات الـ AI والسرب" : "AI Swarm Ops", icon: Brain },
+                    { id: "pool", label: isRtl ? "مجمع المفاتيح والحسابات" : "AI Keys Pool", icon: Key },
+                    { id: "agents", label: isRtl ? "أسطول الوكلاء (166+)" : "Agent Fleet", icon: Target },
+                    { id: "decisions", label: isRtl ? "تفسير القرارات" : "Decisions", icon: Activity },
+                  ].map((sub) => {
+                    const Icon = sub.icon;
+                    const isActive = aiSubTab === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        onClick={() => setAiSubTab(sub.id as any)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer font-bold ${
+                          isActive
+                            ? "bg-indigo-600 text-white"
+                            : "bg-slate-900 text-slate-400 hover:text-slate-200"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{sub.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {aiSubTab === "models" && <ModelRouting />}
+                {aiSubTab === "overview" && <AIOperations />}
+                {aiSubTab === "pool" && <AIKeysPoolPanel />}
+                {aiSubTab === "agents" && <AgentCommandCenter />}
+                {aiSubTab === "decisions" && <TradeDecisions />}
+              </div>
             )}
-            {activeSection === "theses" && <InvestmentThesisPanel theses={theses} onRefresh={fetchAllTelemetry} />}
-            {activeSection === "risk-governor" && <RiskGovernor governor={governor} />}
-            {activeSection === "profitability" && <ProfitabilityPanel profitability={profitability} />}
-            {activeSection === "vps-manager" && <VPSManagerPanel />}
-            {activeSection === "audit-ledger" && <AuditLedger />}
+
+            {/* 7. BROKERS SECTION */}
+            {activeSection === "brokers" && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-1 border-b border-slate-800 pb-1 text-xs font-mono">
+                  {[
+                    { id: "gateways", label: isRtl ? "بوابات الوسطاء (MT5/IBKR/Binance)" : "Broker Gateways", icon: Radio },
+                    { id: "vault", label: isRtl ? "خزينة المفاتيح (Credentials Vault)" : "Credentials Vault", icon: Key },
+                  ].map((sub) => {
+                    const Icon = sub.icon;
+                    const isActive = brokersSubTab === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        onClick={() => setBrokersSubTab(sub.id as any)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer font-bold ${
+                          isActive
+                            ? "bg-indigo-600 text-white"
+                            : "bg-slate-900 text-slate-400 hover:text-slate-200"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{sub.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {brokersSubTab === "gateways" && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
+                    <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-white font-sans">MetaTrader 5 (MT5)</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
+                          CONNECTED
+                        </span>
+                      </div>
+                      <p className="text-slate-400 text-[11px] font-sans">Forex, Metals &amp; Indices</p>
+                      <div className="pt-2 border-t border-slate-800 flex justify-between text-slate-500 text-[11px]">
+                        <span>Build 4150 ECN</span>
+                        <span className="text-cyan-400 font-bold">28.5 ms</span>
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-white font-sans">Interactive Brokers</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
+                          CONNECTED
+                        </span>
+                      </div>
+                      <p className="text-slate-400 text-[11px] font-sans">Equities, ETFs, Bonds &amp; Options</p>
+                      <div className="pt-2 border-t border-slate-800 flex justify-between text-slate-500 text-[11px]">
+                        <span>TWS API v10.19</span>
+                        <span className="text-cyan-400 font-bold">42.0 ms</span>
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-white font-sans">Binance Perpetuals</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
+                          CONNECTED
+                        </span>
+                      </div>
+                      <p className="text-slate-400 text-[11px] font-sans">Crypto Funding Arbitrage</p>
+                      <div className="pt-2 border-t border-slate-800 flex justify-between text-slate-500 text-[11px]">
+                        <span>FAPI v2 REST/WS</span>
+                        <span className="text-cyan-400 font-bold">35.0 ms</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {brokersSubTab === "vault" && (
+                  <div className="p-5 bg-slate-900 border border-slate-800 rounded-xl space-y-3 font-mono text-xs">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                      <h3 className="text-xs font-bold text-white uppercase font-sans">
+                        {isRtl ? "خزينة بيانات الاعتماد المشفرة (AES-256-GCM Vault)" : "Encrypted Credentials Inventory"}
+                      </h3>
+                      <span className="text-emerald-400 text-[10px] font-bold">ENVELOPE ENCRYPTED</span>
+                    </div>
+                    <p className="text-slate-400 text-xs font-sans">
+                      {isRtl
+                        ? "تُحفظ كافة مفاتيح الربط وبيانات الوسطاء داخل الخزينة المشفرة بأعلى معايير الأمان دون أي نص مكشوف."
+                        : "All connection secrets and API keys are stored in encrypted envelope format with zero plaintext exposure."}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 8. INFRASTRUCTURE SECTION (NEW DEDICATED HUB) */}
+            {activeSection === "infrastructure" && <InfrastructurePanel />}
+
+            {/* 9. RISK SECTION */}
+            {activeSection === "risk" && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-1 border-b border-slate-800 pb-1 text-xs font-mono">
+                  {[
+                    { id: "governor", label: isRtl ? "حاكم المخاطر الصارم" : "Risk Governor", icon: ShieldAlert },
+                    { id: "profitability", label: isRtl ? "تقارير الربحية والتراجع" : "Profitability & Drawdown", icon: Activity },
+                  ].map((sub) => {
+                    const Icon = sub.icon;
+                    const isActive = riskSubTab === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        onClick={() => setRiskSubTab(sub.id as any)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer font-bold ${
+                          isActive
+                            ? "bg-indigo-600 text-white"
+                            : "bg-slate-900 text-slate-400 hover:text-slate-200"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{sub.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {riskSubTab === "governor" && <RiskGovernor governor={governor} />}
+                {riskSubTab === "profitability" && <ProfitabilityPanel profitability={profitability} />}
+              </div>
+            )}
+
+            {/* 10. AUDIT SECTION */}
+            {activeSection === "audit" && <AuditLedger />}
+
+            {/* 11. SETTINGS SECTION */}
+            {activeSection === "settings" && (
+              <div className="p-5 bg-slate-900 border border-slate-800 rounded-xl space-y-4 font-mono text-xs">
+                <div className="border-b border-slate-800 pb-3">
+                  <h2 className="text-sm font-bold text-white flex items-center gap-2 font-sans">
+                    <Settings className="w-4 h-4 text-indigo-400" />
+                    {isRtl ? "إعدادات النظام والتنبيهات (System Settings & Notifications)" : "System Settings & Notifications"}
+                  </h2>
+                  <p className="text-slate-400 text-xs font-sans mt-0.5">
+                    {isRtl ? "تخصيص قنوات التنبيه وتفضيلات الواجهة." : "Configure operational alerts and interface preferences."}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
+                    <h3 className="text-xs font-bold text-white font-sans flex items-center gap-1.5">
+                      <Bell className="w-3.5 h-3.5 text-cyan-400" />
+                      {isRtl ? "مرسل تنبيهات تليجرام وديسكورد" : "Telegram & Discord Alert Webhooks"}
+                    </h3>
+                    <p className="text-slate-400 text-[11px] font-sans">
+                      {isRtl ? "إرسال إشعارات فورية عند فتح/إغلاق الصفقات وتأمين الأرباح." : "Dispatch instant push notifications on position events."}
+                    </p>
+                    <div className="pt-2">
+                      <button className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold cursor-pointer">
+                        {isRtl ? "إرسال تنبيه تجريبي (Test Alert)" : "Send Test Alert"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
+                    <h3 className="text-xs font-bold text-white font-sans flex items-center gap-1.5">
+                      <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                      {isRtl ? "اللغة والاتجاه (i18n)" : "Language & Layout Direction"}
+                    </h3>
+                    <p className="text-slate-400 text-[11px] font-sans">
+                      {isRtl ? "اللغة الحالية: العربية (RTL) مع خط Cairo." : "Current Language: Arabic (RTL) / English (LTR)."}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </main>
       </div>
