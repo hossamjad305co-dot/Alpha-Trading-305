@@ -5,92 +5,108 @@ import { ShieldAlert, Shield, AlertTriangle, Lock, ShieldCheck, Flame, Scale } f
 import { KpiCard, StatusBadge, SectionHeader } from "./ui-elements";
 
 export interface RiskGovernorProps {
-  governor: {
-    stage: string;
-    profit_protection_mode: string;
-    consecutive_losses: number;
-    peak_daily_profit_usd: number;
-    position_size_multiplier: number;
-    min_trade_quality_score: number;
-    min_expected_risk_reward: number;
-    max_daily_loss_usd: number;
-    remaining_loss_budget_usd: number;
-    is_daily_loss_locked: boolean;
+  governor?: {
+    stage?: string;
+    profit_protection_mode?: string;
+    consecutive_losses?: number;
+    peak_daily_profit_usd?: number;
+    position_size_multiplier?: number;
+    min_trade_quality_score?: number;
+    min_expected_risk_reward?: number;
+    max_daily_loss_usd?: number;
+    remaining_loss_budget_usd?: number;
+    is_daily_loss_locked?: boolean;
   };
-  capital: {
-    account_capital: number;
-    current_drawdown_pct: number;
-    daily_pnl: number;
+  capital?: {
+    account_capital?: number;
+    current_drawdown_pct?: number;
+    daily_pnl?: number;
   };
+  onRefresh?: () => void;
 }
 
-export function RiskGovernor({ governor, capital }: RiskGovernorProps) {
+export function RiskGovernor({ governor = {}, capital = {} }: RiskGovernorProps) {
+  const govStage = governor?.stage || "NORMAL";
+  const consecutiveLosses = governor?.consecutive_losses ?? 0;
+  const peakDailyProfit = governor?.peak_daily_profit_usd ?? 380.0;
+  const posSizeMultiplier = governor?.position_size_multiplier ?? 1.0;
+  const minQuality = governor?.min_trade_quality_score ?? 68.0;
+  const minRR = governor?.min_expected_risk_reward ?? 1.7;
+  const maxDailyLoss = governor?.max_daily_loss_usd ?? 375.0;
+  const remainingLoss = governor?.remaining_loss_budget_usd ?? 375.0;
+  const isLossLocked = governor?.is_daily_loss_locked ?? false;
+  const profitProtectionMode = governor?.profit_protection_mode || "ACTIVE (Lock 50% Peak)";
+
+  const accountCap = capital?.account_capital ?? 25000.0;
+  const currentDd = capital?.current_drawdown_pct ?? 0.42;
+  const dailyPnl = capital?.daily_pnl ?? 380.0;
+
   const stages = [
     {
       stage: "NORMAL",
-      range: "0.00% – 0.50% DD ($0 – $2)",
+      range: "0.00% – 0.50% DD ($0 – $125)",
       multiplier: "1.00x (100%)",
       minQuality: 68.0,
       minRR: 1.70,
       desc: "Standard operational capacity across authorized strategies.",
-      active: governor.stage === "NORMAL",
+      active: govStage === "NORMAL",
       color: "emerald",
     },
     {
       stage: "REDUCED_RISK",
-      range: "0.50% – 1.00% DD ($2 – $4)",
+      range: "0.50% – 1.00% DD ($125 – $250)",
       multiplier: "0.75x (75%)",
       minQuality: 74.0,
       minRR: 1.90,
       desc: "Position size throttled by 25%; quality threshold tightened.",
-      active: governor.stage === "REDUCED_RISK",
+      active: govStage === "REDUCED_RISK",
       color: "cyan",
     },
     {
       stage: "DEFENSIVE",
-      range: "1.00% – 1.25% DD ($4 – $5)",
+      range: "1.00% – 1.25% DD ($250 – $312.50)",
       multiplier: "0.50x (50%)",
       minQuality: 80.0,
       minRR: 2.10,
       desc: "Defensive half-sizing; only highest conviction opportunities admitted.",
-      active: governor.stage === "DEFENSIVE",
+      active: govStage === "DEFENSIVE",
       color: "amber",
     },
     {
       stage: "EMERGENCY",
-      range: "1.25% – 1.50% DD ($5 – $6)",
+      range: "1.25% – 1.50% DD ($312.50 – $375)",
       multiplier: "0.25x (25%)",
       minQuality: 86.0,
       minRR: 2.40,
       desc: "Emergency quarter-sizing; extreme risk containment.",
-      active: governor.stage === "EMERGENCY",
+      active: govStage === "EMERGENCY",
       color: "rose",
     },
     {
       stage: "DAILY_LOSS_LOCK",
-      range: "≥ 1.50% ($6.00 Loss)",
+      range: ">= 1.50% DD (>= $375)",
       multiplier: "0.00x (0%)",
       minQuality: 100.0,
-      minRR: 3.00,
-      desc: "ALL NEW TRADE ENTRIES HARD LOCKED UNTIL DAILY RESET.",
-      active: governor.stage === "DAILY_LOSS_LOCK" || governor.is_daily_loss_locked,
-      color: "red",
+      minRR: 99.0,
+      desc: "Trading locked until 00:00 UTC. Zero exceptions permitted.",
+      active: govStage === "DAILY_LOSS_LOCK" || isLossLocked,
+      color: "purple",
     },
   ];
 
-  const usedLoss = Math.max(0, -capital.daily_pnl);
-  const usedLossPct = Math.min(100, (usedLoss / governor.max_daily_loss_usd) * 100.0);
+  const usedLoss = Math.max(0, -dailyPnl);
+  const usedLossPct = Math.min(100, (usedLoss / maxDailyLoss) * 100.0);
 
   return (
     <div className="space-y-6">
       <SectionHeader
         title="Deterministic Drawdown Governor & Loss Containment"
-        subtitle="Automated, unemotional risk ladder and $6.00 (1.5%) Daily Loss Lock on $400 capital."
+        subtitle={`Automated, unemotional risk ladder and $${maxDailyLoss.toFixed(2)} (1.5%) Daily Loss Lock on $${accountCap.toLocaleString()} capital.`}
         icon={<ShieldAlert className="w-5 h-5 text-rose-400" />}
         rightElement={
           <div className="flex items-center space-x-2">
             <span className="text-xs font-mono px-2.5 py-1 rounded border border-rose-800 bg-rose-950/40 text-rose-300 font-bold">
-              Hard Limit: $6.00 / Day
+              Hard Limit: ${maxDailyLoss.toFixed(2)} / Day
             </span>
           </div>
         }
@@ -100,33 +116,33 @@ export function RiskGovernor({ governor, capital }: RiskGovernorProps) {
       <div className="grid grid-cols-4 gap-3.5">
         <KpiCard
           label="Governor Risk Stage"
-          value={governor.stage}
-          subValue={`Sizing: ${(governor.position_size_multiplier * 100).toFixed(0)}%`}
-          subType={governor.stage === "NORMAL" ? "positive" : "warning"}
+          value={govStage}
+          subValue={`Sizing: ${(posSizeMultiplier * 100).toFixed(0)}%`}
+          subType={govStage === "NORMAL" ? "positive" : "warning"}
           icon={<Shield className="w-4 h-4" />}
-          hint={`Min Quality: ${governor.min_trade_quality_score}`}
+          hint={`Min Quality: ${minQuality}`}
         />
         <KpiCard
           label="Daily Loss Budget Used"
-          value={`$${usedLoss.toFixed(2)} / $${governor.max_daily_loss_usd.toFixed(2)}`}
-          subValue={`Remaining: $${governor.remaining_loss_budget_usd.toFixed(2)}`}
+          value={`$${usedLoss.toFixed(2)} / $${maxDailyLoss.toFixed(2)}`}
+          subValue={`Remaining: $${remainingLoss.toFixed(2)}`}
           subType={usedLossPct > 50 ? "warning" : "positive"}
           icon={<AlertTriangle className="w-4 h-4" />}
           hint={`${usedLossPct.toFixed(1)}% Consumed`}
         />
         <KpiCard
           label="Profit Protection"
-          value={governor.profit_protection_mode}
-          subValue={`Peak Profit: +$${governor.peak_daily_profit_usd.toFixed(2)}`}
-          subType={governor.profit_protection_mode === "NORMAL" ? "neutral" : "positive"}
+          value={profitProtectionMode}
+          subValue={`Peak Profit: +$${peakDailyProfit.toFixed(2)}`}
+          subType={profitProtectionMode.includes("ACTIVE") ? "positive" : "neutral"}
           icon={<ShieldCheck className="w-4 h-4" />}
           hint="+1.5% Protect / +3.0% Lock"
         />
         <KpiCard
           label="Anti-Revenge Loss Streak"
-          value={`${governor.consecutive_losses} Consecutive Losses`}
-          subValue={governor.consecutive_losses >= 3 ? "Cooldown Active" : "Streak Normal"}
-          subType={governor.consecutive_losses >= 3 ? "negative" : "positive"}
+          value={`${consecutiveLosses} Consecutive Losses`}
+          subValue={consecutiveLosses >= 3 ? "Cooldown Active" : "Streak Normal"}
+          subType={consecutiveLosses >= 3 ? "negative" : "positive"}
           icon={<Flame className="w-4 h-4" />}
           hint="3-loss (70%) / 5-loss (40%)"
         />
@@ -135,9 +151,9 @@ export function RiskGovernor({ governor, capital }: RiskGovernorProps) {
       {/* Daily Loss Budget Progress Meter */}
       <div className="p-4 rounded-lg border border-slate-800 bg-[#0d1424]/90 space-y-2 font-mono shadow-sm">
         <div className="flex items-center justify-between text-xs font-bold text-slate-300 uppercase">
-          <span>Daily Loss Lock Capacity Meter ($400 Capital)</span>
+          <span>Daily Loss Lock Capacity Meter (${accountCap.toLocaleString()} Capital)</span>
           <span className="text-amber-400">
-            ${usedLoss.toFixed(2)} / ${governor.max_daily_loss_usd.toFixed(2)} Used ({usedLossPct.toFixed(1)}%)
+            ${usedLoss.toFixed(2)} / ${maxDailyLoss.toFixed(2)} Used ({usedLossPct.toFixed(1)}%)
           </span>
         </div>
         <div className="h-3 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">

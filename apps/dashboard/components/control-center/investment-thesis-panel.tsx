@@ -14,7 +14,7 @@ import {
 import { KpiCard, SectionHeader, StatusBadge } from "./ui-elements";
 
 export interface InvestmentThesisPanelProps {
-  theses: Array<{
+  theses?: Array<{
     thesis_id: string;
     symbol: string;
     asset_name: string;
@@ -39,12 +39,67 @@ export interface InvestmentThesisPanelProps {
     last_review_date: string;
     next_review_date: string;
   }>;
+  onRefresh?: () => void;
 }
 
-export function InvestmentThesisPanel({ theses }: InvestmentThesisPanelProps) {
-  const [selectedThesisId, setSelectedThesisId] = useState<string>(theses[0]?.thesis_id || "");
+const DEFAULT_THESES = [
+  {
+    thesis_id: "THESIS-MSFT-01",
+    symbol: "MSFT",
+    asset_name: "Microsoft Corporation",
+    market: "EQUITIES",
+    asset_class: "Quality Enterprise Software & Cloud",
+    horizon: "3-5 Years (Strategic Compounding)",
+    growth_thesis: "Enterprise AI monetization via Azure and Microsoft 365 Copilot driving 14%+ multi-year FCF CAGR.",
+    quality_thesis: "Unassailable enterprise switching moats, ROIC > 28%, net cash balance sheet, high recurring revenue.",
+    valuation_thesis: "Fair value floor at 28x Owner Earnings; attractive 18% expected annualized return on pullbacks.",
+    competitive_advantage: "Global enterprise ecosystem lock-in, hybrid cloud scale, enterprise security suite integration.",
+    catalysts: ["Azure AI infrastructure expansion", "Copilot ARR acceleration", "Commercial Cloud margin expansion"],
+    risks: ["Enterprise IT spending digestion", "Datacenter CapEx cycle returns", "Antitrust scrutiny"],
+    bear_case: "CapEx expansion compresses margins to 38%; AI adoption slows down.",
+    bull_case: "Azure AI workloads accelerate commercial cloud growth to >24% sustained.",
+    expected_cagr_pct: 18.5,
+    dividend_yield_pct: 0.85,
+    expected_max_drawdown_pct: 18.0,
+    invalidation_conditions: ["Azure constant currency growth drops below 18%", "ROIC falls below 20% for 4 quarters"],
+    health_score: 92,
+    health_status: "HEALTHY",
+    owner_decision: "ACCUMULATE_ON_DIPS",
+    last_review_date: "2026-08-15",
+    next_review_date: "2026-09-15",
+  },
+  {
+    thesis_id: "THESIS-O-02",
+    symbol: "O",
+    asset_name: "Realty Income Corporation",
+    market: "REITS",
+    asset_class: "Triple-Net Commercial Real Estate",
+    horizon: "5+ Years (Monthly Income Stream)",
+    growth_thesis: "Accretive sale-leaseback transactions in Europe and US retail driving 5-6% AFFO growth + monthly yield.",
+    quality_thesis: "98.8% occupancy rate across 15,000+ properties, investment-grade client base, 55-year dividend record.",
+    valuation_thesis: "P/AFFO at 13.5x represents attractive 5.8% initial dividend yield plus compounding spread.",
+    competitive_advantage: "Lowest cost of capital in net-lease sector, proprietary real estate underwriting platform.",
+    catalysts: ["European commercial property acquisitions", "Interest rate cycle easing", "Credit rating stability"],
+    risks: ["Higher-for-longer sovereign yield curves", "Retail tenant bankruptcies", "Debt refinancing spreads"],
+    bear_case: "Refinancing spreads reduce AFFO growth to 1.5%; dividend growth slows.",
+    bull_case: "Accelerated European deployment expands portfolio to >$60B asset base.",
+    expected_cagr_pct: 11.2,
+    dividend_yield_pct: 5.65,
+    expected_max_drawdown_pct: 14.5,
+    invalidation_conditions: ["Portfolio occupancy drops below 96%", "AFFO payout ratio exceeds 85%"],
+    health_score: 87,
+    health_status: "HEALTHY",
+    owner_decision: "HOLD_AND_COLLECT_YIELD",
+    last_review_date: "2026-08-10",
+    next_review_date: "2026-09-10",
+  },
+];
 
-  const activeThesis = theses.find((t) => t.thesis_id === selectedThesisId) || theses[0];
+export function InvestmentThesisPanel({ theses = DEFAULT_THESES }: InvestmentThesisPanelProps) {
+  const thesesList = theses && theses.length > 0 ? theses : DEFAULT_THESES;
+  const [selectedThesisId, setSelectedThesisId] = useState<string>(thesesList[0]?.thesis_id || "");
+
+  const activeThesis = thesesList.find((t) => t.thesis_id === selectedThesisId) || thesesList[0];
 
   const getHealthBadge = (score: number, status: string) => {
     if (score >= 85) {

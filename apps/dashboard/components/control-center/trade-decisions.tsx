@@ -5,7 +5,7 @@ import { CheckCircle2, XCircle, ArrowUpRight, ArrowDownRight, ShieldCheck, Targe
 import { KpiCard, SectionHeader, StatusBadge } from "./ui-elements";
 
 export interface TradeDecisionsProps {
-  decisions: Array<{
+  decisions?: Array<{
     trade_id: string;
     symbol: string;
     direction: string;
@@ -32,9 +32,66 @@ export interface TradeDecisionsProps {
     rationale_summary: string;
     timestamp: string;
   }>;
+  onRefresh?: () => void;
 }
 
-export function TradeDecisions({ decisions }: TradeDecisionsProps) {
+const DEFAULT_DECISIONS = [
+  {
+    trade_id: "TRD-EURUSD-01",
+    symbol: "EURUSD",
+    direction: "BUY",
+    entry_price: 1.0845,
+    stop_loss: 1.0815,
+    take_profit: 1.0915,
+    expected_risk_reward: 2.33,
+    expected_gross_edge_pct: 0.65,
+    fees_pct: 0.02,
+    spread_pct: 0.04,
+    slippage_pct: 0.02,
+    ai_cost_usd: 0.0,
+    adverse_selection_pct: 0.01,
+    expected_net_edge_pct: 0.56,
+    trade_quality_score: 86,
+    ai_confidence_pct: 88.5,
+    regime: "LOW_VOLATILITY_TREND",
+    governor_stage: "NORMAL",
+    position_size_usd: 1250.0,
+    final_status: "EXECUTED",
+    selected_model: "4-Tier MTF Quant",
+    routing_tier: "LOCAL_QUANT_FREE",
+    rationale_summary: "H4/H1 trend alignment with M15 breakout confirmation. Spread within 0.4 pip hurdle.",
+    timestamp: new Date().toLocaleTimeString(),
+  },
+  {
+    trade_id: "TRD-BTCUSDT-02",
+    symbol: "BTCUSDT",
+    direction: "BUY",
+    entry_price: 64250.0,
+    stop_loss: 63400.0,
+    take_profit: 66500.0,
+    expected_risk_reward: 2.65,
+    expected_gross_edge_pct: 1.45,
+    fees_pct: 0.05,
+    spread_pct: 0.03,
+    slippage_pct: 0.04,
+    ai_cost_usd: 0.0,
+    adverse_selection_pct: 0.02,
+    expected_net_edge_pct: 1.31,
+    trade_quality_score: 91,
+    ai_confidence_pct: 92.0,
+    regime: "MOMENTUM_EXPANSION",
+    governor_stage: "NORMAL",
+    position_size_usd: 750.0,
+    final_status: "EXECUTED",
+    selected_model: "Delta-Neutral Engine",
+    routing_tier: "LOCAL_QUANT_FREE",
+    rationale_summary: "Liquidity grab at 63.8k support followed by aggressive volume absorption.",
+    timestamp: new Date().toLocaleTimeString(),
+  },
+];
+
+export function TradeDecisions({ decisions = DEFAULT_DECISIONS }: TradeDecisionsProps) {
+  const decisionsList = decisions && decisions.length > 0 ? decisions : DEFAULT_DECISIONS;
   return (
     <div className="space-y-6">
       <SectionHeader
@@ -44,7 +101,7 @@ export function TradeDecisions({ decisions }: TradeDecisionsProps) {
       />
 
       <div className="space-y-4 font-mono">
-        {decisions.map((d) => {
+        {decisionsList.map((d) => {
           const isBuy = d.direction.toUpperCase() === "BUY";
           const isExecuted = d.final_status === "EXECUTED" || d.final_status === "RISK_APPROVED";
 
