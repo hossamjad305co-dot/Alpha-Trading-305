@@ -23,7 +23,7 @@ class CommoditiesMarketEngine(BaseMarketEngine):
             max_spread_bps=6.0,
             permitted_instruments=["XAUUSD", "XAGUSD", "WTI_CRUDE", "BRENT_CRUDE", "NATURAL_GAS", "COPPER"],
             active_strategies=["strat-comm-term-structure"],
-            preferred_model_id="gpt-4o",
+            preferred_model_id="gpt-5.6-terra",
         )
         super().__init__(market_id="COMMODITIES", market_name="Commodities Engine", config=cfg)
         self.specialist_department = CommoditiesAgentDepartment()

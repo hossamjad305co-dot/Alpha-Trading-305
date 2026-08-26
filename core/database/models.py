@@ -739,10 +739,12 @@ class AIProviderRecord(Base):
     id = Column(String(36), primary_key=True, default=generate_uuid)
     provider_id = Column(String(64), unique=True, index=True, nullable=False)  # openai, xai, deepseek, ollama_1, etc.
     display_name = Column(String(128), nullable=False)
-    provider_type = Column(String(64), nullable=False)  # OPENAI, XAI, GEMINI, ANTHROPIC, DEEPSEEK, OLLAMA, VLLM, CUSTOM_REST
+    provider_type = Column(String(64), nullable=False)  # OPENAI, XAI, GEMINI, ANTHROPIC, DEEPSEEK, KIMI, OLLAMA, VLLM, CUSTOM_REST
     api_base_url = Column(String(256), nullable=False)
     credential_ref_id = Column(String(36), ForeignKey("credential_references.id"), nullable=True)
     org_id = Column(String(128), nullable=True)
+    project_id = Column(String(128), nullable=True)
+    account_label = Column(String(128), nullable=True)
     timeout_sec = Column(Float, default=30.0, nullable=False)
     max_retries = Column(Integer, default=3, nullable=False)
     daily_budget_usd = Column(Float, default=25.0, nullable=False)
@@ -751,6 +753,12 @@ class AIProviderRecord(Base):
     fallback_provider_id = Column(String(64), nullable=True)
     capabilities_json = Column(Text, default='["TEXT_GENERATION"]', nullable=False)
     status = Column(String(32), default="UNCONFIGURED", nullable=False)  # UNCONFIGURED, CONNECTED, ERROR, DISABLED
+    quota_status = Column(String(64), default="NORMAL", nullable=False)  # NORMAL, WARNING, EXHAUSTED
+    rate_limit_rpm = Column(Integer, default=60, nullable=False)
+    rate_limit_tpm = Column(Integer, default=100000, nullable=False)
+    last_sync_at = Column(DateTime(timezone=True), nullable=True)
+    auto_sync_enabled = Column(Boolean, default=True, nullable=False)
+    auto_sync_interval_hours = Column(Integer, default=24, nullable=False)
     is_enabled = Column(Boolean, default=True, nullable=False)
     last_tested_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
@@ -762,20 +770,44 @@ class AIModelRecord(Base):
     __tablename__ = "ai_model_records"
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    model_id = Column(String(128), unique=True, index=True, nullable=False)  # gpt-4o, grok-2, deepseek-r1, llama3.1
+    model_id = Column(String(128), unique=True, index=True, nullable=False)  # gpt-5.6-sol, grok-4.6, claude-opus-5, etc.
+    exact_provider_model_id = Column(String(128), nullable=True)
     provider_id = Column(String(64), index=True, nullable=False)
     display_name = Column(String(128), nullable=False)
+    model_alias = Column(String(128), nullable=True)
+    model_snapshot = Column(String(128), nullable=True)
     description = Column(Text, nullable=True)
+    protocol_version = Column(String(32), default="RESPONSES_V1", nullable=False)  # RESPONSES_V1, ANTHROPIC_MESSAGES_V1, GEMINI_V1BETA, OLLAMA_TAGS_V1
+    availability_status = Column(String(64), default="DISCOVERED", nullable=False)  # DISCOVERED, VERIFIED, ACTIVE, DISABLED, PREVIEW, EXPERIMENTAL, DEPRECATED, RETIRED, INACCESSIBLE, DOCUMENTED_NOT_AVAILABLE_TO_ACCOUNT, FAILED_HEALTH_CHECK
+    lifecycle_status = Column(String(32), default="STABLE", nullable=False)  # STABLE, PREVIEW, EXPERIMENTAL, DEPRECATED, SUNSET
     capabilities_json = Column(Text, default='["TEXT_GENERATION"]', nullable=False)
+    supported_modalities_json = Column(Text, default='["TEXT"]', nullable=False)
     context_window = Column(Integer, default=128000, nullable=False)
     max_output_tokens = Column(Integer, default=4096, nullable=False)
     input_cost_per_1k = Column(Float, default=0.005, nullable=False)
     output_cost_per_1k = Column(Float, default=0.015, nullable=False)
+    cached_input_cost_per_1k = Column(Float, default=0.0, nullable=False)
+    reasoning_token_cost_per_1k = Column(Float, default=0.0, nullable=False)
+    supports_reasoning = Column(Boolean, default=False, nullable=False)
+    supports_tools = Column(Boolean, default=True, nullable=False)
+    supports_structured_output = Column(Boolean, default=True, nullable=False)
+    supports_streaming = Column(Boolean, default=True, nullable=False)
+    supports_search = Column(Boolean, default=False, nullable=False)
+    supports_caching = Column(Boolean, default=False, nullable=False)
     reasoning_level = Column(String(32), default="HIGH", nullable=False)  # LOW, MEDIUM, HIGH, MAXIMUM
     timeout_sec = Column(Float, default=30.0, nullable=False)
     is_enabled = Column(Boolean, default=True, nullable=False)
     is_primary = Column(Boolean, default=False, nullable=False)
     custom_params_json = Column(Text, default='{}', nullable=False)
+    discovered_at = Column(DateTime(timezone=True), nullable=True)
+    verified_at = Column(DateTime(timezone=True), nullable=True)
+    last_error = Column(Text, nullable=True)
+    deprecation_date = Column(DateTime(timezone=True), nullable=True)
+    recommended_replacement_id = Column(String(128), nullable=True)
+    migration_source_model_id = Column(String(128), nullable=True)
+    rollback_model_id = Column(String(128), nullable=True)
+    evaluation_score = Column(Float, default=0.0, nullable=False)
+    evaluation_results_json = Column(Text, default='{}', nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
@@ -793,8 +825,8 @@ class AIWorkflowRecord(Base):
     execution_mode = Column(String(32), default="PARALLEL", nullable=False)  # PARALLEL, SEQUENTIAL, HYBRID
     role_configs_json = Column(Text, default='{}', nullable=False)  # Map of role -> {primary_model, backup_model, weight}
     debate_rounds = Column(Integer, default=2, nullable=False)
-    critic_model_id = Column(String(128), default="grok-2", nullable=False)
-    judge_model_id = Column(String(128), default="gpt-4o", nullable=False)
+    critic_model_id = Column(String(128), default="grok-4.6", nullable=False)
+    judge_model_id = Column(String(128), default="gpt-5.6-sol", nullable=False)
     voting_method = Column(String(32), default="WEIGHTED_CONSENSUS", nullable=False)
     confidence_threshold = Column(Float, default=0.70, nullable=False)
     max_cost_usd = Column(Float, default=0.05, nullable=False)
@@ -807,6 +839,7 @@ class AIWorkflowRecord(Base):
     is_template = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
 
 
 class MarketDataSourceRecord(Base):

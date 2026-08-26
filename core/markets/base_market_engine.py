@@ -32,7 +32,7 @@ class MarketEngineConfig(BaseModel):
     min_confidence_pct: float = 70.0
     ai_escalation_tier: str = "L1"
     ai_daily_budget_usd: float = 0.50
-    preferred_model_id: str = "gpt-4o"
+    preferred_model_id: str = "gpt-5.6-terra"
     fallback_model_id: str = "mock-safety-engine"
     permitted_instruments: List[str] = Field(default_factory=list)
     active_strategies: List[str] = Field(default_factory=list)

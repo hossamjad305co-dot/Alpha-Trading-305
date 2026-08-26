@@ -39,7 +39,7 @@ class ForexMarketEngine(BaseMarketEngine):
                 "strat-fx-pullback-fvg",
                 "strat-fx-macro-carry",
             ],
-            preferred_model_id="gpt-4o",
+            preferred_model_id="gemini-3.7-flash",
         )
         super().__init__(market_id="FOREX", market_name="Forex Engine", config=cfg)
         self.specialist_department = ForexAgentDepartment()

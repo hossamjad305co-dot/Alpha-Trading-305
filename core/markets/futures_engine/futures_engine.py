@@ -24,7 +24,7 @@ class FuturesMarketEngine(BaseMarketEngine):
             max_spread_bps=3.0,
             permitted_instruments=["ES_FUT", "NQ_FUT", "CL_FUT", "GC_FUT", "ZB_FUT", "ZN_FUT"],
             active_strategies=["strat-fut-cot-reversal"],
-            preferred_model_id="gpt-4o",
+            preferred_model_id="gpt-5.6-sol",
         )
         super().__init__(market_id="FUTURES", market_name="Futures Engine", config=cfg)
         self.specialist_department = FuturesDepartment()

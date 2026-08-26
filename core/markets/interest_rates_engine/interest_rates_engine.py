@@ -23,7 +23,7 @@ class InterestRatesMarketEngine(BaseMarketEngine):
             max_spread_bps=2.0,
             permitted_instruments=["SOFR_3M_FUT", "OIS_SWAP", "FED_FUNDS_FUT", "EURIBOR_3M"],
             active_strategies=["strat-rates-sofr-butterfly"],
-            preferred_model_id="gpt-4o",
+            preferred_model_id="claude-opus-5",
         )
         super().__init__(market_id="INTEREST_RATES", market_name="Interest Rates Engine", config=cfg)
         self.specialist_department = InterestRatesDepartment()

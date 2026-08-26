@@ -92,8 +92,8 @@ def get_fx_intraday_profile() -> CognitiveProfile:
         confidence_threshold=75.0,
         exit_logic="Session close or 1.5R target reached",
         invalidation_conditions=["Central bank surprise reversal", "Spread expansion > 8 bps"],
-        preferred_models=["gemini-2.0-flash", "gpt-4o-mini"],
-        fallback_models=["mock-safety-engine"],
+        preferred_models=["gemini-3.7-flash", "gpt-5.6-luna"],
+        fallback_models=["deepseek-v4-flash", "mock-safety-engine"],
         cost_tier="L1",
         latency_target_ms=100.0,
     )
@@ -117,8 +117,8 @@ def get_equity_longterm_profile() -> CognitiveProfile:
         confidence_threshold=82.0,
         exit_logic="Valuation exceeds 2x fair value or moat deterioration",
         invalidation_conditions=["Margin compression > 3 consecutive quarters", "Accounting governance red flag"],
-        preferred_models=["gpt-4o", "moonshot-v1-128k", "claude-3-7-sonnet-20250219"],
-        fallback_models=["gpt-4o", "mock-safety-engine"],
+        preferred_models=["gpt-5.6-terra", "kimi-k3", "claude-sonnet-5"],
+        fallback_models=["claude-haiku-4-5-20251001", "mock-safety-engine"],
         cost_tier="L3",
         latency_target_ms=800.0,
     )
@@ -142,8 +142,8 @@ def get_options_volatility_profile() -> CognitiveProfile:
         confidence_threshold=78.0,
         exit_logic="50% max profit reached or 21 DTE management",
         invalidation_conditions=["IV collapse on long vol", "Breach of short strike with adverse gamma"],
-        preferred_models=["o3-mini", "claude-3-5-sonnet-20241022"],
-        fallback_models=["deepseek-reasoner", "mock-safety-engine"],
+        preferred_models=["gpt-5.6-sol", "claude-opus-5"],
+        fallback_models=["deepseek-v4-pro", "mock-safety-engine"],
         cost_tier="L3",
         latency_target_ms=180.0,
     )
@@ -167,8 +167,9 @@ def get_dividend_income_profile() -> CognitiveProfile:
         confidence_threshold=85.0,
         exit_logic="Dividend cut or payout ratio exceeds 95% FCF",
         invalidation_conditions=["Dividend reduction announced", "Credit downgrade to junk"],
-        preferred_models=["moonshot-v1-32k", "gpt-4o"],
-        fallback_models=["gpt-4o-mini", "mock-safety-engine"],
+        preferred_models=["kimi-k3", "gpt-5.6-terra"],
+        fallback_models=["gpt-5.6-luna", "mock-safety-engine"],
         cost_tier="L2",
         latency_target_ms=500.0,
     )
+

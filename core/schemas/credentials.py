@@ -132,50 +132,75 @@ PROVIDER_CATALOGUE: Dict[str, ProviderDefinition] = {
         id="openai",
         name="OpenAI",
         category=ProviderCategory.AI,
-        description="GPT-4o & o1 models for dialectic research and multi-agent synthesis.",
+        description="GPT-5.6 Sol, Terra, and Luna models via Responses API for multi-agent synthesis.",
         default_environment="API",
         available_environments=["API"],
         fields=[
             ProviderFieldSchema(key="api_key", label="API Key", field_type=FieldType.PASSWORD, required=True, placeholder="sk-proj-..."),
-            ProviderFieldSchema(key="model", label="Default Model", field_type=FieldType.SELECT, required=True, options=["gpt-4o", "gpt-4o-mini", "o1-preview", "o1-mini"], default_value="gpt-4o"),
+            ProviderFieldSchema(key="model", label="Default Model", field_type=FieldType.SELECT, required=True, options=["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.6"], default_value="gpt-5.6-terra"),
         ],
     ),
     "anthropic": ProviderDefinition(
         id="anthropic",
         name="Anthropic",
         category=ProviderCategory.AI,
-        description="Claude 3.5 Sonnet for adversarial Devil's Advocate critique.",
+        description="Claude 5 lineup (Fable, Opus, Sonnet, Haiku) for institutional analysis.",
         default_environment="API",
         available_environments=["API"],
         fields=[
             ProviderFieldSchema(key="api_key", label="API Key", field_type=FieldType.PASSWORD, required=True, placeholder="sk-ant-..."),
-            ProviderFieldSchema(key="model", label="Default Model", field_type=FieldType.SELECT, required=True, options=["claude-3-5-sonnet-20241022", "claude-3-haiku-20240307"], default_value="claude-3-5-sonnet-20241022"),
+            ProviderFieldSchema(key="model", label="Default Model", field_type=FieldType.SELECT, required=True, options=["claude-fable-5", "claude-opus-5", "claude-sonnet-5", "claude-haiku-4-5-20251001"], default_value="claude-sonnet-5"),
         ],
     ),
     "gemini": ProviderDefinition(
         id="gemini",
         name="Google Gemini",
         category=ProviderCategory.AI,
-        description="Gemini 1.5 Pro for multi-modal reasoning and consensus voting.",
+        description="Gemini 3.7 Flash and 3.1 Pro Preview for high-velocity multimodal reasoning.",
         default_environment="API",
         available_environments=["API"],
         fields=[
             ProviderFieldSchema(key="api_key", label="API Key", field_type=FieldType.PASSWORD, required=True, placeholder="AIzaSy..."),
-            ProviderFieldSchema(key="model", label="Default Model", field_type=FieldType.SELECT, required=True, options=["gemini-1.5-pro", "gemini-1.5-flash", "gemini-2.0-flash-exp"], default_value="gemini-1.5-pro"),
+            ProviderFieldSchema(key="model", label="Default Model", field_type=FieldType.SELECT, required=True, options=["gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview"], default_value="gemini-3.7-flash"),
+        ],
+    ),
+    "xai": ProviderDefinition(
+        id="xai",
+        name="xAI Grok",
+        category=ProviderCategory.AI,
+        description="Grok 4.6 for adversarial Devil's Advocate critique and live market narrative.",
+        default_environment="API",
+        available_environments=["API"],
+        fields=[
+            ProviderFieldSchema(key="api_key", label="API Key", field_type=FieldType.PASSWORD, required=True, placeholder="xai-..."),
+            ProviderFieldSchema(key="model", label="Default Model", field_type=FieldType.SELECT, required=True, options=["grok-4.6"], default_value="grok-4.6"),
         ],
     ),
     "deepseek": ProviderDefinition(
         id="deepseek",
         name="DeepSeek",
         category=ProviderCategory.AI,
-        description="DeepSeek-V3 / R1 for high-efficiency quantitative reasoning.",
+        description="DeepSeek-V4 Flash and Pro for high-efficiency quantitative math reasoning.",
         default_environment="API",
         available_environments=["API"],
         fields=[
             ProviderFieldSchema(key="api_key", label="API Key", field_type=FieldType.PASSWORD, required=True, placeholder="sk-..."),
-            ProviderFieldSchema(key="model", label="Default Model", field_type=FieldType.SELECT, required=True, options=["deepseek-chat", "deepseek-reasoner"], default_value="deepseek-chat"),
+            ProviderFieldSchema(key="model", label="Default Model", field_type=FieldType.SELECT, required=True, options=["deepseek-v4-flash", "deepseek-v4-pro"], default_value="deepseek-v4-flash"),
         ],
     ),
+    "kimi": ProviderDefinition(
+        id="kimi",
+        name="Kimi / Moonshot",
+        category=ProviderCategory.AI,
+        description="Kimi K3 and K2.7 for long-context macro synthesis and research.",
+        default_environment="API",
+        available_environments=["API"],
+        fields=[
+            ProviderFieldSchema(key="api_key", label="API Key", field_type=FieldType.PASSWORD, required=True, placeholder="sk-..."),
+            ProviderFieldSchema(key="model", label="Default Model", field_type=FieldType.SELECT, required=True, options=["kimi-k3", "kimi-k2.7-code", "kimi-k2.7-code-highspeed", "kimi-k2.6"], default_value="kimi-k3"),
+        ],
+    ),
+
 
     # --- 2. Forex Brokers ---
     "oanda": ProviderDefinition(

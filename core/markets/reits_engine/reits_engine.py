@@ -23,7 +23,7 @@ class REITsMarketEngine(BaseMarketEngine):
             max_spread_bps=4.0,
             permitted_instruments=["VNQ", "O", "PLD", "EQIX", "SPG", "PSA", "DLR"],
             active_strategies=["strat-reits-nav-discount"],
-            preferred_model_id="gpt-4o",
+            preferred_model_id="kimi-k3",
         )
         super().__init__(market_id="REITS", market_name="REITs Engine", config=cfg)
         self.specialist_department = REITsDepartment()

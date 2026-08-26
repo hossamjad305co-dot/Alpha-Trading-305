@@ -24,7 +24,7 @@ class EquitiesMarketEngine(BaseMarketEngine):
             max_spread_bps=5.0,
             permitted_instruments=["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA"],
             active_strategies=["strat-equity-quality", "strat-equity-dividend"],
-            preferred_model_id="gpt-4o",
+            preferred_model_id="claude-sonnet-5",
         )
         super().__init__(market_id="EQUITIES", market_name="Equities Engine", config=cfg)
         self.specialist_department = EquityAgentDepartment()

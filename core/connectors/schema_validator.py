@@ -23,7 +23,7 @@ class ConnectorRegistry:
                 connector_id="openai",
                 name="OpenAI",
                 category=ConnectorCategory.AI_PROVIDER,
-                description="OpenAI official API for GPT-4o, o1, and o3 reasoning models.",
+                description="OpenAI official Responses API for GPT-5.6 Sol, Terra, and Luna models.",
                 capabilities=["TEXT_GENERATION", "STRUCTURED_OUTPUT", "EMBEDDINGS", "REASONING"],
                 auth_type=AuthType.API_KEY,
                 auth_fields=[
@@ -45,7 +45,7 @@ class ConnectorRegistry:
                 connector_id="xai",
                 name="xAI Grok",
                 category=ConnectorCategory.AI_PROVIDER,
-                description="xAI official Grok-2 and Grok-Beta API for real-time market search & critique.",
+                description="xAI official Grok 4.6 API for real-time market search & adversarial critique.",
                 capabilities=["TEXT_GENERATION", "REALTIME_SEARCH", "ADVERSARIAL_CRITIQUE"],
                 auth_type=AuthType.API_KEY,
                 auth_fields=[
@@ -65,7 +65,7 @@ class ConnectorRegistry:
                 connector_id="gemini",
                 name="Google Gemini",
                 category=ConnectorCategory.AI_PROVIDER,
-                description="Google Gemini 2.0 Flash and Pro multimodal reasoning API.",
+                description="Google Gemini 3.7 Flash and 3.1 Pro Preview multimodal reasoning API.",
                 capabilities=["TEXT_GENERATION", "MULTIMODAL", "LONG_CONTEXT", "MACRO_ANALYSIS"],
                 auth_type=AuthType.API_KEY,
                 auth_fields=[
@@ -84,7 +84,7 @@ class ConnectorRegistry:
                 connector_id="anthropic",
                 name="Anthropic Claude",
                 category=ConnectorCategory.AI_PROVIDER,
-                description="Anthropic Claude 3.5 Sonnet and Haiku for code generation and risk analysis.",
+                description="Anthropic Claude 5 (Fable, Opus, Sonnet, Haiku 4.5) for institutional reasoning and risk audit.",
                 capabilities=["TEXT_GENERATION", "SYSTEMATIC_REASONING", "RISK_AUDIT"],
                 auth_type=AuthType.API_KEY,
                 auth_fields=[
@@ -103,7 +103,7 @@ class ConnectorRegistry:
                 connector_id="deepseek",
                 name="DeepSeek",
                 category=ConnectorCategory.AI_PROVIDER,
-                description="DeepSeek-R1 and V3 reasoning models for quantitative math.",
+                description="DeepSeek-V4 Flash and Pro reasoning models for quantitative math.",
                 capabilities=["QUANT_REASONING", "MATH_ANALYSIS", "LOW_COST"],
                 auth_type=AuthType.API_KEY,
                 auth_fields=[
@@ -116,7 +116,27 @@ class ConnectorRegistry:
             )
         )
 
-        # 6. Local Ollama / vLLM
+        # 6. Kimi / Moonshot
+        self.register(
+            ConnectorManifest(
+                connector_id="kimi",
+                name="Kimi / Moonshot",
+                category=ConnectorCategory.AI_PROVIDER,
+                description="Kimi K3 and K2.7 for long-context macro synthesis and research.",
+                capabilities=["LONG_CONTEXT", "MACRO_SYNTHESIS", "CODE_QUANT"],
+                auth_type=AuthType.API_KEY,
+                auth_fields=[
+                    SchemaField(name="api_key", label="Kimi API Key", type="secret", required=True, is_vault_stored=True)
+                ],
+                config_fields=[
+                    SchemaField(name="base_url", label="Base URL", type="url", default="https://api.moonshot.cn/v1", required=True),
+                ],
+                icon_name="kimi",
+            )
+        )
+
+        # 7. Local Ollama / vLLM
+
         self.register(
             ConnectorManifest(
                 connector_id="ollama_local",

@@ -23,7 +23,7 @@ class CarbonMarketEngine(BaseMarketEngine):
             max_spread_bps=8.0,
             permitted_instruments=["EUA_DEC26", "UKA_DEC26", "KRBN_ETF", "CCA_ALLOWANCE"],
             active_strategies=["strat-carbon-fuel-switching"],
-            preferred_model_id="gpt-4o",
+            preferred_model_id="kimi-k3",
         )
         super().__init__(market_id="CARBON_MARKETS", market_name="Carbon Engine", config=cfg)
         self.specialist_department = CarbonMarketsDepartment()

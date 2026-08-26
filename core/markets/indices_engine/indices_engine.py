@@ -23,7 +23,7 @@ class IndicesMarketEngine(BaseMarketEngine):
             max_spread_bps=2.5,
             permitted_instruments=["SPX", "NDX", "DJI", "RUT", "FTSE100", "DAX40", "NIKKEI225"],
             active_strategies=["strat-idx-breadth-momentum"],
-            preferred_model_id="gpt-4o",
+            preferred_model_id="gpt-5.6-terra",
         )
         super().__init__(market_id="INDICES", market_name="Indices Engine", config=cfg)
         self.specialist_department = IndicesAgentDepartment()

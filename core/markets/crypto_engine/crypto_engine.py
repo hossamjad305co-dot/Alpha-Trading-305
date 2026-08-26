@@ -23,7 +23,7 @@ class CryptoMarketEngine(BaseMarketEngine):
             max_spread_bps=8.0,
             permitted_instruments=["BTCUSDT", "ETHUSDT", "SOLUSDT", "AVAXUSDT"],
             active_strategies=["strat-crypto-funding", "strat-crypto-onchain"],
-            preferred_model_id="moonshot-v1-32k",
+            preferred_model_id="deepseek-v4-pro",
         )
         super().__init__(market_id="CRYPTO", market_name="Crypto Engine", config=cfg)
         self.specialist_department = CryptoAgentDepartment()

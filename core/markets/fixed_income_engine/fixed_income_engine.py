@@ -23,7 +23,7 @@ class FixedIncomeMarketEngine(BaseMarketEngine):
             max_spread_bps=2.0,
             permitted_instruments=["US_2Y_NOTE", "US_10Y_NOTE", "US_30Y_BOND", "HYG_ETF", "LQD_ETF"],
             active_strategies=["strat-bonds-curve-steepener"],
-            preferred_model_id="gpt-4o",
+            preferred_model_id="claude-opus-5",
         )
         super().__init__(market_id="BONDS", market_name="Fixed Income Engine", config=cfg)
         self.specialist_department = FixedIncomeDepartment()

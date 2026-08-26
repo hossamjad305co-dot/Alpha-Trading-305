@@ -23,7 +23,7 @@ class ETFMarketEngine(BaseMarketEngine):
             max_spread_bps=3.0,
             permitted_instruments=["SPY", "QQQ", "IWM", "XLE", "XLK", "XLF", "TLT"],
             active_strategies=["strat-etf-sector-rotation"],
-            preferred_model_id="gpt-4o-mini",
+            preferred_model_id="gpt-5.6-luna",
         )
         super().__init__(market_id="ETF", market_name="ETF Engine", config=cfg)
         self.specialist_department = ETFAgentDepartment()
