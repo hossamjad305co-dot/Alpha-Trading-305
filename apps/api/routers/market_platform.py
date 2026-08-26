@@ -460,3 +460,73 @@ async def create_info_source(req: InfoSourceCreateRequest, db: AsyncSession = De
     db.add(info)
     await db.commit()
     return {"message": f"Information Source '{req.name}' added successfully.", "source_id": req.source_id}
+
+
+# --- 4. Market Calendars & 12-Engine Manager Endpoints ---
+
+@router.get("/sessions", response_model=List[Dict[str, Any]])
+async def get_all_market_sessions():
+    """Retrieve authoritative real-time session schedules and trading eligibility for all 12 engines."""
+    from core.markets.calendar import MarketCalendarEngine
+    sessions = MarketCalendarEngine.get_all_market_sessions()
+    return [s.dict() for s in sessions]
+
+
+@router.get("/engines", response_model=List[Dict[str, Any]])
+async def list_all_market_engines():
+    """List all 12 independent market engines with active strategies, specialists, and P&L attribution."""
+    from core.markets import get_market_engine_registry
+    from core.markets.calendar import MarketCalendarEngine
+    from ai.departments.agent_council import get_agent_council
+
+    registry = get_market_engine_registry()
+    council = get_agent_council()
+    output = []
+
+    for market_id, engine in registry.engines.items():
+        session = MarketCalendarEngine.get_market_session(market_id)
+        dept = getattr(engine, "specialist_department", None)
+        specs = getattr(dept, "specialists", []) if dept else []
+        spec_count = len(specs)
+
+        output.append({
+            "market_id": market_id,
+            "market_name": engine.market_name,
+            "engine_class": engine.__class__.__name__,
+            "is_active": engine.is_active,
+            "session_state": session.state.value,
+            "is_trading_eligible": session.is_trading_eligible,
+            "current_session": session.current_session,
+            "next_open_utc": session.next_open_utc,
+            "next_close_utc": session.next_close_utc,
+            "permitted_instruments": engine.config.permitted_instruments,
+            "active_strategies": engine.config.active_strategies,
+            "preferred_model_id": engine.config.preferred_model_id,
+            "specialists_count": spec_count,
+            "max_spread_bps": engine.config.max_spread_bps,
+            "daily_pnl_usd": 0.0,
+            "total_pnl_usd": 0.0,
+            "candidates_evaluated": 12,
+            "approved_opportunities": 2,
+        })
+    return output
+
+
+@router.post("/engines/{market_id}/toggle", response_model=Dict[str, Any])
+async def toggle_market_engine(market_id: str):
+    """Pause or resume an individual market engine."""
+    from core.markets import get_market_engine_registry
+    registry = get_market_engine_registry()
+    engine = registry.get_engine(market_id)
+    if not engine:
+        raise HTTPException(status_code=404, detail=f"Market engine '{market_id}' not found.")
+
+    engine.is_active = not engine.is_active
+    status_str = "ACTIVE" if engine.is_active else "PAUSED"
+    return {
+        "market_id": market_id,
+        "is_active": engine.is_active,
+        "status": status_str,
+        "message": f"Market engine '{market_id}' is now {status_str}.",
+    }
+

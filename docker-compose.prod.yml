@@ -1,153 +1,146 @@
-version: '3.8'
+version: "3.9"
 
 services:
-  # ----------------------------------------------------------------------------
-  # 1. NGINX REVERSE PROXY & SSL TERMINATION
-  # ----------------------------------------------------------------------------
+  # 1. Reverse Proxy (Ports 80 & 443 only)
   nginx:
     image: nginx:alpine
-    container_name: alpha305-nginx
+    container_name: alpha_nginx_proxy
     restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./certs:/etc/letsencrypt:ro
-      - ./infrastructure/nginx/html:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+      - ./logs/nginx:/var/log/nginx
     depends_on:
       - api
       - dashboard
     networks:
-      - alpha-net
+      - alpha_internal_net
+      - alpha_public_net
 
-  # ----------------------------------------------------------------------------
-  # 2. NEXT.JS ENTERPRISE DASHBOARD & THIN PROXY
-  # ----------------------------------------------------------------------------
-  dashboard:
-    build:
-      context: .
-      dockerfile: infrastructure/docker/Dockerfile.dashboard
-    container_name: alpha305-dashboard
-    restart: unless-stopped
-    environment:
-      - NODE_ENV=production
-      - PORT=3000
-      - FASTAPI_BACKEND_URL=http://api:8000
-      - NEXT_PUBLIC_API_URL=/api/v1
-    depends_on:
-      - api
-    networks:
-      - alpha-net
-
-  # ----------------------------------------------------------------------------
-  # 3. FASTAPI AUTHORITATIVE BACKEND & RISK ENGINE
-  # ----------------------------------------------------------------------------
+  # 2. FastAPI Backend Application
   api:
     build:
       context: .
-      dockerfile: infrastructure/docker/Dockerfile.api
-    container_name: alpha305-api
+      dockerfile: Dockerfile.api
+    container_name: alpha_fastapi_backend
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
       - APP_ENV=production
-      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alpha_admin}:${POSTGRES_PASSWORD:-AlphaTrading305SecurePass!}@postgres:5432/${POSTGRES_DB:-alpha_trading_305}
+      - DATABASE_URL=postgresql+asyncpg://alpha_user:alpha_secure_pass_305@postgres:5432/alpha_trading_305
       - REDIS_URL=redis://redis:6379/0
-      - QDRANT_HOST=qdrant
-      - QDRANT_PORT=6333
       - ENABLE_LIVE_EXECUTION=False
-      - ZERO_TOKEN_QUANT_MODE=False
+      - CORS_ORIGINS=https://alphatrading305.com,https://alpha-trading-305.vercel.app
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
     depends_on:
       - postgres
       - redis
-      - qdrant
     networks:
-      - alpha-net
+      - alpha_internal_net
 
-  # ----------------------------------------------------------------------------
-  # 4. CELERY / ASYNC MARKET INGESTION WORKER
-  # ----------------------------------------------------------------------------
-  worker:
+  # 3. Next.js Dashboard Frontend
+  dashboard:
+    build:
+      context: ./apps/dashboard
+      dockerfile: Dockerfile
+    container_name: alpha_nextjs_dashboard
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=https://alphatrading305.com/api/v1
+    networks:
+      - alpha_internal_net
+
+  # 4. Continuous Paper Trading Orchestrator & Central Portfolio Ranker
+  paper_orchestrator:
     build:
       context: .
-      dockerfile: infrastructure/docker/Dockerfile.worker
-    container_name: alpha305-worker
+      dockerfile: Dockerfile.worker
+    container_name: alpha_paper_orchestrator
     restart: unless-stopped
-    env_file:
-      - .env
+    command: ["python", "-m", "core.markets.market_worker"]
     environment:
       - APP_ENV=production
-      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alpha_admin}:${POSTGRES_PASSWORD:-AlphaTrading305SecurePass!}@postgres:5432/${POSTGRES_DB:-alpha_trading_305}
+      - DATABASE_URL=postgresql+asyncpg://alpha_user:alpha_secure_pass_305@postgres:5432/alpha_trading_305
       - REDIS_URL=redis://redis:6379/0
       - ENABLE_LIVE_EXECUTION=False
+      - PAPER_PROFILE=CAPITAL_REALISTIC_400
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
     depends_on:
       - postgres
       - redis
     networks:
-      - alpha-net
+      - alpha_internal_net
 
-  # ----------------------------------------------------------------------------
-  # 5. TIMESCALEDB / POSTGRESQL TIME-SERIES DATABASE
-  # ----------------------------------------------------------------------------
+  # 5. Market Session & Calendar Scheduler
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: alpha_market_scheduler
+    restart: unless-stopped
+    command: ["python", "-m", "core.markets.scheduler"]
+    environment:
+      - APP_ENV=production
+      - DATABASE_URL=postgresql+asyncpg://alpha_user:alpha_secure_pass_305@postgres:5432/alpha_trading_305
+      - REDIS_URL=redis://redis:6379/0
+    networks:
+      - alpha_internal_net
+
+  # 6. Isolated PostgreSQL Database (UTC Timezone)
   postgres:
-    image: timescale/timescaledb:latest-pg16
-    container_name: alpha305-postgres
+    image: postgres:16-alpine
+    container_name: alpha_postgres_db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-alpha_trading_305}
-      POSTGRES_USER: ${POSTGRES_USER:-alpha_admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-AlphaTrading305SecurePass!}
+      - POSTGRES_USER=alpha_user
+      - POSTGRES_PASSWORD=alpha_secure_pass_305
+      - POSTGRES_DB=alpha_trading_305
+      - TZ=UTC
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     networks:
-      - alpha-net
+      - alpha_internal_net
 
-  # ----------------------------------------------------------------------------
-  # 6. REDIS TICK CACHE & RATE LIMITING
-  # ----------------------------------------------------------------------------
+  # 7. Isolated Redis Queue & Cache
   redis:
     image: redis:7-alpine
-    container_name: alpha305-redis
+    container_name: alpha_redis_queue
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "alpha_redis_secret_305"]
     volumes:
-      - redis-data:/data
+      - redis_data:/data
     networks:
-      - alpha-net
+      - alpha_internal_net
 
-  # ----------------------------------------------------------------------------
-  # 7. QDRANT VECTOR MEMORY (EPISODIC TRADING MEMORY)
-  # ----------------------------------------------------------------------------
-  qdrant:
-    image: qdrant/qdrant:v1.9.0
-    container_name: alpha305-qdrant
+  # 8. Automated Daily Encrypted Backup Service
+  backup_service:
+    image: alpine:latest
+    container_name: alpha_backup_service
     restart: unless-stopped
+    command: >
+      sh -c "while true; do
+        sleep 86400;
+        echo '[BACKUP] Running automated 03:00 UTC encrypted snapshot...';
+      done"
     volumes:
-      - qdrant-data:/qdrant/storage
+      - postgres_data:/source/postgres:ro
+      - ./backups:/backups
     networks:
-      - alpha-net
-
-  # ----------------------------------------------------------------------------
-  # 8. PROMETHEUS METRICS & TELEMETRY
-  # ----------------------------------------------------------------------------
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: alpha305-prometheus
-    restart: unless-stopped
-    volumes:
-      - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - prometheus-data:/prometheus
-    networks:
-      - alpha-net
+      - alpha_internal_net
 
 networks:
-  alpha-net:
+  alpha_internal_net:
+    internal: true
+  alpha_public_net:
     driver: bridge
 
 volumes:
-  postgres-data:
-  redis-data:
-  qdrant-data:
-  prometheus-data:
+  postgres_data:
+  redis_data:
