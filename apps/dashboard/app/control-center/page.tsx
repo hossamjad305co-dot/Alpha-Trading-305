@@ -70,6 +70,8 @@ import { TradeDecisions } from "@/components/control-center/trade-decisions";
 import { RiskGovernor } from "@/components/control-center/risk-governor";
 import { ProfitabilityPanel } from "@/components/control-center/profitability-panel";
 import { AuditLedger } from "@/components/control-center/audit-ledger";
+import { IntegrationsHub } from "@/components/control-center/integrations-hub";
+import { ErrorBoundary } from "@/components/control-center/error-boundary";
 import { CommandCockpit } from "@/components/control-center/command-cockpit";
 import { MasterOperationsCenter } from "@/components/control-center/master-operations-center";
 import { apiUrl, safeFetchJson } from "@/lib/api";
@@ -82,11 +84,13 @@ export type TopLevelSection =
   | "investment"
   | "markets"
   | "ai"
+  | "integrations"
   | "brokers"
   | "infrastructure"
   | "risk"
   | "audit"
   | "settings";
+
 
 export default function OwnerControlCenterPage() {
   const { t, isRtl } = useI18n();
@@ -200,12 +204,14 @@ export default function OwnerControlCenterPage() {
     { id: "investment", label: isRtl ? "الاستثمار ورأس المال" : "Investment", icon: DollarSign },
     { id: "markets", label: isRtl ? "الأسواق الـ 12" : "Markets", icon: Globe, badge: "12" },
     { id: "ai", label: isRtl ? "الذكاء الاصطناعي" : "AI Intelligence", icon: Brain },
+    { id: "integrations", label: isRtl ? "مركز التكاملات" : "Integrations", icon: Layers, badge: "HUB" },
     { id: "brokers", label: isRtl ? "الوسطاء والربط" : "Brokers", icon: Radio },
     { id: "infrastructure", label: isRtl ? "البنية التحتية والـ API" : "Infrastructure", icon: Server, badge: "LIVE" },
     { id: "risk", label: isRtl ? "المخاطر والحوكمة" : "Risk", icon: ShieldAlert },
     { id: "audit", label: isRtl ? "سجل التدقيق" : "Audit", icon: History },
     { id: "settings", label: isRtl ? "الإعدادات والتنبيهات" : "Settings", icon: Settings },
   ];
+
 
   return (
     <div className="min-h-screen bg-[#070b14] text-slate-100 flex flex-col font-sans selection:bg-indigo-600 selection:text-white">
@@ -551,47 +557,66 @@ export default function OwnerControlCenterPage() {
               </div>
             )}
 
-            {/* 8. INFRASTRUCTURE SECTION (NEW DEDICATED HUB) */}
-            {activeSection === "infrastructure" && <InfrastructurePanel />}
+            {/* 7. INTEGRATIONS CENTRAL HUB */}
+            {activeSection === "integrations" && (
+              <ErrorBoundary fallbackTitle="Integrations Hub Error">
+                <IntegrationsHub />
+              </ErrorBoundary>
+            )}
+
+            {/* 8. INFRASTRUCTURE SECTION (DEDICATED HUB) */}
+            {activeSection === "infrastructure" && (
+              <ErrorBoundary fallbackTitle="Infrastructure Panel Error">
+                <InfrastructurePanel />
+              </ErrorBoundary>
+            )}
 
             {/* 9. RISK SECTION */}
             {activeSection === "risk" && (
-              <div className="space-y-4">
-                <div className="flex items-center gap-1 border-b border-slate-800 pb-1 text-xs font-mono">
-                  {[
-                    { id: "governor", label: isRtl ? "حاكم المخاطر الصارم" : "Risk Governor", icon: ShieldAlert },
-                    { id: "profitability", label: isRtl ? "تقارير الربحية والتراجع" : "Profitability & Drawdown", icon: Activity },
-                  ].map((sub) => {
-                    const Icon = sub.icon;
-                    const isActive = riskSubTab === sub.id;
-                    return (
-                      <button
-                        key={sub.id}
-                        onClick={() => setRiskSubTab(sub.id as any)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer font-bold ${
-                          isActive
-                            ? "bg-indigo-600 text-white"
-                            : "bg-slate-900 text-slate-400 hover:text-slate-200"
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                        <span>{sub.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+              <ErrorBoundary fallbackTitle="Risk Management Error">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-1 border-b border-slate-800 pb-1 text-xs font-mono">
+                    {[
+                      { id: "governor", label: isRtl ? "حاكم المخاطر الصارم" : "Risk Governor", icon: ShieldAlert },
+                      { id: "profitability", label: isRtl ? "تقارير الربحية والتراجع" : "Profitability & Drawdown", icon: Activity },
+                    ].map((sub) => {
+                      const Icon = sub.icon;
+                      const isActive = riskSubTab === sub.id;
+                      return (
+                        <button
+                          key={sub.id}
+                          onClick={() => setRiskSubTab(sub.id as any)}
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer font-bold ${
+                            isActive
+                              ? "bg-indigo-600 text-white"
+                              : "bg-slate-900 text-slate-400 hover:text-slate-200"
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          <span>{sub.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                {riskSubTab === "governor" && <RiskGovernor governor={governor} />}
-                {riskSubTab === "profitability" && <ProfitabilityPanel profitability={profitability} />}
-              </div>
+                  {riskSubTab === "governor" && <RiskGovernor governor={governor} />}
+                  {riskSubTab === "profitability" && <ProfitabilityPanel profitability={profitability} />}
+                </div>
+              </ErrorBoundary>
             )}
 
             {/* 10. AUDIT SECTION */}
-            {activeSection === "audit" && <AuditLedger />}
+            {activeSection === "audit" && (
+              <ErrorBoundary fallbackTitle="Audit Ledger Error">
+                <AuditLedger />
+              </ErrorBoundary>
+            )}
 
             {/* 11. SETTINGS SECTION */}
             {activeSection === "settings" && (
-              <div className="p-5 bg-slate-900 border border-slate-800 rounded-xl space-y-4 font-mono text-xs">
+              <ErrorBoundary fallbackTitle="Settings Error">
+                <div className="p-5 bg-slate-900 border border-slate-800 rounded-xl space-y-4 font-mono text-xs">
+
                 <div className="border-b border-slate-800 pb-3">
                   <h2 className="text-sm font-bold text-white flex items-center gap-2 font-sans">
                     <Settings className="w-4 h-4 text-indigo-400" />
@@ -629,7 +654,9 @@ export default function OwnerControlCenterPage() {
                   </div>
                 </div>
               </div>
+              </ErrorBoundary>
             )}
+
           </div>
         </main>
       </div>

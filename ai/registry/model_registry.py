@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 class AIProviderName(str, Enum):
     OPENAI = "openai"
+    XAI = "xai"
     ANTHROPIC = "anthropic"
     GOOGLE = "google"
     DEEPSEEK = "deepseek"
@@ -27,6 +28,7 @@ class AIProviderName(str, Enum):
     MAGNIFIC = "magnific"
     CUSTOM = "custom"
     MOCK = "mock"
+
 
 
 class LatencyClass(str, Enum):
@@ -515,8 +517,79 @@ DEFAULT_MODELS: List[ModelMetadata] = [
     ),
 
     # =========================================================================
+    # 3.5. xAI / GROK (VERIFIED & FLAGSHIP)
+    # =========================================================================
+    ModelMetadata(
+        provider=AIProviderName.XAI,
+        model_id="grok-4.6",
+        alias="grok-4.6-flagship",
+        display_name="xAI Grok 4.6 (Flagship Reasoning)",
+        model_family="Grok",
+        tier_level="L3",
+        capabilities=["deep_reasoning", "adversarial_critic", "quant_math", "structured_output", "tool_calling"],
+        asset_classes=["FOREX", "CRYPTO", "EQUITIES", "COMMODITIES", "INDICES", "PORTFOLIO"],
+        specialist_roles=["DEVILS_ADVOCATE", "MACRO", "RISK", "QUANT"],
+        reasoning_capability=ReasoningCapability.EXTREME,
+        latency_class=LatencyClass.LOW,
+        cost_class=CostClass.HIGH,
+        context_limit=131072,
+        vision_support=True,
+        input_pricing_per_million=3.00,
+        output_pricing_per_million=15.00,
+        availability_status="ACTIVE",
+        health_status="HEALTHY",
+        fallback_models=["grok-2-1212", "claude-3-7-sonnet-20250219", "gpt-4o"],
+        fallback_priority=1,
+    ),
+    ModelMetadata(
+        provider=AIProviderName.XAI,
+        model_id="grok-2-1212",
+        alias="grok-2",
+        display_name="xAI Grok 2 (Production)",
+        model_family="Grok",
+        tier_level="L2",
+        capabilities=["structured_output", "market_intelligence", "sentiment_analysis"],
+        asset_classes=["FOREX", "CRYPTO", "EQUITIES", "INDICES"],
+        specialist_roles=["TECHNICAL", "SENTIMENT", "NEWS"],
+        reasoning_capability=ReasoningCapability.HIGH,
+        latency_class=LatencyClass.LOW,
+        cost_class=CostClass.MEDIUM,
+        context_limit=131072,
+        vision_support=False,
+        input_pricing_per_million=2.00,
+        output_pricing_per_million=10.00,
+        availability_status="ACTIVE",
+        health_status="HEALTHY",
+        fallback_models=["gpt-4o", "claude-3-5-haiku-20241022"],
+        fallback_priority=2,
+    ),
+    ModelMetadata(
+        provider=AIProviderName.XAI,
+        model_id="grok-2-vision-1212",
+        alias="grok-2-vision",
+        display_name="xAI Grok 2 Vision",
+        model_family="Grok",
+        tier_level="L2",
+        capabilities=["chart_vision", "pattern_recognition", "multimodal"],
+        asset_classes=["FOREX", "CRYPTO", "EQUITIES", "COMMODITIES"],
+        specialist_roles=["CHART_ANALYST", "TECHNICAL_PATTERNS"],
+        reasoning_capability=ReasoningCapability.HIGH,
+        latency_class=LatencyClass.MEDIUM,
+        cost_class=CostClass.MEDIUM,
+        context_limit=32768,
+        vision_support=True,
+        input_pricing_per_million=2.00,
+        output_pricing_per_million=10.00,
+        availability_status="ACTIVE",
+        health_status="HEALTHY",
+        fallback_models=["gemini-2.0-flash", "gpt-4o"],
+        fallback_priority=2,
+    ),
+
+    # =========================================================================
     # 4. DEEPSEEK (VERIFIED PRODUCTION)
     # =========================================================================
+
     ModelMetadata(
         provider=AIProviderName.DEEPSEEK,
         model_id="deepseek-chat",

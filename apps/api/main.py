@@ -18,7 +18,14 @@ from apps.api.routers import (
     security,
     strategies,
     system,
+    ai_platform,
+    market_platform,
+    infrastructure_platform,
+    trading_platform,
+    dashboard_platform,
+    connectors_platform,
 )
+
 from core.cache.redis_client import get_cache
 from core.config.settings import get_settings
 from core.database.session import init_db
@@ -90,6 +97,13 @@ def create_app() -> FastAPI:
     app.include_router(learning.router, prefix=api_v1)
     app.include_router(integrations.router, prefix=api_v1)
     app.include_router(system.router, prefix=api_v1)
+    app.include_router(ai_platform.router, prefix=api_v1)
+    app.include_router(market_platform.router, prefix=api_v1)
+    app.include_router(infrastructure_platform.router, prefix=api_v1)
+    app.include_router(trading_platform.router, prefix=api_v1)
+    app.include_router(dashboard_platform.router, prefix=api_v1)
+    app.include_router(connectors_platform.router, prefix=api_v1)
+
 
 
     # Direct health & root endpoints

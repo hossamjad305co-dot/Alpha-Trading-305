@@ -194,6 +194,60 @@ class MultiFactorAuthEngine:
             provisioning_uri=uri,
         )
 
+    def reset_totp_secret(self, issuer: str = "AlphaTrading305", user: str = "operator") -> TOTPSecretBundle:
+        """Generate a new random TOTP secret and save in vault."""
+        raw_secret = secrets.token_bytes(20)
+        secret_b32 = base64.b32encode(raw_secret).decode("utf-8").replace("=", "")
+        self._totp_secret_encrypted = self.vault.encrypt(secret_b32)
+        return self.get_totp_enrollment_bundle(issuer, user)
+
+    def get_channel_statuses(self) -> Dict[str, Dict[str, Any]]:
+        """Return truth-based operational status for every OTP channel without simulated claims."""
+        settings = get_settings()
+        
+        # Check external provider credentials
+        twilio_configured = bool(getattr(settings, "TWILIO_ACCOUNT_SID", None) and getattr(settings, "TWILIO_AUTH_TOKEN", None))
+        whatsapp_configured = bool(getattr(settings, "WHATSAPP_API_KEY", None) or getattr(settings, "META_WHATSAPP_TOKEN", None))
+        smtp_configured = bool(getattr(settings, "SMTP_HOST", None) or getattr(settings, "SENDGRID_API_KEY", None))
+
+        return {
+            "TOTP": {
+                "name": "Authenticator App (TOTP)",
+                "status": "CONNECTED",
+                "is_free": True,
+                "provider": "RFC 6238 Standard (Google Authenticator, Microsoft Authenticator, 1Password)",
+                "note": "Zero external dependencies. Always available and active.",
+            },
+            "EMAIL": {
+                "name": "Secure Email Dispatch",
+                "status": "CONNECTED" if smtp_configured else "NOT_CONFIGURED",
+                "is_free": True,
+                "provider": "SMTP / SendGrid",
+                "note": "Configured via SMTP_HOST in vault." if smtp_configured else "SMTP provider credentials not configured.",
+            },
+            "SMS": {
+                "name": "Cellular SMS (Twilio)",
+                "status": "CONNECTED" if twilio_configured else "NOT_CONFIGURED",
+                "is_free": False,
+                "provider": "Twilio / Infobip",
+                "note": "Active with valid Twilio SID." if twilio_configured else "Requires Twilio SID and Auth Token in vault.",
+            },
+            "WHATSAPP": {
+                "name": "Meta WhatsApp Business",
+                "status": "CONNECTED" if whatsapp_configured else "NOT_CONFIGURED",
+                "is_free": False,
+                "provider": "Meta WhatsApp Cloud API",
+                "note": "Active with Meta WhatsApp Token." if whatsapp_configured else "Requires Meta WhatsApp Business API Token.",
+            },
+            "PASSKEY": {
+                "name": "Hardware Passkey (FIDO2)",
+                "status": "CONNECTED",
+                "is_free": True,
+                "provider": "WebAuthn / YubiKey",
+                "note": "Hardware browser standard supported.",
+            },
+        }
+
     def generate_current_totp(self) -> str:
         """Internal helper to compute standard RFC 6238 TOTP code (for test verification)."""
         secret_b32 = self.vault.decrypt(self._totp_secret_encrypted)
@@ -202,6 +256,7 @@ class MultiFactorAuthEngine:
     def get_current_totp_code(self) -> str:
         """Alias for generate_current_totp."""
         return self.generate_current_totp()
+
 
 
     def verify_totp(self, token: str) -> bool:

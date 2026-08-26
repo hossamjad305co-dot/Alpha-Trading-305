@@ -59,7 +59,11 @@ async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
             await session.close()
 
 
+get_db = get_db_session
+
+
 async def init_db() -> None:
+
     """Create all database tables on initial startup."""
     engine = get_engine()
     async with engine.begin() as conn:

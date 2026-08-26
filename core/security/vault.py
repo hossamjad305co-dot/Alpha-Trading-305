@@ -84,3 +84,7 @@ def get_vault() -> SecretVault:
     if _vault_instance is None:
         _vault_instance = SecretVault()
     return _vault_instance
+
+
+get_vault_crypto = get_vault
+

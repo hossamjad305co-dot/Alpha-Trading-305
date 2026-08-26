@@ -171,11 +171,26 @@ async def verify_secondary_password(payload: SecondaryPasswordVerifyRequest):
 # 3. OTP GENERATION & VERIFICATION ENDPOINTS
 # ==============================================================================
 
+@router.get("/otp/channels/status")
+async def get_otp_channel_statuses():
+    """Retrieve operational connectivity status for all OTP channels."""
+    mfa = get_mfa_engine()
+    return mfa.get_channel_statuses()
+
+
 @router.post("/otp/generate-totp", response_model=TOTPSecretBundle)
 async def generate_totp_bundle():
     """Generate TOTP enrollment secret and otpauth URI for Authenticator Apps."""
     mfa = get_mfa_engine()
     return mfa.get_totp_enrollment_bundle()
+
+
+@router.post("/totp/reset", response_model=TOTPSecretBundle)
+async def reset_totp_secret():
+    """Reset and re-enroll a fresh TOTP secret in vault."""
+    mfa = get_mfa_engine()
+    return mfa.reset_totp_secret()
+
 
 
 @router.post("/otp/send-test")

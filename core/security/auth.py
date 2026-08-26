@@ -4,7 +4,6 @@ from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import Any, Dict, Optional
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 from pydantic import BaseModel
 from core.config.settings import get_settings
 
@@ -27,48 +26,37 @@ class TokenData(BaseModel):
     username: Optional[str] = None
     role: UserRole = UserRole.VIEWER
     user_id: Optional[str] = None
+    token_version: int = 1
 
 
-try:
-    import bcrypt
+def get_password_hash(password: str) -> str:
+    """Hash password with secure salt (PBKDF2-HMAC-SHA256)."""
+    salt = os.urandom(16)
+    h = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 120000)
+    return f"{salt.hex()}:{h.hex()}"
 
-    def get_password_hash(password: str) -> str:
-        """Hash password with bcrypt."""
-        salt = bcrypt.gensalt()
-        return bcrypt.hashpw(password.encode("utf-8"), salt).decode("utf-8")
 
-    def verify_password(plain_password: str, hashed_password: str) -> bool:
-        """Verify raw password against bcrypt or pbkdf2 hash."""
-        if hashed_password.startswith("$2b$") or hashed_password.startswith("$2a$"):
-            try:
-
-                return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
-            except Exception:
-                return False
-        # Fallback PBKDF2
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify raw password against stored hash."""
+    if not hashed_password or not plain_password:
+        return False
+    # Check bcrypt format if existing
+    if hashed_password.startswith("$2b$") or hashed_password.startswith("$2a$"):
         try:
-            salt_hex, hash_hex = hashed_password.split(":")
-            calc = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), bytes.fromhex(salt_hex), 100000).hex()
-            return calc == hash_hex
+            import bcrypt
+            return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
         except Exception:
             return False
-
-except ImportError:
-    def get_password_hash(password: str) -> str:
-        """Hash password with SHA256 PBKDF2 fallback."""
-        salt = os.urandom(16)
-        h = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100000)
-        return f"{salt.hex()}:{h.hex()}"
-
-    def verify_password(plain_password: str, hashed_password: str) -> bool:
-        """Verify raw password against pbkdf2 hash."""
-        try:
-            salt_hex, hash_hex = hashed_password.split(":")
-            calc = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), bytes.fromhex(salt_hex), 100000).hex()
-            return calc == hash_hex
-        except Exception:
+    # Check PBKDF2 format
+    try:
+        parts = hashed_password.split(":")
+        if len(parts) != 2:
             return False
-
+        salt_hex, hash_hex = parts
+        calc = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), bytes.fromhex(salt_hex), 120000).hex()
+        return calc == hash_hex
+    except Exception:
+        return False
 
 
 def create_access_token(data: Dict[str, Any], expires_delta: Optional[timedelta] = None) -> str:
@@ -78,7 +66,11 @@ def create_access_token(data: Dict[str, Any], expires_delta: Optional[timedelta]
     expire = datetime.now(timezone.utc) + (
         expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
-    to_encode.update({"exp": expire, "iat": datetime.now(timezone.utc)})
+    to_encode.update({
+        "exp": expire,
+        "iat": datetime.now(timezone.utc),
+        "token_version": data.get("token_version", 1),
+    })
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
@@ -90,8 +82,14 @@ def decode_access_token(token: str) -> TokenData:
         username: str = payload.get("sub")
         role_str: str = payload.get("role", UserRole.VIEWER.value)
         user_id: str = payload.get("user_id")
+        token_version: int = payload.get("token_version", 1)
         if username is None:
             raise ValueError("Token missing subject identifier")
-        return TokenData(username=username, role=UserRole(role_str), user_id=user_id)
+        return TokenData(
+            username=username,
+            role=UserRole(role_str),
+            user_id=user_id,
+            token_version=token_version,
+        )
     except JWTError as e:
         raise ValueError(f"Invalid authentication token: {str(e)}") from e

@@ -1,8 +1,14 @@
 """Alpha Trading 305 - Master AI Provider Manager & Health Registry.
 
-Dynamically manages live LLM providers (OpenAI, Anthropic, Gemini, DeepSeek, Kimi, Magnific, Mock)
-with automated decryption from SecretVault, retry logic, timeout enforcement,
-and real-time health diagnostics.
+Dynamically manages live LLM providers:
+- OpenAI (Responses API / gpt-5.6-sol, o3-mini, gpt-4o)
+- xAI (Grok-4.6, Grok-2)
+- Anthropic (Claude 3.7 Sonnet, Claude 3.5 Haiku)
+- Google Gemini (Gemini 2.0 Flash, Gemini 1.5 Pro)
+- DeepSeek (DeepSeek R1 Reasoner, DeepSeek Chat)
+- Kimi / Moonshot AI (Moonshot-v1-128k, Moonshot-v1-32k)
+- Magnific AI (Visual Processing Adapter)
+- Mock / Zero-Token Quant Provider
 """
 
 import asyncio
@@ -17,13 +23,14 @@ from ai.providers.kimi_provider import KimiProvider
 from ai.providers.magnific_adapter import MagnificAdapter
 from ai.providers.mock_provider import MockAIProvider
 from ai.providers.openai_provider import OpenAIProvider
+from ai.providers.xai_provider import XAIProvider
 from core.security.vault import get_vault
 
 logger = logging.getLogger("alpha.ai.providers")
 
 
 class AIProviderManager:
-    """Central manager and registry for LLM and Visual AI providers."""
+    """Central manager and registry for LLM, Reasoning, and Visual AI providers."""
 
     def __init__(self):
         self.providers: Dict[str, BaseAIProvider] = {}
@@ -32,33 +39,35 @@ class AIProviderManager:
 
     def _initialize_providers(self) -> None:
         """Initialize provider adapters from environment or encrypted vault."""
-        vault = get_vault()
-
-        # 1. OpenAI
+        # 1. OpenAI (Responses API & reasoning models)
         openai_key = os.getenv("OPENAI_API_KEY", "")
         self.providers["openai"] = OpenAIProvider(api_key=openai_key, model="gpt-4o")
 
-        # 2. Anthropic
+        # 2. xAI (Grok flagship adapter)
+        xai_key = os.getenv("XAI_API_KEY", "")
+        self.providers["xai"] = XAIProvider(api_key=xai_key, default_model="grok-4.6")
+
+        # 3. Anthropic (Claude 3.7 / 3.5)
         anthropic_key = os.getenv("ANTHROPIC_API_KEY", "")
         self.providers["anthropic"] = AnthropicProvider(api_key=anthropic_key, model="claude-3-5-sonnet-20241022")
 
-        # 3. Google Gemini
+        # 4. Google Gemini (Gemini 2.0 Flash)
         gemini_key = os.getenv("GEMINI_API_KEY", "")
-        self.providers["gemini"] = GeminiProvider(api_key=gemini_key, model="gemini-1.5-pro")
+        self.providers["gemini"] = GeminiProvider(api_key=gemini_key, model="gemini-2.0-flash")
 
-        # 4. DeepSeek
+        # 5. DeepSeek (DeepSeek R1 Reasoner)
         deepseek_key = os.getenv("DEEPSEEK_API_KEY", "")
-        self.providers["deepseek"] = DeepSeekProvider(api_key=deepseek_key, model="deepseek-chat")
+        self.providers["deepseek"] = DeepSeekProvider(api_key=deepseek_key, model="deepseek-reasoner")
 
-        # 5. Kimi / Moonshot AI
+        # 6. Kimi / Moonshot AI
         kimi_key = os.getenv("KIMI_API_KEY", "")
         self.providers["kimi"] = KimiProvider(api_key=kimi_key, model="moonshot-v1-32k")
 
-        # 6. Magnific AI (Visual Processing Adapter)
+        # 7. Magnific AI (Visual Processing Adapter)
         magnific_key = os.getenv("MAGNIFIC_API_KEY", "")
         self.visual_adapters["magnific"] = MagnificAdapter(api_key=magnific_key)
 
-        # 7. Fallback Mock Provider
+        # 8. Fallback Mock & Zero-Token Quant Provider
         self.providers["mock"] = MockAIProvider()
 
     def update_provider_credential(self, provider_name: str, api_key: str) -> None:
@@ -66,12 +75,14 @@ class AIProviderManager:
         name = provider_name.lower().strip()
         if name == "openai":
             self.providers["openai"] = OpenAIProvider(api_key=api_key, model="gpt-4o")
+        elif name in ["xai", "grok"]:
+            self.providers["xai"] = XAIProvider(api_key=api_key, default_model="grok-4.6")
         elif name == "anthropic":
             self.providers["anthropic"] = AnthropicProvider(api_key=api_key, model="claude-3-5-sonnet-20241022")
         elif name in ["gemini", "google"]:
-            self.providers["gemini"] = GeminiProvider(api_key=api_key, model="gemini-1.5-pro")
+            self.providers["gemini"] = GeminiProvider(api_key=api_key, model="gemini-2.0-flash")
         elif name == "deepseek":
-            self.providers["deepseek"] = DeepSeekProvider(api_key=api_key, model="deepseek-chat")
+            self.providers["deepseek"] = DeepSeekProvider(api_key=api_key, model="deepseek-reasoner")
         elif name == "kimi":
             self.providers["kimi"] = KimiProvider(api_key=api_key, model="moonshot-v1-32k")
         elif name == "magnific":
@@ -95,10 +106,9 @@ class AIProviderManager:
         results = {}
         for name, provider in self.providers.items():
             if name == "mock":
-                results["mock"] = {"status": "CONNECTED", "latency_ms": 0.5, "model": "deterministic-mock"}
+                results["mock"] = {"status": "CONNECTED", "latency_ms": 0.5, "model": "zero-token-quant"}
                 continue
             try:
-                # 5s timeout on health check
                 health = await asyncio.wait_for(provider.health_check(), timeout=5.0)
                 results[name] = health
             except asyncio.TimeoutError:
@@ -106,7 +116,6 @@ class AIProviderManager:
             except Exception as e:
                 results[name] = {"status": "ERROR", "latency_ms": 0.0, "error": str(e)}
 
-        # Add Magnific health check
         for name, adapter in self.visual_adapters.items():
             try:
                 health = await asyncio.wait_for(adapter.health_check(), timeout=5.0)

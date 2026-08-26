@@ -101,3 +101,5 @@ secrets/
 certs/
 *.pem
 *.key
+PRIVATE_BOOTSTRAP_CREDENTIALS.txt
+

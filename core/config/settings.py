@@ -70,12 +70,18 @@ class Settings(BaseSettings):
         description="Initial starting cash for paper trading portfolio",
     )
 
+    # URLs & Gateways
+    FASTAPI_BACKEND_URL: str = "http://localhost:8000"
+    NEXT_PUBLIC_API_URL: str = "/api/v1"
+
     # AI Provider Optional Default Keys
     OPENAI_API_KEY: Optional[str] = None
+    XAI_API_KEY: Optional[str] = None
     ANTHROPIC_API_KEY: Optional[str] = None
     GEMINI_API_KEY: Optional[str] = None
     DEEPSEEK_API_KEY: Optional[str] = None
     KIMI_API_KEY: Optional[str] = None
+    MOONSHOT_API_KEY: Optional[str] = None
     KIMI_BASE_URL: str = "https://api.moonshot.cn/v1"
     KIMI_MODEL: Optional[str] = None
     MAGNIFIC_API_KEY: Optional[str] = None
@@ -91,6 +97,9 @@ class Settings(BaseSettings):
     NEWS_API_KEY: Optional[str] = None
 
     # Exchange & Broker Optional Keys
+    ALPACA_API_KEY: Optional[str] = None
+    ALPACA_SECRET_KEY: Optional[str] = None
+    ALPACA_PAPER_URL: str = "https://paper-api.alpaca.markets"
     BINANCE_API_KEY: Optional[str] = None
     BINANCE_API_SECRET: Optional[str] = None
     COINBASE_API_KEY: Optional[str] = None
@@ -99,9 +108,20 @@ class Settings(BaseSettings):
     IBKR_PORT: int = 7497
     IBKR_CLIENT_ID: int = 1
 
-    # Notifications & Integrations
+    # Authentication & OAuth
+    GOOGLE_OAUTH_CLIENT_ID: Optional[str] = None
+    GOOGLE_OAUTH_CLIENT_SECRET: Optional[str] = None
+    FACEBOOK_APP_ID: Optional[str] = None
+
+    # Notifications & OTP Gateways
+    TWILIO_ACCOUNT_SID: Optional[str] = None
+    TWILIO_AUTH_TOKEN: Optional[str] = None
+    TWILIO_PHONE_NUMBER: Optional[str] = None
+    META_WHATSAPP_TOKEN: Optional[str] = None
+    WHATSAPP_API_KEY: Optional[str] = None
     TELEGRAM_BOT_TOKEN: Optional[str] = None
     TELEGRAM_CHAT_ID: Optional[str] = None
+    DISCORD_WEBHOOK_URL: Optional[str] = None
     SMTP_HOST: Optional[str] = None
     SMTP_PORT: int = 587
     SMTP_USER: Optional[str] = None
@@ -113,8 +133,10 @@ class Settings(BaseSettings):
     LINKEDIN_CLIENT_SECRET: Optional[str] = None
     LINKEDIN_REDIRECT_URI: str = "http://localhost:8000/api/v1/integrations/linkedin/callback"
 
-    # n8n Automation Webhook
+    # Automation Webhooks
+    WORKSPACE_STUDIO_WEBHOOK_SECRET: Optional[str] = None
     N8N_WEBHOOK_SECRET: str = "alpha-trading-305-n8n-webhook-secret"
+
 
 
 @lru_cache()

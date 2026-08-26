@@ -39,10 +39,18 @@ class User(Base):
     hashed_password = Column(String(256), nullable=False)
     role = Column(String(32), default="viewer", nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
+    must_change_password = Column(Boolean, default=False, nullable=False)
+    failed_attempts = Column(Integer, default=0, nullable=False)
+    locked_until = Column(DateTime(timezone=True), nullable=True)
+    oauth_provider = Column(String(32), nullable=True)  # google | facebook | local
+    oauth_id = Column(String(128), nullable=True)
+    token_version = Column(Integer, default=1, nullable=False)
+    last_login_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     credentials = relationship("CredentialReference", back_populates="user", cascade="all, delete-orphan")
     accounts = relationship("Account", back_populates="user", cascade="all, delete-orphan")
+
 
 
 class CredentialReference(Base):
@@ -718,6 +726,330 @@ class OpportunityFlowMetric(Base):
     execution_rate_pct = Column(Float, default=0.0, nullable=False)
     rejection_rate_pct = Column(Float, default=0.0, nullable=False)
     recorded_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+
+# ==============================================================================
+# 4. DYNAMIC OPERATOR CONTROL PLATFORM ENTITIES
+# ==============================================================================
+
+class AIProviderRecord(Base):
+    """Configurable AI Provider connections (API & local endpoints)."""
+    __tablename__ = "ai_provider_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    provider_id = Column(String(64), unique=True, index=True, nullable=False)  # openai, xai, deepseek, ollama_1, etc.
+    display_name = Column(String(128), nullable=False)
+    provider_type = Column(String(64), nullable=False)  # OPENAI, XAI, GEMINI, ANTHROPIC, DEEPSEEK, OLLAMA, VLLM, CUSTOM_REST
+    api_base_url = Column(String(256), nullable=False)
+    credential_ref_id = Column(String(36), ForeignKey("credential_references.id"), nullable=True)
+    org_id = Column(String(128), nullable=True)
+    timeout_sec = Column(Float, default=30.0, nullable=False)
+    max_retries = Column(Integer, default=3, nullable=False)
+    daily_budget_usd = Column(Float, default=25.0, nullable=False)
+    monthly_budget_usd = Column(Float, default=500.0, nullable=False)
+    priority = Column(Integer, default=1, nullable=False)
+    fallback_provider_id = Column(String(64), nullable=True)
+    capabilities_json = Column(Text, default='["TEXT_GENERATION"]', nullable=False)
+    status = Column(String(32), default="UNCONFIGURED", nullable=False)  # UNCONFIGURED, CONNECTED, ERROR, DISABLED
+    is_enabled = Column(Boolean, default=True, nullable=False)
+    last_tested_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class AIModelRecord(Base):
+    """Configurable AI Model specifications & role assignments."""
+    __tablename__ = "ai_model_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    model_id = Column(String(128), unique=True, index=True, nullable=False)  # gpt-4o, grok-2, deepseek-r1, llama3.1
+    provider_id = Column(String(64), index=True, nullable=False)
+    display_name = Column(String(128), nullable=False)
+    description = Column(Text, nullable=True)
+    capabilities_json = Column(Text, default='["TEXT_GENERATION"]', nullable=False)
+    context_window = Column(Integer, default=128000, nullable=False)
+    max_output_tokens = Column(Integer, default=4096, nullable=False)
+    input_cost_per_1k = Column(Float, default=0.005, nullable=False)
+    output_cost_per_1k = Column(Float, default=0.015, nullable=False)
+    reasoning_level = Column(String(32), default="HIGH", nullable=False)  # LOW, MEDIUM, HIGH, MAXIMUM
+    timeout_sec = Column(Float, default=30.0, nullable=False)
+    is_enabled = Column(Boolean, default=True, nullable=False)
+    is_primary = Column(Boolean, default=False, nullable=False)
+    custom_params_json = Column(Text, default='{}', nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class AIWorkflowRecord(Base):
+    """Customizable Multi-Model Deliberation & Dialectic Workflows."""
+    __tablename__ = "ai_workflow_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    workflow_code = Column(String(64), unique=True, index=True, nullable=False)
+    name = Column(String(128), nullable=False)
+    description = Column(Text, nullable=True)
+    markets_json = Column(Text, default='["FOREX", "CRYPTO", "EQUITIES"]', nullable=False)
+    task_types_json = Column(Text, default='["MARKET_ANALYSIS", "RISK_EVALUATION"]', nullable=False)
+    execution_mode = Column(String(32), default="PARALLEL", nullable=False)  # PARALLEL, SEQUENTIAL, HYBRID
+    role_configs_json = Column(Text, default='{}', nullable=False)  # Map of role -> {primary_model, backup_model, weight}
+    debate_rounds = Column(Integer, default=2, nullable=False)
+    critic_model_id = Column(String(128), default="grok-2", nullable=False)
+    judge_model_id = Column(String(128), default="gpt-4o", nullable=False)
+    voting_method = Column(String(32), default="WEIGHTED_CONSENSUS", nullable=False)
+    confidence_threshold = Column(Float, default=0.70, nullable=False)
+    max_cost_usd = Column(Float, default=0.05, nullable=False)
+    max_execution_sec = Column(Float, default=15.0, nullable=False)
+    required_data_sources_json = Column(Text, default='[]', nullable=False)
+    risk_engine_required = Column(Boolean, default=True, nullable=False)
+    zero_token_fallback = Column(Boolean, default=True, nullable=False)
+    schedule_cron = Column(String(64), nullable=True)
+    is_enabled = Column(Boolean, default=True, nullable=False)
+    is_template = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class MarketDataSourceRecord(Base):
+    """Configurable Market Data Feeds & WebSocket Streams."""
+    __tablename__ = "market_data_source_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    source_id = Column(String(64), unique=True, index=True, nullable=False)
+    name = Column(String(128), nullable=False)
+    category = Column(String(64), default="REST_API", nullable=False)  # REST_API, WEBSOCKET, RSS, WEBHOOK, CSV, JSON
+    supported_markets_json = Column(Text, default='["FOREX", "CRYPTO"]', nullable=False)
+    base_url = Column(String(256), nullable=False)
+    ws_url = Column(String(256), nullable=True)
+    auth_method = Column(String(32), default="API_KEY", nullable=False)
+    credential_ref_id = Column(String(36), ForeignKey("credential_references.id"), nullable=True)
+    headers_json = Column(Text, default='{}', nullable=False)
+    rate_limit_per_min = Column(Integer, default=60, nullable=False)
+    data_classification = Column(String(32), default="REAL_TIME", nullable=False)  # REAL_TIME, DELAYED
+    delay_seconds = Column(Integer, default=0, nullable=False)
+    timezone = Column(String(64), default="UTC", nullable=False)
+    stale_threshold_sec = Column(Integer, default=60, nullable=False)
+    symbol_format_json = Column(Text, default='{}', nullable=False)
+    field_mapping_json = Column(Text, default='{"price": "last", "bid": "bid", "ask": "ask", "volume": "vol", "timestamp": "time"}', nullable=False)
+    priority = Column(Integer, default=1, nullable=False)
+    fallback_source_id = Column(String(64), nullable=True)
+    status = Column(String(32), default="UNCONFIGURED", nullable=False)  # UNCONFIGURED, CONNECTED, ERROR, DISABLED
+    is_enabled = Column(Boolean, default=True, nullable=False)
+    last_health_check_at = Column(DateTime(timezone=True), nullable=True)
+    last_data_timestamp = Column(DateTime(timezone=True), nullable=True)
+    latency_ms = Column(Float, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class MarketEntityRecord(Base):
+    """Configurable tradable assets, watchlists, and market mappings."""
+    __tablename__ = "market_entity_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    symbol = Column(String(32), unique=True, index=True, nullable=False)  # EUR/USD, BTC/USDT, AAPL
+    market_type = Column(String(32), index=True, nullable=False)  # FOREX, CRYPTO, EQUITIES, COMMODITIES
+    base_asset = Column(String(16), nullable=False)
+    quote_asset = Column(String(16), nullable=False)
+    display_name = Column(String(128), nullable=False)
+    primary_data_source_id = Column(String(64), nullable=True)
+    fallback_data_source_ids_json = Column(Text, default='[]', nullable=False)
+    primary_broker_id = Column(String(64), nullable=True)
+    ai_workflow_id = Column(String(64), nullable=True)
+    strategy_id = Column(String(64), nullable=True)
+    risk_profile_id = Column(String(64), nullable=True)
+    trading_sessions_json = Column(Text, default='["00:00-23:59"]', nullable=False)
+    timezone = Column(String(64), default="UTC", nullable=False)
+    stale_threshold_sec = Column(Integer, default=60, nullable=False)
+    update_frequency_sec = Column(Integer, default=5, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    is_paused = Column(Boolean, default=False, nullable=False)
+    min_order_size = Column(Float, default=1.0, nullable=False)
+    max_order_size = Column(Float, default=100000.0, nullable=False)
+    tick_size = Column(Float, default=0.0001, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class InformationSourceRecord(Base):
+    """Configurable financial news, macroeconomic calendars, and sentiment feeds."""
+    __tablename__ = "information_source_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    source_id = Column(String(64), unique=True, index=True, nullable=False)
+    name = Column(String(128), nullable=False)
+    category = Column(String(32), default="NEWS", nullable=False)  # NEWS, MACRO, SENTIMENT, INSTITUTIONAL, REGULATORY
+    source_type = Column(String(32), default="RSS", nullable=False)  # RSS, REST_API, WEBHOOK, DATASET
+    base_url = Column(String(256), nullable=False)
+    rss_feed_url = Column(String(256), nullable=True)
+    credential_ref_id = Column(String(36), ForeignKey("credential_references.id"), nullable=True)
+    country = Column(String(8), default="GLOBAL", nullable=False)
+    language = Column(String(8), default="en", nullable=False)
+    target_markets_json = Column(Text, default='["FOREX", "EQUITIES", "CRYPTO"]', nullable=False)
+    target_assets_json = Column(Text, default='[]', nullable=False)
+    credibility_weight = Column(Float, default=0.85, nullable=False)
+    polling_interval_sec = Column(Integer, default=60, nullable=False)
+    is_paid = Column(Boolean, default=False, nullable=False)
+    expected_price_monthly = Column(Float, default=0.0, nullable=False)
+    is_enabled = Column(Boolean, default=True, nullable=False)
+    status = Column(String(32), default="CONNECTED", nullable=False)
+    last_polled_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class BrokerConnectionRecord(Base):
+    """Configurable broker connections and sandbox accounts."""
+    __tablename__ = "broker_connection_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    broker_id = Column(String(64), unique=True, index=True, nullable=False)  # alpaca_paper, binance_testnet, mt5_demo
+    name = Column(String(128), nullable=False)
+    broker_type = Column(String(64), nullable=False)  # ALPACA, BINANCE, METATRADER_5, INTERACTIVE_BROKERS, SIMULATOR
+    environment = Column(String(32), default="PAPER", nullable=False)  # PAPER, SANDBOX, TESTNET, DEMO, LIVE
+    api_endpoint = Column(String(256), nullable=False)
+    ws_endpoint = Column(String(256), nullable=True)
+    credential_ref_id = Column(String(36), ForeignKey("credential_references.id"), nullable=True)
+    account_number = Column(String(64), nullable=True)
+    enabled_markets_json = Column(Text, default='["EQUITIES", "FOREX", "CRYPTO"]', nullable=False)
+    max_position_size_usd = Column(Float, default=10000.0, nullable=False)
+    max_daily_loss_usd = Column(Float, default=500.0, nullable=False)
+    rate_limit_per_min = Column(Integer, default=60, nullable=False)
+    reconciliation_interval_sec = Column(Integer, default=30, nullable=False)
+    is_enabled = Column(Boolean, default=True, nullable=False)
+    is_live_permitted = Column(Boolean, default=False, nullable=False)  # Hard-locked to False
+    status = Column(String(32), default="CONNECTED", nullable=False)
+    last_reconciled_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class ServerNodeRecord(Base):
+    """Configurable VPS server nodes and infrastructure hosts."""
+    __tablename__ = "server_node_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    server_id = Column(String(64), unique=True, index=True, nullable=False)
+    name = Column(String(128), nullable=False)
+    environment = Column(String(32), default="PRODUCTION", nullable=False)  # DEVELOPMENT, STAGING, PRODUCTION
+    host_ip = Column(String(128), nullable=False)
+    ssh_port = Column(Integer, default=22, nullable=False)
+    auth_type = Column(String(32), default="SSH_KEY", nullable=False)
+    credential_ref_id = Column(String(36), ForeignKey("credential_references.id"), nullable=True)
+    health_endpoint_url = Column(String(256), nullable=True)
+    app_domain = Column(String(128), default="alphatrading305.vercel.app", nullable=True)
+    api_domain = Column(String(128), default="api.alphatrading305.com", nullable=True)
+    labels_json = Column(Text, default='["PRIMARY", "API_HOST", "DOCKER"]', nullable=False)
+    is_enabled = Column(Boolean, default=True, nullable=False)
+    status = Column(String(32), default="ONLINE", nullable=False)
+    cpu_usage_pct = Column(Float, default=12.4, nullable=False)
+    ram_usage_pct = Column(Float, default=38.2, nullable=False)
+    disk_usage_pct = Column(Float, default=24.1, nullable=False)
+    last_heartbeat_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class AppEndpointConfigRecord(Base):
+    """Configurable website, API, WebSocket, and Webhook endpoints."""
+    __tablename__ = "app_endpoint_config_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    environment = Column(String(32), default="PRODUCTION", nullable=False)
+    frontend_url = Column(String(256), default="https://alphatrading305.vercel.app", nullable=False)
+    api_url = Column(String(256), default="https://api.alphatrading305.com", nullable=False)
+    ws_url = Column(String(256), default="wss://api.alphatrading305.com/ws", nullable=False)
+    oauth_callback_url = Column(String(256), default="https://alphatrading305.vercel.app/api/auth/callback", nullable=False)
+    webhook_base_url = Column(String(256), default="https://api.alphatrading305.com/api/v1/webhooks", nullable=False)
+    internal_docker_api_url = Column(String(256), default="http://alpha305-api:8000", nullable=False)
+    public_api_url = Column(String(256), default="https://api.alphatrading305.com", nullable=False)
+    cors_origins_json = Column(Text, default='["https://alphatrading305.vercel.app", "https://alpha-trading-305.vercel.app", "http://localhost:3000"]', nullable=False)
+    cookie_domain = Column(String(128), default="alphatrading305.com", nullable=True)
+    health_endpoint = Column(String(128), default="/health", nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class StrategyRecord(Base):
+    """Configurable algorithmic and AI-hybrid trading strategies."""
+    __tablename__ = "strategy_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    strategy_code = Column(String(64), unique=True, index=True, nullable=False)
+    name = Column(String(128), nullable=False)
+    market_type = Column(String(32), default="FOREX", nullable=False)
+    symbols_json = Column(Text, default='["EUR/USD", "GBP/USD"]', nullable=False)
+    timeframe = Column(String(16), default="1h", nullable=False)
+    indicators_json = Column(Text, default='["RSI_14", "EMA_50", "EMA_200", "ATR_14"]', nullable=False)
+    entry_rules_json = Column(Text, default='{"min_score": 75.0, "require_consensus": true}', nullable=False)
+    exit_rules_json = Column(Text, default='{"trailing_stop_atr": 1.5, "take_profit_atr": 3.0}', nullable=False)
+    position_sizing_method = Column(String(32), default="KELLY_FRACTIONAL", nullable=False)
+    max_open_positions = Column(Integer, default=3, nullable=False)
+    stop_loss_rule_json = Column(Text, default='{"type": "ATR_MULTIPLE", "value": 1.5}', nullable=False)
+    take_profit_rule_json = Column(Text, default='{"type": "RISK_REWARD", "value": 2.5}', nullable=False)
+    trading_sessions_json = Column(Text, default='["LONDON", "NEW_YORK"]', nullable=False)
+    is_paper_only = Column(Boolean, default=True, nullable=False)
+    ai_workflow_id = Column(String(64), nullable=True)
+    data_sources_json = Column(Text, default='[]', nullable=False)
+    is_enabled = Column(Boolean, default=True, nullable=False)
+    schedule_cron = Column(String(64), default="*/5 * * * *", nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class RiskProfileRecord(Base):
+    """Configurable institutional risk profiles and limits."""
+    __tablename__ = "risk_profile_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    profile_code = Column(String(64), unique=True, index=True, nullable=False)
+    name = Column(String(128), nullable=False)
+    max_capital_usd = Column(Float, default=100000.0, nullable=False)
+    max_position_size_usd = Column(Float, default=5000.0, nullable=False)
+    max_daily_loss_usd = Column(Float, default=250.0, nullable=False)
+    max_drawdown_pct = Column(Float, default=4.0, nullable=False)
+    max_leverage = Column(Float, default=1.0, nullable=False)
+    max_concurrent_positions = Column(Integer, default=5, nullable=False)
+    max_correlated_exposure_pct = Column(Float, default=25.0, nullable=False)
+    max_orders_per_minute = Column(Integer, default=10, nullable=False)
+    stale_data_threshold_sec = Column(Integer, default=60, nullable=False)
+    min_ai_confidence = Column(Float, default=0.70, nullable=False)
+    emergency_shutdown_rules_json = Column(Text, default='{"consecutive_losses": 3, "drawdown_trigger_pct": 5.0}', nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    is_default = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class UserDashboardLayoutRecord(Base):
+    """Persisted customizable dashboard layouts per operator."""
+    __tablename__ = "user_dashboard_layout_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=True)
+    layout_name = Column(String(64), default="Default Institutional Layout", nullable=False)
+    widgets_json = Column(
+        Text,
+        default='["SYSTEM_HEALTH", "WORKER_HEALTH", "BROKER_STATUS", "MARKET_STATUS", "AI_PROVIDERS", "AI_COST", "OPEN_POSITIONS", "RECENT_ORDERS", "RISK_EVENTS", "MODEL_CONSENSUS"]',
+        nullable=False,
+    )
+    is_default = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+class FirstRunSetupStateRecord(Base):
+    """Interactive 13-step setup onboarding progression state."""
+    __tablename__ = "first_run_setup_state_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=True)
+    completed_steps_json = Column(Text, default='[1, 2]', nullable=False)  # Steps 1 & 2 completed by default
+    current_step = Column(Integer, default=3, nullable=False)
+    is_completed = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
 
 
 

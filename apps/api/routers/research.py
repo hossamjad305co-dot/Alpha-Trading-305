@@ -162,3 +162,25 @@ async def get_recent_autopsies():
         }
         for m in reversed(items)
     ]
+
+
+@router.post("/swarm/debate")
+async def run_swarm_collaborative_debate(
+    symbol: str = "EUR/USD",
+    timeframe: str = "1h",
+    providers: Optional[List[str]] = None,
+):
+    """Trigger real multi-model collaborative swarm analysis with adversarial cross-critique."""
+    from ai.orchestration.multi_model_orchestrator import get_multi_model_orchestrator
+    orchestrator = get_multi_model_orchestrator()
+    market_mgr = get_market_data_manager()
+    price_info = market_mgr.get_latest_price(symbol)
+    
+    result = await orchestrator.execute_collaborative_analysis(
+        asset=symbol,
+        market_data={"metrics": price_info, "timeframe": timeframe},
+        timeframe=timeframe,
+        user_override_providers=providers,
+    )
+    return result
+
