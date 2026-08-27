@@ -11,6 +11,7 @@ router = APIRouter(tags=["System & Observability"])
 
 
 @router.get("/health")
+@router.get("/system/health")
 async def health_check() -> Dict[str, Any]:
     """Unified system health check."""
     settings = get_settings()
