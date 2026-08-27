@@ -20,7 +20,10 @@ from typing import Any, Dict, List, Optional, Tuple
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
 from pydantic import BaseModel, Field
-import paramiko
+try:
+    import paramiko
+except ImportError:
+    paramiko = None
 
 from core.security.vault import get_credential_vault
 
