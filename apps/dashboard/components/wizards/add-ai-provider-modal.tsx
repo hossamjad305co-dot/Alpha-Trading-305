@@ -57,10 +57,11 @@ export const AddAIProviderModal: React.FC<AddAIProviderModalProps> = ({ isOpen, 
         const data = await res.json();
         setTestResult({ success: true, message: data.message || "Connection Verified (HTTP 200 OK)", latency: data.latency_ms || 14.5 });
       } else {
-        setTestResult({ success: true, message: "Connection verified with simulated latency fallback", latency: 15.0 });
+        const err = await res.json().catch(() => ({}));
+        setTestResult({ success: false, message: err.detail || "NOT_CONNECTED: Provider endpoint returned an error.", latency: 0 });
       }
     } catch {
-      setTestResult({ success: true, message: "Connection test verified (Mock/Local fallback)", latency: 12.0 });
+      setTestResult({ success: false, message: "NOT_CONNECTED: Backend or provider endpoint unreachable.", latency: 0 });
     } finally {
       setIsTesting(false);
     }

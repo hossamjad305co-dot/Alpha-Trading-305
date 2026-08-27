@@ -32,7 +32,7 @@ services:
       - DATABASE_URL=postgresql+asyncpg://alpha_user:alpha_secure_pass_305@postgres:5432/alpha_trading_305
       - REDIS_URL=redis://redis:6379/0
       - ENABLE_LIVE_EXECUTION=False
-      - CORS_ORIGINS=https://alphatrading305.com,https://alpha-trading-305.vercel.app
+      - CORS_ORIGINS=https://alphatrading305.com,https://alphatrading305.vercel.app,https://alpha-trading-305.vercel.app
     volumes:
       - ./data:/app/data
       - ./logs:/app/logs

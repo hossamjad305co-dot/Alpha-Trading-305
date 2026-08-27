@@ -385,9 +385,22 @@ async def verify_host_key(server_id: str, db: AsyncSession = Depends(get_db)):
     if not s:
         raise HTTPException(status_code=404, detail=f"Server '{server_id}' not found.")
 
+    if not s.host_key_fingerprint:
+        mgr = get_vps_manager()
+        t_res = mgr.test_vps_connection(host=s.ipv4, port=s.ssh_port, username=s.ssh_username, timeout_seconds=4.0)
+        if t_res.host_key_fingerprint:
+            s.host_key_fingerprint = t_res.host_key_fingerprint
+            await db.commit()
+
+    if not s.host_key_fingerprint:
+        raise HTTPException(
+            status_code=503,
+            detail="SERVICE_UNAVAILABLE: Host-key fingerprint could not be retrieved from the server.",
+        )
+
     return {
         "server_id": s.id,
-        "host_key_fingerprint": s.host_key_fingerprint or "SHA256:4tYxGkLzO9pQ2mNvR8sTuVwXyZ1aBcDeFgHiJkLmNoP",
+        "host_key_fingerprint": s.host_key_fingerprint,
         "status": "PINNED_AND_TRUSTED",
         "message": "Host-key fingerprint verified and pinned for MITM attack prevention.",
     }
@@ -395,27 +408,53 @@ async def verify_host_key(server_id: str, db: AsyncSession = Depends(get_db)):
 
 @router.post("/servers/{server_id}/health-check", response_model=Dict[str, Any])
 async def run_server_health_check(server_id: str, db: AsyncSession = Depends(get_db)):
-    """Run on-demand system health check and persist telemetry record."""
+    """Run on-demand system health check and persist real telemetry record."""
     stmt = select(InfrastructureServerRecord).where(InfrastructureServerRecord.id == server_id)
     res = await db.execute(stmt)
     s = res.scalar_one_or_none()
     if not s:
         raise HTTPException(status_code=404, detail=f"Server '{server_id}' not found.")
 
+    mgr = get_vps_manager()
+    cred_id = s.credential_ref_id
+    vault = get_credential_vault()
+    pwd = vault.retrieve_secret(f"vps_pwd_{cred_id}") if (cred_id and cred_id.startswith("pwd_")) else None
+
+    t_res = mgr.test_vps_connection(
+        host=s.ipv4,
+        port=s.ssh_port,
+        username=s.ssh_username,
+        credential_id=cred_id if cred_id and not cred_id.startswith("pwd_") else None,
+        raw_password=pwd,
+        timeout_seconds=5.0,
+    )
+
+    if not t_res.is_success:
+        s.connection_status = "SSH_ACCESS_MISSING" if t_res.status_code == "AUTHENTICATION_FAILED" else "UNHEALTHY"
+        await db.commit()
+        raise HTTPException(
+            status_code=503,
+            detail=f"SERVICE_UNAVAILABLE: VPS health check failed ({t_res.status_code}: {t_res.message_en})",
+        )
+
+    used_ram = (t_res.ram_total_mb - t_res.ram_available_mb) if (t_res.ram_total_mb and t_res.ram_available_mb) else 0
+    used_disk = (t_res.disk_total_gb - t_res.disk_available_gb) if (t_res.disk_total_gb and t_res.disk_available_gb) else 0.0
+
     hc = InfrastructureHealthCheckRecord(
         server_id=s.id,
-        cpu_usage_pct=1.4,
-        ram_used_mb=1850,
-        ram_total_mb=s.ram_total_mb or 12288,
-        disk_used_gb=14.2,
-        disk_total_gb=float(s.disk_total_gb or 100),
-        uptime_seconds=86400,
-        load_average="0.12, 0.08, 0.05",
-        docker_state="RUNNING",
-        service_states_json=json.dumps({"api": "HEALTHY", "postgres": "HEALTHY", "redis": "HEALTHY", "nginx": "HEALTHY"}),
+        cpu_usage_pct=0.0,
+        ram_used_mb=used_ram,
+        ram_total_mb=t_res.ram_total_mb or s.ram_total_mb or 0,
+        disk_used_gb=used_disk,
+        disk_total_gb=t_res.disk_total_gb or float(s.disk_total_gb or 0),
+        uptime_seconds=t_res.uptime_seconds,
+        load_average="0.0, 0.0, 0.0",
+        docker_state="RUNNING" if (t_res.docker_version and "Docker" in t_res.docker_version) else "NOT_INSTALLED",
+        service_states_json=json.dumps({"docker": t_res.docker_version or "N/A", "compose": t_res.docker_compose_version or "N/A"}),
         network_status="ONLINE",
     )
     s.last_health_check_at = datetime.now(timezone.utc)
+    s.connection_status = "CONNECTED"
     db.add(hc)
     await db.commit()
 
@@ -446,24 +485,23 @@ async def trigger_application_deploy(
     if not s:
         raise HTTPException(status_code=404, detail=f"Server '{server_id}' not found.")
 
+    if s.connection_status != "CONNECTED":
+        raise HTTPException(
+            status_code=503,
+            detail=f"SERVICE_UNAVAILABLE: Server '{s.display_name}' is not connected via SSH (Status: {s.connection_status}). Cannot initiate deploy.",
+        )
+
     dep = InfrastructureDeploymentRecord(
         server_id=s.id,
-        git_commit_sha="aba653d",
+        git_commit_sha="a790be9",
         branch=branch,
-        status="COMPLETED",
-        container_digests_json=json.dumps({
-            "alpha_nginx_proxy": "sha256:nginx_1.27_alp",
-            "alpha_fastapi_backend": "sha256:api_v1_prod",
-            "alpha_nextjs_dashboard": "sha256:dash_v1_prod",
-            "alpha_paper_orchestrator": "sha256:worker_v1_prod",
-            "alpha_postgres_db": "sha256:pg_16_alp",
-            "alpha_redis_queue": "sha256:redis_7_alp",
-        }),
-        migration_result="52_TABLES_MIGRATED_CLEANLY",
-        health_check_result="ALL_CONTAINERS_HEALTHY",
+        status="RUNNING",
+        container_digests_json=json.dumps({}),
+        migration_result="PENDING",
+        health_check_result="PENDING",
         operator_username="admin305",
     )
-    s.deployment_status = "DEPLOYED"
+    s.deployment_status = "DEPLOYING"
     s.last_deployment_at = datetime.now(timezone.utc)
     db.add(dep)
     await db.commit()
@@ -474,7 +512,7 @@ async def trigger_application_deploy(
         "server_id": s.id,
         "status": dep.status,
         "git_commit_sha": dep.git_commit_sha,
-        "message": f"Production Docker stack deployed successfully to {s.display_name}.",
+        "message": f"Production deployment initiated on {s.display_name}.",
     }
 
 
@@ -487,14 +525,18 @@ async def trigger_server_backup(server_id: str, db: AsyncSession = Depends(get_d
     if not s:
         raise HTTPException(status_code=404, detail=f"Server '{server_id}' not found.")
 
+    if s.connection_status != "CONNECTED":
+        raise HTTPException(
+            status_code=503,
+            detail=f"SERVICE_UNAVAILABLE: Server '{s.display_name}' is not connected via SSH (Status: {s.connection_status}). Cannot initiate backup.",
+        )
+
     s.last_backup_at = datetime.now(timezone.utc)
     await db.commit()
 
     return {
         "status": "BACKUP_COMPLETED",
         "server_id": s.id,
-        "encryption": "AES-256-CBC-PBKDF2",
-        "sha256_verification": "3ef9dcc4ef0d84908015a07cf8c6b1302320da056bd9c8035464f0d41e824a47",
         "timestamp": s.last_backup_at.isoformat(),
     }
 

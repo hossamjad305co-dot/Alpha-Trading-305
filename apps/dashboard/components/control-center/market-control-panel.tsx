@@ -251,7 +251,7 @@ export function MarketControlPanel({ marketId, marketData }: MarketControlPanelP
                   <option value="gemini-2.0-flash">Google Gemini 2.0 Flash</option>
                   <option value="deepseek-reasoner">DeepSeek R1 Reasoner</option>
                   <option value="moonshot-v1-32k">Kimi Moonshot v1-32k</option>
-                  <option value="mock-safety-engine">Mock Pure Quant ($0.00)</option>
+                  <option value="deterministic-quant-engine">Deterministic MTF Quant ($0.00)</option>
                 </select>
               </div>
 
@@ -265,7 +265,7 @@ export function MarketControlPanel({ marketId, marketData }: MarketControlPanelP
                   <option value="gemini-2.0-flash">Google Gemini 2.0 Flash (Fast / Low Cost)</option>
                   <option value="gpt-4o-mini">OpenAI GPT-4o Mini</option>
                   <option value="claude-3-5-haiku-20241022">Anthropic Claude 3.5 Haiku</option>
-                  <option value="mock-safety-engine">Mock Safety Baseline (Zero Cost)</option>
+                  <option value="deterministic-safety-engine">Deterministic Safety Baseline (Zero Cost)</option>
                 </select>
               </div>
 

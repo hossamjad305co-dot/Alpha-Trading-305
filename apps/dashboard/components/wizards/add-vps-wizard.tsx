@@ -78,12 +78,7 @@ export const AddVPSWizard: React.FC<AddVPSWizardProps> = ({ isOpen, onClose, onS
         setErrorMsg(err.detail || "Failed to generate SSH key");
       }
     } catch {
-      // Fallback offline mock for testing
-      setGeneratedKey({
-        credential_id: "ssh_key_ovh_ed25519_305",
-        public_key_openssh: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOrP7b8V6q1X4mY9nZ8kLtQw2sJuVxYaBcDeFgHiJkLm admin305@alpha-trading-305",
-        fingerprint_sha256: "SHA256:4tYxGkLzO9pQ2mNvR8sTuVwXyZ1aBcDeFgHiJkLmNoP",
-      });
+      setErrorMsg("SERVICE_UNAVAILABLE: Authoritative Python FastAPI VPS backend is unreachable or offline.");
     } finally {
       setIsSubmitting(false);
     }

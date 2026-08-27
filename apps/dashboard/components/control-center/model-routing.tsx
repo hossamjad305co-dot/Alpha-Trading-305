@@ -128,7 +128,7 @@ export function ModelRouting({ models: initialModels }: ModelRoutingProps) {
 
       {/* Provider Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-mono">
-        {["ALL", "openai", "anthropic", "google", "deepseek", "kimi", "magnific", "mock"].map((prov) => (
+        {["ALL", "openai", "anthropic", "google", "deepseek", "kimi", "magnific"].map((prov) => (
           <button
             key={prov}
             onClick={() => setSelectedFamilyFilter(prov)}
@@ -191,7 +191,7 @@ export function ModelRouting({ models: initialModels }: ModelRoutingProps) {
                   <td className="py-3 px-3 text-right rtl:text-left text-[11px] text-cyan-400">
                     {m.fallback_models && m.fallback_models.length > 0
                       ? m.fallback_models.slice(0, 2).join(" → ")
-                      : "mock-safety-engine"}
+                      : "deterministic-safety-engine"}
                   </td>
                 </tr>
               ))}

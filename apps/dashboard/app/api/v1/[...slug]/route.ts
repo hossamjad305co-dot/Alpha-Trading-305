@@ -15,9 +15,13 @@ const getBackendBaseUrl = (): string => {
   if (envUrl && envUrl.trim()) {
     return envUrl.trim().replace(/\/+$/, "");
   }
-  // Default official API domain
+  if (process.env.NODE_ENV === "development") {
+    return "http://127.0.0.1:8000";
+  }
+  // Default official API domain (proxies to OVHcloud VPS node)
   return "https://api.alphatrading305.com";
 };
+
 
 async function handleProxy(req: NextRequest, { params }: { params: Promise<{ slug: string[] }> }) {
   const { slug } = await params;
@@ -73,15 +77,16 @@ async function handleProxy(req: NextRequest, { params }: { params: Promise<{ slu
     clearTimeout(timeoutId);
     return NextResponse.json(
       {
-        error: "BACKEND_OFFLINE",
-        message: "Authoritative Python FastAPI VPS backend is unreachable or offline.",
+        error: "SERVICE_UNAVAILABLE",
+        code: "NOT_CONNECTED",
+        message: "SERVICE_UNAVAILABLE: Authoritative Python FastAPI VPS backend is unreachable or offline.",
         target_url: targetUrl,
         timestamp: new Date().toISOString(),
       },
       {
         status: 503,
         headers: {
-          "X-Backend-Status": "OFFLINE",
+          "X-Backend-Status": "SERVICE_UNAVAILABLE",
           "Access-Control-Allow-Origin": "*",
         },
       }
