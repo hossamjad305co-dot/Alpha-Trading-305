@@ -27,7 +27,7 @@
    - بناء حزمة Next.js 15 الإنتاجية بنجاح بنسبة 100% بدون أي أخطاء لجميع الصفحات الـ 20.
 5. **آخر إجراء ناجح على VPS:**  
    - استجابة المنفذ 22 على IP خادم OVHcloud (`40.160.86.156:22`).
-   - التحقق من بصمة الخادم ومفتاح المضيف: `SHA256:gFAjJZ/gqIJiIc6I9SUnEX4r4sdkZIGh7Z4jFD4OBFs`.
+   - التحقق من بصمة الخادم ومفتاح المضيف: `SHA256:edOyEKRYLb9m0Hux/ZGpRHj0xxBJBzaZoEzZRkciTCw`.
    - اكتشاف نظام تشغيل الخادم الفعلي عبر Banner: `OpenSSH_9.6p1 Ubuntu-3ubuntu13.18 (Ubuntu 24.04 LTS)`.
 
 ---
@@ -94,7 +94,7 @@
 * **عنوان IPv4:** `40.160.86.156` (متاح ويرد على TCP Port 22 بنجاح).
 * **عنوان IPv6:** `2604:2dc0:121::fe7` (معرف في DNS).
 * **حالة المنفذ 22:** `OPEN` (مفتوح وجاهز).
-* **بصمة خادم SSH (Host Key Fingerprint):** `SHA256:gFAjJZ/gqIJiIc6I9SUnEX4r4sdkZIGh7Z4jFD4OBFs`
+* **بصمة خادم SSH (Host Key Fingerprint):** `SHA256:edOyEKRYLb9m0Hux/ZGpRHj0xxBJBzaZoEzZRkciTCw`
 * **نظام التشغيل المكتشف:** `Ubuntu Linux 24.04 LTS (OpenSSH 9.6p1)`.
 * **حالة مصادقة SSH الحالية:** `BLOCKED_BY_SSH_ACCESS` (تتطلب إضافة المفتاح العام `ssh-ed25519` في `~/.ssh/authorized_keys` على الخادم).
 

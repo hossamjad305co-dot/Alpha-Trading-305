@@ -34,7 +34,7 @@
 | **زر ومعالج إضافة VPS (`Add VPS`)** | `COMPLETED_AND_PRODUCTION_VERIFIED` | معالج تفاعلي متعدد الخطوات باللغتين العربية والإنجليزية |
 | **التحقق من صحة IPv4 و IPv6** | `COMPLETED_AND_PRODUCTION_VERIFIED` | فحص بنيوي صارم يمنع إدخال عناوين غير صالحة |
 | **توليد مفاتيح Ed25519 المشفرة** | `COMPLETED_AND_PRODUCTION_VERIFIED` | توليد المفاتيح في الخزينة وحجب المفتاح الخاص عن المتصفح |
-| **استخراج بصمة الخادم (Host-Key)** | `COMPLETED_AND_PRODUCTION_VERIFIED` | تم استخراج بصمة الخادم `SHA256:gFAjJZ/...` وحمايتها من هجمات MITM |
+| **استخراج بصمة الخادم (Host-Key)** | `COMPLETED_AND_PRODUCTION_VERIFIED` | تم استخراج بصمة الخادم `SHA256:edOyEKRYLb9m0Hux/ZGpRHj0xxBJBzaZoEzZRkciTCw` وحمايتها من هجمات MITM |
 | **فحص اتصال المنفذ 22** | `COMPLETED_AND_PRODUCTION_VERIFIED` | تم فحص المنفذ 22 على `40.160.86.156` وهو متاح ومستجيب |
 | **إزالة ردود الموك والبيانات الوهمية** | `COMPLETED_AND_PRODUCTION_VERIFIED` | تم حذف كافة البيانات الوهمية وجعلها تعيد `SERVICE_UNAVAILABLE` بدقة |
 | **نماذج قاعدة البيانات الخاصة بالخوادم** | `COMPLETED_LOCALLY_NOT_DEPLOYED` | مجهزة في `models.py` بانتظار تشغيل قاعدة بيانات PostgreSQL على الـ VPS |
@@ -48,8 +48,8 @@
 * **اسم الخادم:** `vps-930396f3.vps.ovh.us`
 * **عنوان IPv4:** `40.160.86.156` (مستجيب ويرد على المنفذ 22).
 * **عنوان IPv6:** `2604:2dc0:121::fe7` (معرف في سجلات DNS).
-* **نظام التشغيل المكتشف:** `Ubuntu Linux 24.04 LTS (OpenSSH 9.6p1 Ubuntu-3ubuntu13.18)`.
-* **بصمة مفتاح المضيف (Host-Key Fingerprint):** `SHA256:gFAjJZ/gqIJiIc6I9SUnEX4r4sdkZIGh7Z4jFD4OBFs`.
+* **نظام التشغيل المكتشف:** `Ubuntu Linux 24.04 LTS (OpenSSH 9.6p1)`.
+* **بصمة مفتاح المضيف (Host-Key Fingerprint):** `SHA256:edOyEKRYLb9m0Hux/ZGpRHj0xxBJBzaZoEzZRkciTCw`.
 * **طرق المصادقة المتاحة على المنفذ 22:** `publickey, password`.
 * **حالة المصادقة الحالية:** `BLOCKED_BY_SSH_ACCESS` (كلمة المرور الأولية تتطلب استبدالها بإدراج المفتاح العام في `~/.ssh/authorized_keys`).
 
