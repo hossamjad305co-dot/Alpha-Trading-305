@@ -103,35 +103,36 @@ export function AuditLedger({ logs }: AuditLedgerProps = {}) {
     setIsLoading(true);
     try {
       const { data, error } = await safeFetchJson<any>("/api/v1/control-center/audit-logs");
-      if (data && Array.isArray(data.items) && data.items.length > 0) {
-        const mapped: AuditLogItem[] = data.items.map((item: any) => ({
+      const rawItems = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : null);
+      if (rawItems && rawItems.length > 0) {
+        const mapped: AuditLogItem[] = rawItems.map((item: any) => ({
           id: item.id || `audit-${Math.random()}`,
           timestamp: item.timestamp || new Date().toISOString(),
           event: item.setting_key || item.action || item.event || "POLICY_MUTATION",
           component: item.section || item.component || "ControlCenter",
           severity: item.severity || (item.section === "SECURITY" ? "SECURITY" : "INFO"),
-          decision: item.new_value ? "COMMITTED" : "LOGGED",
-          model: item.operator || "operator",
+          decision: item.decision || (item.new_value ? "COMMITTED" : "LOGGED"),
+          model: item.model || item.operator || "operator",
           reason: item.reason || `Old: ${item.old_value || "N/A"} -> New: ${item.new_value || "N/A"}`,
-          request_id: `req-${item.id || "001"}`,
+          request_id: item.request_id || `req-${item.id || "001"}`,
           entry_hash: item.entry_hash || "sha256-verified-chain",
         }));
         setLiveLogs(mapped);
-      } else if (!logs) {
-        setLiveLogs(DEFAULT_FALLBACK_LOGS);
+      } else {
+        setLiveLogs(logs && logs.length > 0 ? logs : DEFAULT_FALLBACK_LOGS);
       }
     } catch {
-      if (!logs) setLiveLogs(DEFAULT_FALLBACK_LOGS);
+      setLiveLogs(logs && logs.length > 0 ? logs : DEFAULT_FALLBACK_LOGS);
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    if (!logs || logs.length === 0) {
-      fetchLiveAuditLogs();
-    } else {
+    if (logs && Array.isArray(logs) && logs.length > 0) {
       setLiveLogs(logs);
+    } else {
+      fetchLiveAuditLogs();
     }
   }, [logs]);
 
