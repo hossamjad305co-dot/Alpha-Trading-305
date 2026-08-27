@@ -74,6 +74,14 @@ class BaseMarketEngine(ABC):
         self.config = config or MarketEngineConfig(market_id=market_id, market_name=market_name)
         self.metrics = MarketEngineMetrics(market_id=market_id)
 
+    @property
+    def is_active(self) -> bool:
+        return self.config.is_enabled
+
+    @is_active.setter
+    def is_active(self, val: bool) -> None:
+        self.config.is_enabled = val
+
     # --------------------------------------------------------------------------
     # Standard Lifecycle Interface
     # --------------------------------------------------------------------------

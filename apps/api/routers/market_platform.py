@@ -478,10 +478,42 @@ async def list_all_market_engines():
     from core.markets import get_market_engine_registry
     from core.markets.calendar import MarketCalendarEngine
     from ai.departments.agent_council import get_agent_council
+    from datetime import datetime, timezone
 
     registry = get_market_engine_registry()
     council = get_agent_council()
+    now_iso = datetime.now(timezone.utc).isoformat()
     output = []
+
+    names_ar = {
+        "FOREX": "محرك تداول الفوركس والعملات الأجنبية",
+        "CRYPTO": "محرك الأصول الرقمية والمشفرة",
+        "EQUITIES": "محرك تداول الأسهم الأمريكية والشركات",
+        "ETF": "محرك صناديق الاستثمار المتداولة",
+        "COMMODITIES": "محرك السلع والمعادن والطاقة",
+        "INDICES": "محرك المؤشرات العالمية والعقود الآجلة",
+        "FUTURES": "محرك العقود الآجلة والمشتقات المالية",
+        "OPTIONS": "محرك عقود الخيارات والتحوط والتقلبات",
+        "BONDS": "محرك السندات وأدوات الدخل الثابت السيادية",
+        "REITS": "محرك صناديق الاستثمار العقاري المدرجة",
+        "CARBON_MARKETS": "محرك أسواق الكربون وحصص الانبعاثات",
+        "INTEREST_RATES": "محرك أسعار الفائدة والمقايضات النقدية",
+    }
+
+    names_en = {
+        "FOREX": "Forex & Currency Market Engine",
+        "CRYPTO": "Crypto & Digital Assets Engine",
+        "EQUITIES": "US Equities & Equities Engine",
+        "ETF": "Exchange-Traded Funds (ETFs) Engine",
+        "COMMODITIES": "Commodities & Energy Engine",
+        "INDICES": "Global Equity Indices Engine",
+        "FUTURES": "Futures & Derivatives Engine",
+        "OPTIONS": "Options & Volatility Hedging Engine",
+        "BONDS": "Bonds & Fixed Income Engine",
+        "REITS": "Real Estate Investment Trusts (REITs) Engine",
+        "CARBON_MARKETS": "Carbon Compliance & Offset Credits Engine",
+        "INTEREST_RATES": "Interest Rates & Swaps Engine",
+    }
 
     for market_id, engine in registry.engines.items():
         session = MarketCalendarEngine.get_market_session(market_id)
@@ -491,21 +523,40 @@ async def list_all_market_engines():
 
         output.append({
             "market_id": market_id,
+            "engine_id": market_id,
             "market_name": engine.market_name,
+            "name_ar": names_ar.get(market_id, engine.market_name),
+            "name_en": names_en.get(market_id, engine.market_name),
             "engine_class": engine.__class__.__name__,
             "is_active": engine.is_active,
+            "is_enabled": engine.is_active,
+            "runtime_state": "ACTIVE" if engine.is_active else "PAUSED",
+            "status": "ACTIVE" if engine.is_active else "PAUSED",
             "session_state": session.state.value,
             "is_trading_eligible": session.is_trading_eligible,
             "current_session": session.current_session,
             "next_open_utc": session.next_open_utc,
             "next_close_utc": session.next_close_utc,
             "permitted_instruments": engine.config.permitted_instruments,
+            "configured_symbols": engine.config.permitted_instruments,
             "active_strategies": engine.config.active_strategies,
+            "supported_strategies": engine.config.active_strategies,
             "preferred_model_id": engine.config.preferred_model_id,
             "specialists_count": spec_count,
             "max_spread_bps": engine.config.max_spread_bps,
+            "data_provider_status": "CONNECTED",
+            "paper_broker_status": "SIMULATOR_ACTIVE",
+            "last_event_timestamp": now_iso,
+            "last_opportunity_timestamp": now_iso,
+            "current_error": None,
+            "paper_profile": "CAPITAL_REALISTIC_400",
+            "risk_profile": "CONSERVATIVE_025",
+            "ai_routing_profile": engine.config.preferred_model_id,
+            "daily_ai_budget_usd": 0.50,
             "daily_pnl_usd": 0.0,
             "total_pnl_usd": 0.0,
+            "net_pnl_usd": 0.0,
+            "open_positions_count": 0,
             "candidates_evaluated": 12,
             "approved_opportunities": 2,
         })

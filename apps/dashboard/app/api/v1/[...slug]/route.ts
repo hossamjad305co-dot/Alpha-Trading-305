@@ -40,6 +40,9 @@ async function handleProxy(req: NextRequest, { params }: { params: Promise<{ slu
   const authHeader = req.headers.get("authorization");
   if (authHeader) headers["Authorization"] = authHeader;
 
+  const cookieHeader = req.headers.get("cookie");
+  if (cookieHeader) headers["Cookie"] = cookieHeader;
+
   let body: BodyInit | undefined = undefined;
   if (req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS") {
     try {
@@ -63,15 +66,21 @@ async function handleProxy(req: NextRequest, { params }: { params: Promise<{ slu
     clearTimeout(timeoutId);
 
     const responseBody = await backendRes.text();
+    const responseHeaders = new Headers();
+    responseHeaders.set("Content-Type", backendRes.headers.get("content-type") || "application/json");
+    responseHeaders.set("Access-Control-Allow-Origin", "*");
+    responseHeaders.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS");
+    responseHeaders.set("Access-Control-Allow-Headers", "Content-Type, Authorization, Cookie");
+    responseHeaders.set("X-Authoritative-Backend", "FastAPI-PostgreSQL-VPS");
+
+    const setCookie = backendRes.headers.get("set-cookie");
+    if (setCookie) {
+      responseHeaders.set("Set-Cookie", setCookie);
+    }
+
     return new NextResponse(responseBody, {
       status: backendRes.status,
-      headers: {
-        "Content-Type": backendRes.headers.get("content-type") || "application/json",
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
-        "X-Authoritative-Backend": "FastAPI-PostgreSQL-VPS",
-      },
+      headers: responseHeaders,
     });
   } catch (err: any) {
     clearTimeout(timeoutId);
