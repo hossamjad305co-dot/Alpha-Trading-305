@@ -90,12 +90,17 @@ async def verify_schema_integrity(engine: AsyncEngine) -> bool:
     return True
 
 
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
+async def _run_all() -> None:
     db_url = get_settings().DATABASE_URL
     if db_url.startswith("sqlite://") and not db_url.startswith("sqlite+aiosqlite://"):
         db_url = db_url.replace("sqlite://", "sqlite+aiosqlite://")
     engine = create_async_engine(db_url)
-    asyncio.run(apply_migrations(engine))
-    valid = asyncio.run(verify_schema_integrity(engine))
+    await apply_migrations(engine)
+    valid = await verify_schema_integrity(engine)
     print(f"Schema integrity verified: {valid}")
+    await engine.dispose()
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    asyncio.run(_run_all())
