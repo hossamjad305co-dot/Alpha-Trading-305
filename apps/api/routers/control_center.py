@@ -2334,6 +2334,37 @@ async def get_council_consensus_latest():
     return res.model_dump()
 
 
+@router.get("/agents/departments")
+async def list_agent_departments():
+    """Retrieve all 13 specialist departments (12 market departments + 1 central portfolio department)."""
+    from ai.departments.agent_council import get_agent_council
+    council = get_agent_council()
+    depts = []
+    for dept in council.list_all_departments():
+        specs = dept.list_specialists()
+        dept_name = getattr(dept, "department_name", getattr(dept, "name", dept.__class__.__name__))
+        asset_class = getattr(dept, "asset_class", "PORTFOLIO")
+        depts.append({
+            "department_id": asset_class,
+            "name": dept_name,
+            "department_name": dept_name,
+            "asset_class": asset_class,
+            "specialist_count": len(specs),
+            "specialists": [
+                {
+                    "agent_id": s.agent_id,
+                    "name": s.name,
+                    "role": s.role,
+                    "preferred_model_id": s.preferred_model_id,
+                    "tier_level": s.tier_level,
+                    "is_active": s.is_active,
+                }
+                for s in specs
+            ],
+        })
+    return depts
+
+
 @router.get("/agents/{agent_id}")
 async def get_agent_details(agent_id: str):
     """Retrieve configuration and status for a single specialist agent."""
