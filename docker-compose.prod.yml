@@ -24,13 +24,15 @@ services:
   api:
     build:
       context: .
-      dockerfile: Dockerfile.api
+      dockerfile: infrastructure/docker/Dockerfile.api
     container_name: alpha_fastapi_backend
     restart: unless-stopped
     environment:
       - APP_ENV=production
-      - DATABASE_URL=postgresql+asyncpg://alpha_user:alpha_secure_pass_305@postgres:5432/alpha_trading_305
-      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alpha_user}:${POSTGRES_PASSWORD:-alpha_secure_pass_305}@postgres:5432/${POSTGRES_DB:-alpha_trading_305}
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-alpha_redis_secret_305}@redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:-alpha_jwt_secret_key_production_305_secure}
+      - VAULT_ENCRYPTION_KEY=${VAULT_ENCRYPTION_KEY:-alpha_vault_master_key_production_305}
       - ENABLE_LIVE_EXECUTION=False
       - CORS_ORIGINS=https://alphatrading305.com,https://alphatrading305.vercel.app,https://alpha-trading-305.vercel.app
     volumes:
@@ -42,11 +44,11 @@ services:
     networks:
       - alpha_internal_net
 
-  # 3. Next.js Dashboard Frontend
+  # 3. Next.js Dashboard Frontend (Internal / Health Mirror)
   dashboard:
     build:
-      context: ./apps/dashboard
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.dashboard
     container_name: alpha_nextjs_dashboard
     restart: unless-stopped
     environment:
@@ -59,14 +61,16 @@ services:
   paper_orchestrator:
     build:
       context: .
-      dockerfile: Dockerfile.worker
+      dockerfile: infrastructure/docker/Dockerfile.worker
     container_name: alpha_paper_orchestrator
     restart: unless-stopped
     command: ["python", "-m", "core.markets.market_worker"]
     environment:
       - APP_ENV=production
-      - DATABASE_URL=postgresql+asyncpg://alpha_user:alpha_secure_pass_305@postgres:5432/alpha_trading_305
-      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alpha_user}:${POSTGRES_PASSWORD:-alpha_secure_pass_305}@postgres:5432/${POSTGRES_DB:-alpha_trading_305}
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-alpha_redis_secret_305}@redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:-alpha_jwt_secret_key_production_305_secure}
+      - VAULT_ENCRYPTION_KEY=${VAULT_ENCRYPTION_KEY:-alpha_vault_master_key_production_305}
       - ENABLE_LIVE_EXECUTION=False
       - PAPER_PROFILE=CAPITAL_REALISTIC_400
     volumes:
@@ -82,38 +86,39 @@ services:
   scheduler:
     build:
       context: .
-      dockerfile: Dockerfile.api
+      dockerfile: infrastructure/docker/Dockerfile.api
     container_name: alpha_market_scheduler
     restart: unless-stopped
     command: ["python", "-m", "core.markets.scheduler"]
     environment:
       - APP_ENV=production
-      - DATABASE_URL=postgresql+asyncpg://alpha_user:alpha_secure_pass_305@postgres:5432/alpha_trading_305
-      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alpha_user}:${POSTGRES_PASSWORD:-alpha_secure_pass_305}@postgres:5432/${POSTGRES_DB:-alpha_trading_305}
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-alpha_redis_secret_305}@redis:6379/0
+      - ENABLE_LIVE_EXECUTION=False
     networks:
       - alpha_internal_net
 
-  # 6. Isolated PostgreSQL Database (UTC Timezone)
+  # 6. Isolated PostgreSQL Database (UTC Timezone, Private Network)
   postgres:
     image: postgres:16-alpine
     container_name: alpha_postgres_db
     restart: unless-stopped
     environment:
-      - POSTGRES_USER=alpha_user
-      - POSTGRES_PASSWORD=alpha_secure_pass_305
-      - POSTGRES_DB=alpha_trading_305
+      - POSTGRES_USER=${POSTGRES_USER:-alpha_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-alpha_secure_pass_305}
+      - POSTGRES_DB=${POSTGRES_DB:-alpha_trading_305}
       - TZ=UTC
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
       - alpha_internal_net
 
-  # 7. Isolated Redis Queue & Cache
+  # 7. Isolated Redis Queue & Cache (Private Network)
   redis:
     image: redis:7-alpine
     container_name: alpha_redis_queue
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--requirepass", "alpha_redis_secret_305"]
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-alpha_redis_secret_305}"]
     volumes:
       - redis_data:/data
     networks:

@@ -76,8 +76,11 @@ async def verify_schema_integrity(engine: AsyncEngine) -> bool:
     }
 
     async with engine.connect() as conn:
-        # SQLite inspection query
-        res = await conn.execute(text("SELECT name FROM sqlite_master WHERE type='table'"))
+        dialect = engine.dialect.name
+        if dialect == "sqlite":
+            res = await conn.execute(text("SELECT name FROM sqlite_master WHERE type='table'"))
+        else:
+            res = await conn.execute(text("SELECT table_name FROM information_schema.tables WHERE table_schema='public'"))
         existing_tables = set(res.scalars().all())
 
     missing = expected_tables - existing_tables
