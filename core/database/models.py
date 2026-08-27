@@ -39,7 +39,11 @@ class User(Base):
     hashed_password = Column(String(256), nullable=False)
     role = Column(String(32), default="viewer", nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
+    account_status = Column(String(32), default="ACTIVE", nullable=False)  # ACTIVE | SUSPENDED | LOCKED
     must_change_password = Column(Boolean, default=False, nullable=False)
+    totp_status = Column(String(32), default="NOT_ENROLLED", nullable=False)  # NOT_ENROLLED | ENROLLED
+    totp_secret_encrypted = Column(Text, nullable=True)
+    recovery_codes_hashed = Column(Text, nullable=True)  # JSON array of sha256 hashes
     failed_attempts = Column(Integer, default=0, nullable=False)
     locked_until = Column(DateTime(timezone=True), nullable=True)
     oauth_provider = Column(String(32), nullable=True)  # google | facebook | local

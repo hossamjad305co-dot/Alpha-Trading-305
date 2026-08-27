@@ -63,8 +63,22 @@ get_db = get_db_session
 
 
 async def init_db() -> None:
-
-    """Create all database tables on initial startup."""
+    """Create all database tables on initial startup and automatically migrate schema."""
     engine = get_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        if "sqlite" in str(engine.url):
+            try:
+                from sqlalchemy import text
+                res = await conn.execute(text("PRAGMA table_info(users)"))
+                cols = [row[1] for row in res.fetchall()]
+                if "account_status" not in cols:
+                    await conn.execute(text("ALTER TABLE users ADD COLUMN account_status VARCHAR(50) DEFAULT 'ACTIVE'"))
+                if "totp_status" not in cols:
+                    await conn.execute(text("ALTER TABLE users ADD COLUMN totp_status VARCHAR(50) DEFAULT 'NOT_ENROLLED'"))
+                if "totp_secret_encrypted" not in cols:
+                    await conn.execute(text("ALTER TABLE users ADD COLUMN totp_secret_encrypted TEXT"))
+                if "recovery_codes_hashed" not in cols:
+                    await conn.execute(text("ALTER TABLE users ADD COLUMN recovery_codes_hashed TEXT"))
+            except Exception:
+                pass

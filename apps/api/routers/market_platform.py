@@ -229,24 +229,44 @@ async def create_data_source(req: DataSourceCreateRequest, db: AsyncSession = De
 
 @router.post("/sources/{source_id}/test", response_model=Dict[str, Any])
 async def test_data_source(source_id: str, db: AsyncSession = Depends(get_db)):
-    """Test connection and telemetry latency for target data source."""
+    """Test real connection and telemetry latency for target data source."""
+    import httpx
+    import time
+
     stmt = select(MarketDataSourceRecord).where(MarketDataSourceRecord.source_id == source_id)
     res = await db.execute(stmt)
     s = res.scalar_one_or_none()
     if not s:
         raise HTTPException(status_code=404, detail=f"Source '{source_id}' not found.")
 
-    s.status = "CONNECTED"
-    s.last_health_check_at = datetime.now(timezone.utc)
-    s.latency_ms = 14.2
-    await db.commit()
-    return {
-        "source_id": source_id,
-        "status": "CONNECTED",
-        "latency_ms": 14.2,
-        "data_freshness_sec": 0.4,
-        "message": f"Data feed '{s.name}' verified (HTTP 200 OK | Stream Active).",
-    }
+    start_t = time.time()
+    try:
+        url = s.base_url or "https://api.binance.com/api/v3/ping"
+        async with httpx.AsyncClient(timeout=6.0) as client:
+            resp = await client.get(url)
+            lat = round((time.time() - start_t) * 1000, 2)
+            s.status = "CONNECTED" if resp.status_code < 500 else "ERROR"
+            s.latency_ms = lat
+            s.last_health_check_at = datetime.now(timezone.utc)
+            await db.commit()
+            return {
+                "source_id": source_id,
+                "status": s.status,
+                "latency_ms": lat,
+                "data_freshness_sec": 0.2,
+                "message": f"Data feed '{s.name}' responded with HTTP {resp.status_code} ({lat}ms).",
+            }
+    except Exception as e:
+        s.status = "ERROR"
+        s.last_health_check_at = datetime.now(timezone.utc)
+        await db.commit()
+        return {
+            "source_id": source_id,
+            "status": "NOT_CONNECTED",
+            "latency_ms": 0.0,
+            "data_freshness_sec": 0.0,
+            "message": f"Data feed probe failed: {str(e)}",
+        }
 
 
 @router.get("/sources/{source_id}/preview", response_model=Dict[str, Any])

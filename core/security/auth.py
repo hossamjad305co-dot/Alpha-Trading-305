@@ -15,31 +15,51 @@ ALGORITHM = "HS256"
 
 class UserRole(str, Enum):
     """Platform access roles."""
+    SUPER_ADMIN = "SUPER_ADMIN"
     ADMIN = "admin"
     ANALYST = "analyst"
     TRADER = "trader"
     VIEWER = "viewer"
 
 
+from typing import Any, Dict, Optional, Union
+
 class TokenData(BaseModel):
     """JWT Token payload data."""
     username: Optional[str] = None
-    role: UserRole = UserRole.VIEWER
+    role: Union[UserRole, str] = UserRole.VIEWER
     user_id: Optional[str] = None
     token_version: int = 1
 
 
 def get_password_hash(password: str) -> str:
-    """Hash password with secure salt (PBKDF2-HMAC-SHA256)."""
-    salt = os.urandom(16)
-    h = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 120000)
-    return f"{salt.hex()}:{h.hex()}"
+    """Hash password with Argon2id and unique salt (fallback to PBKDF2/bcrypt if argon2 not present)."""
+    try:
+        from argon2 import PasswordHasher
+        ph = PasswordHasher(time_cost=2, memory_cost=65536, parallelism=1, hash_len=32)
+        return ph.hash(password)
+    except Exception:
+        salt = os.urandom(16)
+        h = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 120000)
+        return f"{salt.hex()}:{h.hex()}"
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify raw password against stored hash."""
+    """Verify raw password against stored hash (Argon2id, bcrypt, or PBKDF2)."""
     if not hashed_password or not plain_password:
         return False
+    # Check Argon2 format ($argon2id$ or $argon2i$)
+    if hashed_password.startswith("$argon2"):
+        try:
+            from argon2 import PasswordHasher
+            from argon2.exceptions import VerifyMismatchError
+            ph = PasswordHasher()
+            try:
+                return ph.verify(hashed_password, plain_password)
+            except VerifyMismatchError:
+                return False
+        except Exception:
+            return False
     # Check bcrypt format if existing
     if hashed_password.startswith("$2b$") or hashed_password.startswith("$2a$"):
         try:
