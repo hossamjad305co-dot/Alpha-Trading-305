@@ -1084,6 +1084,118 @@ class FirstRunSetupStateRecord(Base):
     updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
 
+# ==============================================================================
+# 9. PRODUCTION INFRASTRUCTURE & VPS MODELS
+# ==============================================================================
+
+class InfrastructureServerRecord(Base):
+    """Persistent server records for production VPS and cloud compute nodes."""
+    __tablename__ = "infrastructure_servers"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    display_name = Column(String(128), nullable=False)
+    provider = Column(String(64), default="OVHcloud", nullable=False)
+    vps_provider_name = Column(String(128), nullable=True)
+    ipv4 = Column(String(45), nullable=False, index=True)
+    ipv6 = Column(String(64), nullable=True)
+    ssh_username = Column(String(64), default="ubuntu", nullable=False)
+    ssh_port = Column(Integer, default=22, nullable=False)
+    environment = Column(String(32), default="PRODUCTION", nullable=False)  # PRODUCTION | STAGING | DEVELOPMENT
+    datacenter = Column(String(64), default="OVH US East", nullable=False)
+    detected_os = Column(String(128), nullable=True)
+    kernel = Column(String(128), nullable=True)
+    arch = Column(String(32), default="x86_64", nullable=False)
+    cpu_count = Column(Integer, default=0, nullable=False)
+    ram_total_mb = Column(Integer, default=0, nullable=False)
+    disk_total_gb = Column(Integer, default=0, nullable=False)
+    docker_version = Column(String(64), nullable=True)
+    connection_status = Column(
+        String(32),
+        default="NOT_CONFIGURED",
+        nullable=False,
+    )  # NOT_CONFIGURED | SSH_ACCESS_MISSING | CONNECTION_PENDING | CONNECTED | HOST_KEY_CHANGED | DEPLOYMENT_PENDING | DEPLOYING | DEPLOYED | UNHEALTHY | OFFLINE
+    deployment_status = Column(String(32), default="NOT_DEPLOYED", nullable=False)
+    host_key_fingerprint = Column(String(128), nullable=True)
+    credential_ref_id = Column(String(36), nullable=True)
+    last_connection_at = Column(DateTime(timezone=True), nullable=True)
+    last_health_check_at = Column(DateTime(timezone=True), nullable=True)
+    last_backup_at = Column(DateTime(timezone=True), nullable=True)
+    last_deployment_at = Column(DateTime(timezone=True), nullable=True)
+    notes = Column(Text, nullable=True)
+    is_enabled = Column(Boolean, default=True, nullable=False)
+    created_by = Column(String(64), default="admin305", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+    credentials = relationship("InfrastructureCredentialRecord", back_populates="server", cascade="all, delete-orphan")
+    health_checks = relationship("InfrastructureHealthCheckRecord", back_populates="server", cascade="all, delete-orphan")
+    deployments = relationship("InfrastructureDeploymentRecord", back_populates="server", cascade="all, delete-orphan")
+
+
+class InfrastructureCredentialRecord(Base):
+    """Encrypted credential vault references for VPS SSH access."""
+    __tablename__ = "infrastructure_credentials"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    server_id = Column(String(36), ForeignKey("infrastructure_servers.id"), nullable=True)
+    name = Column(String(128), nullable=False)
+    credential_type = Column(String(32), default="SSH_KEY", nullable=False)  # SSH_KEY | PASSWORD
+    encrypted_secret_ref = Column(String(128), nullable=False)  # Vault reference key ID
+    public_key_text = Column(Text, nullable=True)  # OpenSSH public key format
+    fingerprint_sha256 = Column(String(128), nullable=True)  # SHA256:...
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_by = Column(String(64), default="admin305", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    rotated_at = Column(DateTime(timezone=True), nullable=True)
+
+    server = relationship("InfrastructureServerRecord", back_populates="credentials")
+
+
+class InfrastructureHealthCheckRecord(Base):
+    """Periodic and on-demand telemetry & health checks for infrastructure servers."""
+    __tablename__ = "infrastructure_health_checks"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    server_id = Column(String(36), ForeignKey("infrastructure_servers.id"), nullable=False, index=True)
+    timestamp = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
+    cpu_usage_pct = Column(Float, default=0.0, nullable=False)
+    ram_used_mb = Column(Integer, default=0, nullable=False)
+    ram_total_mb = Column(Integer, default=0, nullable=False)
+    disk_used_gb = Column(Float, default=0.0, nullable=False)
+    disk_total_gb = Column(Float, default=0.0, nullable=False)
+    uptime_seconds = Column(Integer, default=0, nullable=False)
+    load_average = Column(String(64), default="0.0, 0.0, 0.0", nullable=False)
+    docker_state = Column(String(32), default="UNKNOWN", nullable=False)
+    service_states_json = Column(Text, default="{}", nullable=False)
+    network_status = Column(String(32), default="ONLINE", nullable=False)
+    failure_reason = Column(Text, nullable=True)
+
+    server = relationship("InfrastructureServerRecord", back_populates="health_checks")
+
+
+class InfrastructureDeploymentRecord(Base):
+    """Immutable audit trail for production application deployments to VPS."""
+    __tablename__ = "infrastructure_deployments"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    deployment_code = Column(String(64), default=generate_uuid, unique=True, index=True)
+    server_id = Column(String(36), ForeignKey("infrastructure_servers.id"), nullable=False, index=True)
+    git_commit_sha = Column(String(64), nullable=False)
+    branch = Column(String(64), default="develop", nullable=False)
+    started_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+    status = Column(String(32), default="PENDING", nullable=False)  # PENDING | RUNNING | COMPLETED | FAILED | ROLLED_BACK
+    container_digests_json = Column(Text, default="{}", nullable=False)
+    migration_result = Column(String(64), default="SUCCESS", nullable=False)
+    health_check_result = Column(String(64), default="HEALTHY", nullable=False)
+    rollback_target_sha = Column(String(64), nullable=True)
+    operator_username = Column(String(64), default="admin305", nullable=False)
+    failure_log_summary = Column(Text, nullable=True)
+
+    server = relationship("InfrastructureServerRecord", back_populates="deployments")
+
+
+
 
 
 

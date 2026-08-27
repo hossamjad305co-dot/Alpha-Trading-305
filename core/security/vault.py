@@ -74,6 +74,22 @@ class SecretVault:
         suffix = clean[-visible_chars:]
         return f"{prefix}••••••••{suffix}"
 
+    _in_memory_store: Dict[str, str] = {}
+
+    def store_secret(self, key: str, plaintext: str) -> str:
+        """Encrypt and store secret reference."""
+        encrypted = self.encrypt(plaintext)
+        self._in_memory_store[key] = encrypted
+        return encrypted
+
+    def retrieve_secret(self, key: str) -> Optional[str]:
+        """Retrieve and decrypt stored secret reference."""
+        encrypted = self._in_memory_store.get(key)
+        if not encrypted:
+            return None
+        return self.decrypt(encrypted)
+
+
 
 _vault_instance: Optional[SecretVault] = None
 
@@ -87,4 +103,6 @@ def get_vault() -> SecretVault:
 
 
 get_vault_crypto = get_vault
+get_credential_vault = get_vault
+
 
