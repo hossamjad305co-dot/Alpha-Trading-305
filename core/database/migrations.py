@@ -41,7 +41,7 @@ async def apply_migrations(engine: AsyncEngine) -> List[str]:
             ("002_control_center_tables", "Control center policies and configuration audit logs"),
         ]
 
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc)
         for ver, desc in versions:
             # Check if version already recorded
             res = await conn.execute(
