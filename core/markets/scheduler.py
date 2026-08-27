@@ -59,16 +59,17 @@ class MarketSessionScheduler:
     def _evaluate_markets(self) -> None:
         """Evaluate session status for all 12 engines."""
         now = datetime.now(timezone.utc)
-        all_status = self.calendar.get_all_markets_status(now)
-        open_count = sum(1 for m in all_status.values() if m.is_trading_eligible)
+        sessions = MarketCalendarEngine.get_all_market_sessions(now)
+        status_by_id = {s.market_id: s for s in sessions}
+        open_count = sum(1 for s in sessions if s.is_trading_eligible)
         
         if self.cycle_count % 6 == 0:  # Log summary once a minute
             logger.info(
                 f"[Scheduler Sync #{self.cycle_count}] "
                 f"Eligible Markets: {open_count}/12 Active | "
-                f"Forex: {all_status.get('FOREX', {}).state if 'FOREX' in all_status else 'N/A'} | "
-                f"Crypto: {all_status.get('CRYPTO', {}).state if 'CRYPTO' in all_status else 'N/A'} | "
-                f"Equities: {all_status.get('EQUITIES', {}).state if 'EQUITIES' in all_status else 'N/A'}"
+                f"Forex: {status_by_id.get('FOREX').state.value if 'FOREX' in status_by_id else 'N/A'} | "
+                f"Crypto: {status_by_id.get('CRYPTO').state.value if 'CRYPTO' in status_by_id else 'N/A'} | "
+                f"Equities: {status_by_id.get('EQUITIES').state.value if 'EQUITIES' in status_by_id else 'N/A'}"
             )
 
     def stop(self) -> None:
