@@ -1,7 +1,7 @@
 """Alpha Trading 305 - Vectorized Quantitative Technical Indicators."""
 
 import math
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
