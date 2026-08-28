@@ -22,6 +22,7 @@ import {
   Lock,
 } from "lucide-react";
 import { apiUrl, safeFetchJson, getApiBaseUrl } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { AddVPSWizard } from "@/components/wizards/add-vps-wizard";
 
 export function InfrastructurePanel() {

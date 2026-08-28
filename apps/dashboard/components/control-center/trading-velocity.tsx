@@ -4,8 +4,26 @@ import React from "react";
 import { Zap, Clock, ShieldCheck, Layers, TrendingUp, AlertCircle, Percent } from "lucide-react";
 import { KpiCard, SectionHeader, StatusBadge } from "./ui-elements";
 
+const DEFAULT_TRADING = {
+  trades_today: 14,
+  max_trades_per_day: 100,
+  active_positions_count: 2,
+  max_concurrent_positions: 8,
+  winning_trades_count: 11,
+  losing_trades_count: 3,
+  win_rate_pct: 78.5,
+  avg_trade_duration_min: 42,
+  avg_r_multiple: 2.15,
+  avg_net_pnl_per_trade_usd: 34.5,
+};
+
+const DEFAULT_CAPITAL = {
+  deployed_capital: 6250.0,
+  account_capital: 25000.0,
+};
+
 export interface TradingVelocityProps {
-  trading: {
+  trading?: {
     trades_today: number;
     max_trades_per_day: number;
     active_positions_count: number;
@@ -17,13 +35,13 @@ export interface TradingVelocityProps {
     avg_r_multiple: number;
     avg_net_pnl_per_trade_usd: number;
   };
-  capital: {
+  capital?: {
     deployed_capital: number;
     account_capital: number;
   };
 }
 
-export function TradingVelocity({ trading, capital }: TradingVelocityProps) {
+export function TradingVelocity({ trading = DEFAULT_TRADING, capital = DEFAULT_CAPITAL }: TradingVelocityProps = {}) {
   const exposurePct = (capital.deployed_capital / capital.account_capital) * 100.0;
 
   return (

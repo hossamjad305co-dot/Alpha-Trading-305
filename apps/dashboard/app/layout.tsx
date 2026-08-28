@@ -24,6 +24,23 @@ export default function RootLayout({
       </head>
       <body className="bg-[#090d16] text-slate-100 min-h-screen font-sans selection:bg-indigo-600 selection:text-white">
         <LanguageProvider>
+          {/* Permanent Demo Safeguard Banner */}
+          <div className="w-full bg-amber-500/10 border-b border-amber-500/20 px-4 py-1.5 flex items-center justify-between text-[11px] font-mono font-bold text-amber-300 z-50">
+            <div className="flex items-center gap-2">
+              <span className="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              <span>DEMO TRADING ONLY — NO REAL MONEY</span>
+            </div>
+            <div className="hidden md:flex items-center gap-2 text-slate-400 text-[10px]">
+              <span>ENV: VPS-IMMUTABLE-PROD</span>
+              <span>•</span>
+              <span>MODE: SANDBOX_SIMULATION</span>
+              <span>•</span>
+              <span>LIVE_GATES: LOCKED</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span>تداول تجريبي فقط — بدون أموال حقيقية</span>
+            </div>
+          </div>
           {children}
         </LanguageProvider>
       </body>

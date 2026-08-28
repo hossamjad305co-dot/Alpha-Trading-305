@@ -33,8 +33,10 @@ services:
       - REDIS_URL=redis://:${REDIS_PASSWORD:-alpha_redis_secret_305}@redis:6379/0
       - SECRET_KEY=${SECRET_KEY:-alpha_jwt_secret_key_production_305_secure}
       - VAULT_ENCRYPTION_KEY=${VAULT_ENCRYPTION_KEY:-alpha_vault_master_key_production_305}
-      - ENABLE_LIVE_EXECUTION=False
-      - CORS_ORIGINS=https://alphatrading305.com,https://alphatrading305.vercel.app,https://alpha-trading-305.vercel.app
+      - TRADING_MODE=demo
+      - ENABLE_PAPER_TRADING=false
+      - ENABLE_LIVE_EXECUTION=false
+      - CORS_ORIGINS=https://alphatrading305.com,https://api.alphatrading305.com,https://alphatrading305.vercel.app,https://alpha-trading-305.vercel.app
     volumes:
       - ./data:/app/data
       - ./logs:/app/logs
@@ -72,7 +74,9 @@ services:
       - REDIS_URL=redis://:${REDIS_PASSWORD:-alpha_redis_secret_305}@redis:6379/0
       - SECRET_KEY=${SECRET_KEY:-alpha_jwt_secret_key_production_305_secure}
       - VAULT_ENCRYPTION_KEY=${VAULT_ENCRYPTION_KEY:-alpha_vault_master_key_production_305}
-      - ENABLE_LIVE_EXECUTION=False
+      - TRADING_MODE=demo
+      - ENABLE_PAPER_TRADING=false
+      - ENABLE_LIVE_EXECUTION=false
       - PAPER_PROFILE=CAPITAL_REALISTIC_400
     volumes:
       - ./data:/app/data
@@ -95,7 +99,9 @@ services:
       - APP_ENV=production
       - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alpha_user}:${POSTGRES_PASSWORD:-alpha_secure_pass_305}@postgres:5432/${POSTGRES_DB:-alpha_trading_305}
       - REDIS_URL=redis://:${REDIS_PASSWORD:-alpha_redis_secret_305}@redis:6379/0
-      - ENABLE_LIVE_EXECUTION=False
+      - TRADING_MODE=demo
+      - ENABLE_PAPER_TRADING=false
+      - ENABLE_LIVE_EXECUTION=false
     networks:
       - alpha_internal_net
 

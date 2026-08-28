@@ -35,7 +35,9 @@ export interface TradeDecisionsProps {
   onRefresh?: () => void;
 }
 
-const DEFAULT_DECISIONS = [
+type TradeDecisionItem = NonNullable<TradeDecisionsProps["decisions"]>[number];
+
+const DEFAULT_DECISIONS: TradeDecisionItem[] = [
   {
     trade_id: "TRD-EURUSD-01",
     symbol: "EURUSD",

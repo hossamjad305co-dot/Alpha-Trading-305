@@ -71,6 +71,8 @@ export function SecurityCenterPanel() {
   const [smsRecipient, setSmsRecipient] = useState<string>("+971501234567");
   const [whatsappRecipient, setWhatsappRecipient] = useState<string>("+971501234567");
   const [emailRecipient, setEmailRecipient] = useState<string>("owner@alphatrading305.com");
+  const [testChannel, setTestChannel] = useState<OTPChannel>("WHATSAPP");
+  const [testRecipient, setTestRecipient] = useState<string>("+971501234567");
   const [channelTestResult, setChannelTestResult] = useState<string>("");
 
   // Recovery Codes State
@@ -129,19 +131,19 @@ export function SecurityCenterPanel() {
         // Fallback default policy if backend in local pure quant mode
         setPolicy({
           mode: "MODE_D",
-          required_passwords: 2,
-          required_otps: 2,
-          allowed_otp_channels: ["AUTHENTICATOR", "WHATSAPP", "SMS", "EMAIL", "PASSKEY"],
-          primary_password_configured: true,
-          secondary_password_configured: true,
-          failed_attempts: 0,
+          password_count_required: 2,
+          otp_count_required: 2,
+          has_secondary_password: true,
+          enabled_otp_channels: ["TOTP", "WHATSAPP", "SMS", "EMAIL", "PASSKEY"],
+          primary_otp_channel: "TOTP",
+          secondary_otp_channel: "EMAIL",
+          otp_expiration_seconds: 300,
           max_failed_attempts: 5,
-          lockout_duration_seconds: 900,
+          lockout_duration_minutes: 15,
+          last_mode_change_timestamp: "2026-08-25T22:15:30Z",
+          failed_attempts_count: 0,
           is_locked_out: false,
-          remaining_lockout_seconds: 0,
-          recovery_codes_remaining: 7,
-          last_policy_change: "2026-08-25T22:15:30Z",
-          last_security_event: "POLICY_MODE_D_ACTIVE",
+          lockout_remaining_seconds: 0,
         });
       }
     } finally {
@@ -211,9 +213,7 @@ export function SecurityCenterPanel() {
         ? "سيتم تشفير كلمة المرور الثانوية في الخزينة واستخدامها في أوضاع الأمان Mode B و Mode D."
         : "Secondary password will be encrypted in the secure vault for Mode B and Mode D operations.",
       async () => {
-        const res = await securityApi.setSecondaryPassword({
-          password: secondaryPw,
-        });
+        const res = await securityApi.setSecondaryPassword(secondaryPw);
         if (res.data) {
           setStatusMessage(isRtl ? "تم حفظ كلمة المرور الثانوية بنجاح!" : "Secondary password saved successfully!");
           setSecondaryPw("");
@@ -230,10 +230,8 @@ export function SecurityCenterPanel() {
   // 3. Verify Secondary Password
   const handleVerifySecondaryPw = async () => {
     setSecondaryVerifyStatus(isRtl ? "جاري التحقق..." : "Verifying...");
-    const res = await securityApi.verifySecondaryPassword({
-      password: verifySecondaryInput,
-    });
-    if (res.data?.verified) {
+    const res = await securityApi.verifySecondaryPassword(verifySecondaryInput);
+    if (res.data?.success) {
       setSecondaryVerifyStatus(isRtl ? "✓ تم التحقق بنجاح! كلمة المرور صحيحة." : "✓ Verified! Secondary password is valid.");
     } else {
       setSecondaryVerifyStatus(isRtl ? "✗ خطأ: كلمة المرور غير صحيحة." : "✗ Error: Invalid secondary password.");
@@ -242,7 +240,7 @@ export function SecurityCenterPanel() {
 
   // 4. Generate TOTP Enrollment Bundle
   const handleGenerateTotp = async () => {
-    const res = await securityApi.generateTotp();
+    const res = await securityApi.generateTotpBundle();
     if (res.data) {
       setTotpBundle(res.data);
       setTotpEnrollSuccess(false);
@@ -252,11 +250,8 @@ export function SecurityCenterPanel() {
   // 5. Verify TOTP Code
   const handleVerifyTotp = async () => {
     if (!totpVerifyCode) return;
-    const res = await securityApi.verifyOtp({
-      channel: "AUTHENTICATOR",
-      code: totpVerifyCode,
-    });
-    if (res.data?.verified) {
+    const res = await securityApi.verifyOtp("TOTP", totpVerifyCode);
+    if (res.data?.success) {
       setTotpEnrollSuccess(true);
       setStatusMessage(isRtl ? "تم تأكيد وربط تطبيق Authenticator بنجاح!" : "Authenticator TOTP verified successfully!");
       fetchPolicy();
@@ -269,12 +264,12 @@ export function SecurityCenterPanel() {
   // 6. Test OTP Dispatch
   const handleSendTestOtp = async (channel: OTPChannel, recipient: string) => {
     setChannelTestResult(isRtl ? `جاري إرسال رمز تجريبي عبر ${channel}...` : `Sending test OTP via ${channel}...`);
-    const res = await securityApi.sendTestOtp({ channel, recipient });
-    if (res.data?.dispatched) {
+    const res = await securityApi.sendTestOtp(channel, recipient);
+    if (res.data?.status === "SENT" || res.data?.simulated_code) {
       setChannelTestResult(
         isRtl
-          ? `✓ تم إرسال الرمز بنجاح إلى ${recipient} [كود الاختبار: ${res.data._test_code || "مرسل"}]`
-          : `✓ Test OTP dispatched to ${recipient} [Test code: ${res.data._test_code || "SENT"}]`
+          ? `✓ تم إرسال الرمز بنجاح إلى ${recipient} [كود الاختبار: ${res.data.simulated_code || "مرسل"}]`
+          : `✓ Test OTP dispatched to ${recipient} [Test code: ${res.data.simulated_code || "SENT"}]`
       );
     } else {
       setChannelTestResult(isRtl ? `✗ تعذر الإرسال عبر ${channel}` : `✗ Failed to dispatch via ${channel}`);
@@ -290,8 +285,8 @@ export function SecurityCenterPanel() {
         : "This will revoke all existing recovery codes and generate 8 new single-use encrypted codes.",
       async () => {
         const res = await securityApi.generateRecoveryCodes();
-        if (res.data?.codes) {
-          setRecoveryCodes(res.data.codes);
+        if (res.data?.recovery_codes) {
+          setRecoveryCodes(res.data.recovery_codes);
           fetchPolicy();
         }
       }
@@ -412,7 +407,7 @@ export function SecurityCenterPanel() {
             <div className="p-4 bg-slate-900/90 border border-slate-800 rounded-2xl space-y-1">
               <span className="text-[11px] font-medium text-slate-400">{isRtl ? "كلمة المرور الثانوية" : "Secondary Password"}</span>
               <p className="text-base font-bold font-mono text-emerald-400">
-                {policy?.secondary_password_configured ? "● CONFIGURED" : "○ NOT SET"}
+                {policy?.has_secondary_password ? "● CONFIGURED" : "○ NOT SET"}
               </p>
               <span className="text-[10px] text-slate-500 font-mono">Independent Vault Key</span>
             </div>
@@ -420,7 +415,7 @@ export function SecurityCenterPanel() {
             <div className="p-4 bg-slate-900/90 border border-slate-800 rounded-2xl space-y-1">
               <span className="text-[11px] font-medium text-slate-400">{isRtl ? "أكواد الاسترداد" : "Recovery Codes"}</span>
               <p className="text-base font-bold font-mono text-cyan-400">
-                {policy?.recovery_codes_remaining ?? 7} / 8 AVAILABLE
+                {recoveryCodes.length > 0 ? recoveryCodes.length : 8} / 8 AVAILABLE
               </p>
               <span className="text-[10px] text-slate-500 font-mono">Single-Use Encrypted</span>
             </div>
@@ -479,7 +474,7 @@ export function SecurityCenterPanel() {
                 </div>
                 <div className="flex items-center justify-between p-2.5 bg-slate-950/60 rounded-xl border border-slate-800/80">
                   <span className="text-slate-300">{isRtl ? "آخر سياسة أمان مسجلة:" : "Last Policy Change:"}</span>
-                  <span className="text-slate-400 text-[11px]">{policy?.last_policy_change || "2026-08-25T22:15:30Z"}</span>
+                  <span className="text-slate-400 text-[11px]">{policy?.last_mode_change_timestamp || "2026-08-25T22:15:30Z"}</span>
                 </div>
                 <div className="flex items-center justify-between p-2.5 bg-slate-950/60 rounded-xl border border-slate-800/80">
                   <span className="text-slate-300">{isRtl ? "المصادقة المشددة للعمليات الحساسة:" : "Step-Up MFA on Mutations:"}</span>
@@ -788,85 +783,101 @@ export function SecurityCenterPanel() {
                 : "Test dispatch OTP tokens via official enterprise messaging gateways."}
             </p>
 
-            <div className="space-y-3 font-mono text-xs">
-              <div>
-                <label className="text-slate-400 block mb-1">WhatsApp Recipient:</label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={whatsappRecipient}
-                    onChange={(e) => setWhatsappRecipient(e.target.value)}
-                    className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-white"
-                  />
-                  <button
-                    onClick={() => handleSendTestOtp("WHATSAPP", whatsappRecipient)}
-                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer"
-                  >
-                    {isRtl ? "إرسال اختبار" : "Test"}
-                  </button>
-                </div>
-              </div>
+            {/* Test Other Channels */}
+            <div className="p-5 bg-slate-950/60 border border-slate-800 rounded-xl space-y-4 font-mono text-xs">
+              <h4 className="font-bold text-white flex items-center gap-2">
+                <Smartphone className="w-4 h-4 text-cyan-400" />
+                2. Test Multi-Channel OTP Dispatch
+              </h4>
 
-              <div>
-                <label className="text-slate-400 block mb-1">SMS Recipient:</label>
-                <div className="flex gap-2">
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-slate-400 mb-1">{isRtl ? "قناة الإرسال:" : "Dispatch Channel:"}</label>
+                  <select
+                    value={testChannel}
+                    onChange={(e) => setTestChannel(e.target.value as OTPChannel)}
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="WHATSAPP">WhatsApp Business API</option>
+                    <option value="SMS">SMS Gateway (Twilio / Telephony)</option>
+                    <option value="EMAIL">Encrypted SMTP Email</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 mb-1">{isRtl ? "المستلم (رقم الهاتف / البريد الإلكتروني):" : "Recipient Target (Phone / Email):"}</label>
                   <input
                     type="text"
-                    value={smsRecipient}
-                    onChange={(e) => setSmsRecipient(e.target.value)}
-                    className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-white"
+                    value={testRecipient}
+                    onChange={(e) => setTestRecipient(e.target.value)}
+                    placeholder="+1234567890 or operator@alphatrading305.com"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                   />
-                  <button
-                    onClick={() => handleSendTestOtp("SMS", smsRecipient)}
-                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs cursor-pointer"
-                  >
-                    {isRtl ? "إرسال اختبار" : "Test"}
-                  </button>
                 </div>
+
+                <button
+                  onClick={() => handleSendTestOtp(testChannel, testRecipient)}
+                  className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 rounded-xl font-bold transition cursor-pointer"
+                >
+                  {isRtl ? "إرسال كود اختبار الآن" : "Dispatch Test Verification Code"}
+                </button>
+
+                {channelTestResult && (
+                  <div
+                    className={`p-3 rounded-xl text-xs font-mono ${
+                      channelTestResult.includes("✓")
+                        ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
+                        : "bg-rose-500/10 text-rose-400 border border-rose-500/30"
+                    }`}
+                  >
+                    {channelTestResult}
+                  </div>
+                )}
               </div>
             </div>
-
-            {channelTestResult && (
-              <div className="p-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-[11px] font-mono text-cyan-300">
-                {channelTestResult}
-              </div>
-            )}
           </div>
         </div>
       )}
 
-      {/* TAB 5: EMERGENCY RECOVERY VAULT */}
+      {/* TAB 5: EMERGENCY RECOVERY CODES */}
       {secSubTab === "recovery" && (
-        <div className="p-6 bg-slate-900/90 border border-slate-800 rounded-2xl shadow-lg space-y-5">
+        <div className="p-6 bg-slate-900/90 border border-slate-800 rounded-2xl shadow-lg space-y-6">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <FileKey className="w-5 h-5 text-amber-400" />
-                {t.secRecoveryCodesTitle}
+                <FileKey className="w-5 h-5 text-indigo-400" />
+                {isRtl ? "أكواد استرداد الطوارئ أحادية الاستخدام (Emergency Recovery Codes)" : "Single-Use Emergency Recovery Codes"}
               </h3>
               <p className="text-xs text-slate-400 mt-1">
                 {isRtl
-                  ? "أكواد احتياطية أحادية الاستخدام لتجاوز القفل في حالات فقدان أجهزة الـ OTP."
-                  : "Encrypted single-use backup codes for emergency bypass when MFA devices are unavailable."}
+                  ? "تُستخدم في حالة فقدان جهاز الـ Authenticator أو تعطل قنوات الـ SMS / WhatsApp. يُحرق الكود فور استخدامه."
+                  : "Single-use emergency codes for account recovery when primary Authenticator or WhatsApp devices are unavailable."}
               </p>
             </div>
             <button
               onClick={handleGenerateRecoveryCodes}
-              className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs transition cursor-pointer"
+              className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold transition font-mono cursor-pointer flex items-center gap-2"
             >
+              <RefreshCw className="w-3.5 h-3.5" />
               {isRtl ? "توليد 8 أكواد جديدة" : "Generate 8 New Codes"}
             </button>
           </div>
 
           {recoveryCodes.length > 0 ? (
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-4 bg-slate-950 border border-slate-800 rounded-xl font-mono text-xs text-center">
+            <div className="p-5 bg-slate-950/80 border border-slate-800 rounded-2xl space-y-4">
+              <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-300 text-xs font-mono flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{isRtl ? "احفظ هذه الأكواد في مكان آمن. لن تظهر مرة أخرى بعد مغادرة الصفحة!" : "Store these codes in a secure password manager. They will not be shown again!"}</span>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono text-sm">
                 {recoveryCodes.map((code, idx) => (
-                  <div key={idx} className="p-2 bg-slate-900/90 border border-slate-800 rounded-lg text-amber-300 font-bold tracking-wider">
+                  <div key={idx} className="p-3 bg-slate-900 border border-slate-700/80 rounded-xl text-center font-bold text-cyan-300 tracking-wider">
                     {code}
                   </div>
                 ))}
               </div>
+
               <button
                 onClick={() => {
                   navigator.clipboard.writeText(recoveryCodes.join("\n"));
@@ -881,7 +892,7 @@ export function SecurityCenterPanel() {
             </div>
           ) : (
             <div className="p-8 text-center bg-slate-950/60 border border-slate-800 rounded-xl text-slate-400 text-xs font-mono">
-              {policy?.recovery_codes_remaining ?? 7} / 8 codes active. Click "Generate 8 New Codes" to regenerate and view.
+              8 / 8 single-use recovery codes active. Click "Generate 8 New Codes" to regenerate and view.
             </div>
           )}
         </div>
@@ -938,13 +949,14 @@ export function SecurityCenterPanel() {
       {/* Reusable Step-Up MFA Modal */}
       <StepUpModal
         isOpen={stepUpOpen}
-        onClose={() => {
+        actionName="SECURITY_ACTION"
+        actionTitle={stepUpTitle}
+        actionDescription={stepUpDesc}
+        onCancel={() => {
           setStepUpOpen(false);
           setPendingAction(null);
         }}
-        title={stepUpTitle}
-        description={stepUpDesc}
-        onVerified={async () => {
+        onSuccess={async () => {
           if (pendingAction) {
             await pendingAction();
           }

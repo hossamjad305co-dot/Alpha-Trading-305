@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from core.ai.base_adapter import (
     BaseProviderAdapter,
     ModelAvailabilityStatus,
+    ModelCapability,
     ModelLifecycleStatus,
     ModelMetadata,
     ModelRequest,
@@ -26,6 +27,7 @@ from core.ai.xai_adapter import XAIAdapter
 from core.ai.deepseek_adapter import DeepSeekAdapter
 from core.ai.kimi_adapter import KimiAdapter
 from core.ai.ollama_adapter import OllamaAdapter
+from core.ai.nvidia_adapter import NVIDIAAdapter
 
 logger = logging.getLogger("alpha.ai.registry")
 
@@ -43,6 +45,7 @@ class AIModelRegistry:
             "xai": XAIAdapter(),
             "deepseek": DeepSeekAdapter(),
             "kimi": KimiAdapter(),
+            "nvidia": NVIDIAAdapter(),
             "ollama_local": OllamaAdapter(),
         }
         self.cached_models: Dict[str, ModelMetadata] = {}

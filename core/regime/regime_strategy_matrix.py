@@ -4,7 +4,7 @@ Maps historical strategy performance across the 11 macroeconomic regimes to cond
 activate, scale, or restrict strategies based on the current detected macro environment.
 """
 
-from typing import Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 from pydantic import BaseModel
 from core.regime.regime_selector import MarketRegime
 

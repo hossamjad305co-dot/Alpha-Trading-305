@@ -50,11 +50,19 @@ class Settings(BaseSettings):
         description="Redis connection URL for caching and job queues",
     )
 
-    # CRITICAL EXECUTION SAFETY SWITCH
-    # Must remain False by default. Live real-money trading is disabled by default.
+    # CRITICAL EXECUTION SAFETY SWITCH & TRADING MODE
+    # Must remain False by default. Live real-money trading is strictly disabled.
     ENABLE_LIVE_EXECUTION: bool = Field(
         default=False,
         description="SAFETY SWITCH: Must be explicitly True to route orders to live brokers",
+    )
+    TRADING_MODE: str = Field(
+        default="demo",
+        description="Trading operation mode: demo | paper | live",
+    )
+    ENABLE_PAPER_TRADING: bool = Field(
+        default=False,
+        description="Enable automated paper-trading background orchestrator and scheduler",
     )
 
     # ZERO-COST PURE QUANT MODE
@@ -64,10 +72,10 @@ class Settings(BaseSettings):
         description="Zero-Cost Pure Quant Mode: 100% mathematical engine execution with 0 LLM API spend",
     )
 
-    # Default Paper Trading Capital
+    # Default Paper / Demo Trading Capital
     PAPER_INITIAL_CAPITAL: float = Field(
         default=100000.0,
-        description="Initial starting cash for paper trading portfolio",
+        description="Initial starting cash for demo / paper trading portfolio",
     )
 
     # URLs & Gateways
@@ -84,6 +92,9 @@ class Settings(BaseSettings):
     MOONSHOT_API_KEY: Optional[str] = None
     KIMI_BASE_URL: str = "https://api.moonshot.cn/v1"
     KIMI_MODEL: Optional[str] = None
+    NVIDIA_API_KEY: Optional[str] = None
+    NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
+    NVIDIA_DEFAULT_MODEL: str = "meta/llama-3.1-70b-instruct"
     MAGNIFIC_API_KEY: Optional[str] = None
     MAGNIFIC_BASE_URL: str = "https://api.magnific.ai/v1"
     CUSTOM_LLM_BASE_URL: Optional[str] = None

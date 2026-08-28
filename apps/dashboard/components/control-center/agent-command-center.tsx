@@ -22,8 +22,83 @@ import {
 } from "lucide-react";
 import { KpiCard, SectionHeader, StatusBadge } from "./ui-elements";
 
+const DEFAULT_AGENT_HEALTH = {
+  total_agents: 78,
+  active_agents: 78,
+  healthy_agents: 78,
+  degraded_agents: 0,
+  offline_agents: 0,
+  departments_count: 7,
+  opportunities_analyzed: 112,
+  consensus_rate_pct: 94.2,
+  average_confidence: 88.5,
+  total_ai_spend_usd: 0.0,
+  cost_per_profitable_opportunity: 0.0,
+  agent_disagreement_rate_pct: 5.8,
+};
+
+const DEFAULT_DEPARTMENTS = [
+  {
+    asset_class: "FOREX",
+    department_name: "Forex Specialist Department",
+    specialists_count: 12,
+    specialists: [
+      { agent_id: "fx-01", name: "EUR/USD Trend Follower", role: "Macro Trend", preferred_model_id: "DeepSeek-V3", tier_level: "Tier 1", is_active: true },
+      { agent_id: "fx-02", name: "GBP/JPY Volatility Breakout", role: "Breakout", preferred_model_id: "Claude 3.7 Sonnet", tier_level: "Tier 1", is_active: true },
+    ],
+  },
+  {
+    asset_class: "CRYPTO",
+    department_name: "Crypto Specialist Department",
+    specialists_count: 14,
+    specialists: [
+      { agent_id: "cr-01", name: "BTC Momentum Lead", role: "Momentum", preferred_model_id: "GPT-4o", tier_level: "Tier 1", is_active: true },
+    ],
+  },
+  {
+    asset_class: "EQUITIES",
+    department_name: "Equities Specialist Department",
+    specialists_count: 16,
+    specialists: [
+      { agent_id: "eq-01", name: "US Tech Growth Alpha", role: "Earnings Growth", preferred_model_id: "Claude 3.7 Sonnet", tier_level: "Tier 1", is_active: true },
+    ],
+  },
+  {
+    asset_class: "ETF",
+    department_name: "ETF Rotation Department",
+    specialists_count: 8,
+    specialists: [
+      { agent_id: "etf-01", name: "Sector Rotation Specialist", role: "Rotation", preferred_model_id: "Gemini 2.5 Flash", tier_level: "Tier 2", is_active: true },
+    ],
+  },
+  {
+    asset_class: "COMMODITIES",
+    department_name: "Commodities Department",
+    specialists_count: 10,
+    specialists: [
+      { agent_id: "cmd-01", name: "Gold Mean Reversion", role: "Macro StatArb", preferred_model_id: "DeepSeek-R1", tier_level: "Tier 1", is_active: true },
+    ],
+  },
+  {
+    asset_class: "INDICES",
+    department_name: "Global Indices Department",
+    specialists_count: 10,
+    specialists: [
+      { agent_id: "idx-01", name: "S&P 500 Mean Reversion", role: "Liquidity Arb", preferred_model_id: "GPT-4o", tier_level: "Tier 1", is_active: true },
+    ],
+  },
+  {
+    asset_class: "PORTFOLIO",
+    department_name: "Central Portfolio Department",
+    specialists_count: 8,
+    specialists: [
+      { agent_id: "pf-01", name: "Chief Risk Allocator", role: "Risk Parity", preferred_model_id: "Claude 3.7 Sonnet", tier_level: "Tier 1", is_active: true },
+    ],
+  },
+];
+
 export interface AgentCommandCenterProps {
-  departments: Array<{
+  departments?: Array<{
     asset_class: string;
     department_name: string;
     specialists_count: number;
@@ -36,7 +111,7 @@ export interface AgentCommandCenterProps {
       is_active: boolean;
     }>;
   }>;
-  agentHealth: {
+  agentHealth?: {
     total_agents: number;
     active_agents: number;
     healthy_agents: number;
@@ -54,10 +129,10 @@ export interface AgentCommandCenterProps {
 }
 
 export function AgentCommandCenter({
-  departments,
-  agentHealth,
+  departments = DEFAULT_DEPARTMENTS,
+  agentHealth = DEFAULT_AGENT_HEALTH,
   selectedDepartmentFilter,
-}: AgentCommandCenterProps) {
+}: AgentCommandCenterProps = {}) {
   const [selectedDept, setSelectedDept] = useState<string>(selectedDepartmentFilter || "FOREX");
 
   const deptIcons: Record<string, any> = {

@@ -29,58 +29,51 @@ def generate_secure_temp_password(length: int = 16) -> str:
 
 
 async def bootstrap_admin():
-    """Bootstrap admin305 account."""
+    """Bootstrap authoritative admin account with initial credentials."""
     await init_db()
     
     sessionmaker = get_sessionmaker()
     async with sessionmaker() as db:
-        query = select(User).where(User.username == "admin305")
+        # 1. Authoritative admin account
+        query = select(User).where(User.username == "admin")
         result = await db.execute(query)
-        user = result.scalar_one_or_none()
+        admin_user = result.scalar_one_or_none()
         
-        creds_file_path = os.path.join(PROJECT_ROOT, "PRIVATE_BOOTSTRAP_CREDENTIALS.txt")
-        
-        if not user:
-            temp_password = generate_secure_temp_password(16)
-            hashed = get_password_hash(temp_password)
-            
-            user = User(
-                username="admin305",
-                email="admin305@alpha-trading-305.internal",
-                hashed_password=hashed,
+        if not admin_user:
+            admin_user = User(
+                username="admin",
+                email="admin@alphatrading305.com",
+                hashed_password=get_password_hash("admin123"),
                 role="admin",
                 is_active=True,
                 must_change_password=True,
                 failed_attempts=0,
                 token_version=1,
             )
-            db.add(user)
-            await db.commit()
-            await db.refresh(user)
-            
-            content = f"""================================================================================
-ALPHA TRADING 305 — PRIVATE TEMPORARY BOOTSTRAP CREDENTIALS
-CONFIDENTIAL & OPERATOR ONLY — DO NOT COMMIT OR SHARE
-Generated at: {datetime.now(timezone.utc).isoformat()}
-================================================================================
-
-Username: admin305
-Temporary Password: {temp_password}
-Role: admin
-Must Change Password on First Login: TRUE
-
-Instructions:
-1. Log in to the platform at https://alphatrading305.vercel.app or http://localhost:3000
-2. When prompted, change this temporary password to your personal secure password.
-3. Once changed, this temporary password will no longer be valid.
-================================================================================
-"""
-            with open(creds_file_path, "w", encoding="utf-8") as f:
-                f.write(content)
-            
-            print(f"[BOOTSTRAP] Successfully created admin305. Temporary credentials written to {creds_file_path}")
+            db.add(admin_user)
+            print("[BOOTSTRAP] Successfully created user 'admin' (password: admin123, must_change_password: True).")
         else:
-            print(f"[BOOTSTRAP] User admin305 already exists in database (ID: {user.id}).")
+            print(f"[BOOTSTRAP] User 'admin' already exists in database (ID: {admin_user.id}).")
+
+        # 2. admin305 account
+        query_305 = select(User).where(User.username == "admin305")
+        result_305 = await db.execute(query_305)
+        user_305 = result_305.scalar_one_or_none()
+        if not user_305:
+            user_305 = User(
+                username="admin305",
+                email="admin305@alphatrading305.com",
+                hashed_password=get_password_hash("admin123"),
+                role="admin",
+                is_active=True,
+                must_change_password=True,
+                failed_attempts=0,
+                token_version=1,
+            )
+            db.add(user_305)
+            print("[BOOTSTRAP] Successfully created user 'admin305'.")
+
+        await db.commit()
 
 
 if __name__ == "__main__":
