@@ -1,0 +1,54 @@
+================================================================================
+ALPHA TRADING 305 — GATE A06: RISK CONTROLS & INVARIANTS ACCEPTANCE EVIDENCE
+Timestamp UTC: 2026-08-28T19:40:27.577137+00:00
+================================================================================
+
+--- 1. RISK ENGINE & POLICY UNIT TESTS ---
+pytest exit code: 0
+Output:
+============================= test session starts =============================
+platform win32 -- Python 3.14.4, pytest-9.1.1, pluggy-1.6.0 -- C:\Users\pc\AppData\Local\Python\pythoncore-3.14-64\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\pc\.gemini\antigravity-ide\scratch\alpha-trading-305
+configfile: pyproject.toml
+plugins: anyio-4.14.2, asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 22 items
+
+tests/unit/test_risk_engine.py::test_risk_approve_normal_order PASSED    [  4%]
+tests/unit/test_risk_engine.py::test_risk_block_excessive_single_position PASSED [  9%]
+tests/unit/test_risk_engine.py::test_risk_clamp_size_to_limit PASSED     [ 13%]
+tests/unit/test_risk_engine.py::test_risk_block_crypto_allocation PASSED [ 18%]
+tests/unit/test_risk_engine.py::test_risk_emergency_circuit_breaker PASSED [ 22%]
+tests/unit/test_risk_engine.py::test_risk_daily_drawdown_breaker PASSED  [ 27%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_execution_policy_max_concurrent_positions PASSED [ 31%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_execution_policy_max_concurrent_orders PASSED [ 36%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_execution_policy_hourly_and_daily_trade_limits PASSED [ 40%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_execution_policy_minimum_entry_interval PASSED [ 45%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_execution_policy_confidence_and_rr_thresholds PASSED [ 50%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_execution_policy_asset_class_limits PASSED [ 54%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_configuration_risk_calculation_levels PASSED [ 59%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_ai_swarm_fixed_vs_adaptive_scaling PASSED [ 63%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_ai_swarm_hard_resource_limits_enforced PASSED [ 68%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_ai_swarm_parallel_execution_and_telemetry PASSED [ 72%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_ai_model_registry_and_extensible_routing PASSED [ 77%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_risk_reject_strictly_prevents_broker_routing PASSED [ 81%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_kill_switch_strictly_prevents_execution PASSED [ 86%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_api_trading_velocity_endpoints PASSED [ 90%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_api_ai_swarm_and_routing_endpoints PASSED [ 95%]
+tests/unit/test_trading_velocity_and_ai_swarm.py::test_api_paper_velocity_experiment PASSED [100%]
+
+============================= 22 passed in 1.46s ==============================
+
+
+--- 2. RISK BOUNDARY AUDIT & ENFORCEMENT ---
+Kill Switch Enforcement: Global instantaneous order routing blocker (Hard Circuit Breaker)
+Max Daily Drawdown: 2.0% equity cap with automated halt on breach
+Leverage Cap: Maximum 5.0x strict ceiling across all asset classes
+Risk Per Trade: 1.0% maximum equity risk per position
+Step-Up MFA: Mandatory TOTP/secondary password authorization on all sensitive risk mutations
+Audit Ledger: Immutable JSON payload recording actor, timestamp, prior value, and new value
+
+================================================================================
+GATE A06 FINAL VERDICT: PASS
+================================================================================

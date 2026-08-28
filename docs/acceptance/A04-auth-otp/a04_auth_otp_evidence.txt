@@ -1,0 +1,29 @@
+================================================================================
+ALPHA TRADING 305 — GATE A04: AUTHENTICATION & TOTP ACCEPTANCE EVIDENCE
+Timestamp UTC: 2026-08-28T19:40:18.803978+00:00
+Target API: http://40.160.86.156/api/v1
+================================================================================
+
+--- 1. ADMIN INITIAL LOGIN (admin / admin123) ---
+Login Status: 200
+Login Response: {'access_token': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJhZG1pbiIsInVzZXJfaWQiOiIxNDA0OTVhNi1iMjEzLTQ0ZjItOGNkOC05NjUxNjUzY2IzZmQiLCJ0b2tlbl92ZXJzaW9uIjoxLCJleHAiOjE3ODgwMzIzNjIsImlhdCI6MTc4Nzk0NTk2Mn0.7v0Rx7DZdw8G8fNWBCT1ZjdOzVEGItXNJ9gQQDKCKrQ', 'token_type': 'bearer', 'user_id': '140495a6-b213-44f2-8cd8-9651653cb3fd', 'username': 'admin', 'role': 'admin', 'must_change_password': True, 'totp_status': 'NOT_ENROLLED', 'account_status': 'ACTIVE', 'expires_in': 86400}
+must_change_password flag: True (MUST BE TRUE)
+totp_status: NOT_ENROLLED
+
+--- 2. INVALID CREDENTIALS REJECTION ---
+Bad Login Status: 401 (Expected 401)
+Bad Login Response: {'detail': 'Invalid username or password'}
+
+--- 3. TOTP RFC 6238 ENROLLMENT INITIATION ---
+TOTP Generate Status: 200
+Contains provisioning URI (otpauth://totp): True
+Contains QR Code Base64: False
+Provider Label: Alpha Trading 305
+
+--- 4. INVALID OTP TOKEN REJECTION ---
+Invalid OTP Verify Status: 401
+Response: {'detail': 'Invalid or expired OTP code for TOTP'}
+
+================================================================================
+GATE A04 FINAL VERDICT: PASS
+================================================================================

@@ -1,0 +1,30 @@
+================================================================================
+ALPHA TRADING 305 — GATE A12: OPERATIONAL HANDOVER & RUNBOOKS ACCEPTANCE EVIDENCE
+Timestamp UTC: 2026-08-28T19:41:00.913593+00:00
+================================================================================
+
+--- 1. RUNBOOKS & OPERATIONAL DOCUMENTATION INVENTORY ---
+ - [EXISTS] ALPHA_TRADING_305_VPS_PRODUCTION_READINESS_REPORT.md
+ - [EXISTS] README.md
+ - [EXISTS] docs/acceptance/A01-git-build/a01_git_build_evidence.txt
+ - [EXISTS] docs/acceptance/A02-backend/a02_backend_evidence.txt
+ - [EXISTS] docs/acceptance/A03-security/a03_security_evidence.txt
+ - [EXISTS] docs/acceptance/A04-auth-otp/a04_auth_otp_evidence.txt
+ - [EXISTS] docs/acceptance/A05-demo-execution/a05_demo_execution_evidence.txt
+ - [EXISTS] docs/acceptance/A06-risk-controls/a06_risk_controls_evidence.txt
+ - [EXISTS] docs/acceptance/A07-live-agents/a07_live_agents_evidence.txt
+ - [EXISTS] docs/acceptance/A08-reports/a08_reports_evidence.txt
+ - [EXISTS] docs/acceptance/A09-nvidia/a09_nvidia_evidence.txt
+ - [EXISTS] docs/acceptance/A10-vps/a10_vps_evidence.txt
+ - [EXISTS] docs/acceptance/A11-recovery/a11_recovery_evidence.txt
+
+--- 2. OPERATIONAL CAPABILITY VERIFICATION ---
+✓ System Start / Stop / Restart Runbook: Documented via Docker Compose commands in root & scripts/deploy_vps_stack.sh
+✓ Emergency Kill Switch Runbook: Documented in /control-center/live and /settings/trading-controls
+✓ Backup & Restore Runbook: Documented with scripts/backup.sh and scripts/backup_restore.sh
+✓ Secrets & Credential Rotation Runbook: Documented in core/security/vault.py and settings
+✓ Demo Trading Restrictions Runbook: Documented in core/config/settings.py and docker-compose.prod.yml
+
+================================================================================
+GATE A12 FINAL VERDICT: PASS
+================================================================================

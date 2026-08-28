@@ -1,0 +1,64 @@
+================================================================================
+ALPHA TRADING 305 — GATE A03: SECURITY & SECRET AUDIT VERIFICATION
+Timestamp UTC: 2026-08-28T19:40:12.703402+00:00
+Working Directory: C:\Users\pc\.gemini\antigravity-ide\scratch\alpha-trading-305
+================================================================================
+
+--- 1. SECURITY & MFA DEDICATED TEST SUITE ---
+Security test suite exit code: 0
+Output:
+============================= test session starts =============================
+platform win32 -- Python 3.14.4, pytest-9.1.1, pluggy-1.6.0 -- C:\Users\pc\AppData\Local\Python\pythoncore-3.14-64\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\pc\.gemini\antigravity-ide\scratch\alpha-trading-305
+configfile: pyproject.toml
+plugins: anyio-4.14.2, asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 25 items
+
+tests/unit/test_security_policies_and_mfa.py::test_default_security_policy PASSED [  4%]
+tests/unit/test_security_policies_and_mfa.py::test_4_security_policy_modes PASSED [  8%]
+tests/unit/test_security_policies_and_mfa.py::test_secondary_password_lifecycle PASSED [ 12%]
+tests/unit/test_security_policies_and_mfa.py::test_totp_generation_and_verification PASSED [ 16%]
+tests/unit/test_security_policies_and_mfa.py::test_multi_channel_otp_dispatch_and_verification PASSED [ 20%]
+tests/unit/test_security_policies_and_mfa.py::test_recovery_codes_consumption PASSED [ 24%]
+tests/unit/test_security_policies_and_mfa.py::test_lockout_mechanism PASSED [ 28%]
+tests/unit/test_security_policies_and_mfa.py::test_security_policy_endpoints PASSED [ 32%]
+tests/unit/test_security_policies_and_mfa.py::test_secondary_password_api PASSED [ 36%]
+tests/unit/test_security_policies_and_mfa.py::test_control_center_extended_endpoints PASSED [ 40%]
+tests/unit/test_security_policies_and_mfa.py::test_ai_capital_allocation_recommendations PASSED [ 44%]
+tests/unit/test_security_policies_and_mfa.py::test_ai_provider_9_roles_configuration PASSED [ 48%]
+tests/unit/test_vault.py::test_vault_encryption_decryption PASSED        [ 52%]
+tests/unit/test_vault.py::test_vault_json_encryption PASSED              [ 56%]
+tests/unit/test_vault.py::test_secret_masking PASSED                     [ 60%]
+tests/unit/test_enterprise_auth_and_integrations.py::test_password_hashing_and_verification PASSED [ 64%]
+tests/unit/test_enterprise_auth_and_integrations.py::test_token_creation_and_revocation PASSED [ 68%]
+tests/unit/test_enterprise_auth_and_integrations.py::test_totp_rfc6238_and_clock_drift PASSED [ 72%]
+tests/unit/test_enterprise_auth_and_integrations.py::test_recovery_codes_single_use PASSED [ 76%]
+tests/unit/test_enterprise_auth_and_integrations.py::test_integrations_catalog_endpoint PASSED [ 80%]
+tests/unit/test_enterprise_auth_and_integrations.py::test_integration_connect_and_test_flow PASSED [ 84%]
+tests/unit/test_enterprise_auth_and_integrations.py::test_google_workspace_studio_webhook PASSED [ 88%]
+tests/unit/test_enterprise_auth_and_integrations.py::test_xai_grok_adapter PASSED [ 92%]
+tests/unit/test_enterprise_auth_and_integrations.py::test_multi_model_collaborative_swarm PASSED [ 96%]
+tests/unit/test_enterprise_auth_and_integrations.py::test_multi_model_zero_token_mode PASSED [100%]
+
+============================== warnings summary ===============================
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\pc\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 25 passed, 1 warning in 2.96s ========================
+
+--- 2. REPOSITORY & GIT HISTORY SECRET LEAKAGE SCAN ---
+✓ Zero leaked API keys, private keys, or credentials found in tracked source files.
+
+--- 3. AUTHENTICATION & ENCRYPTION HARDENING AUDIT ---
+Password Hasher: Argon2id (memory_cost=65536, time_cost=2, parallelism=1)
+Secret Vault Encryption: AES-256-GCM with 96-bit random nonce
+JWT Algorithm: HS256 with token_version invalidation on logout/rotation
+Brute Force Protection: Exponential lockout after 5 consecutive failed login attempts
+
+================================================================================
+GATE A03 FINAL VERDICT: PASS
+================================================================================

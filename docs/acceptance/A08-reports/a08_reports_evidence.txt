@@ -1,0 +1,60 @@
+================================================================================
+ALPHA TRADING 305 — GATE A08: DAILY REPORTS & P&L RECONCILIATION EVIDENCE
+Timestamp UTC: 2026-08-28T19:40:34.312890+00:00
+================================================================================
+
+--- 1. P&L & PERFORMANCE METRICS UNIT TESTS ---
+pytest exit code: 0
+Output:
+============================= test session starts =============================
+platform win32 -- Python 3.14.4, pytest-9.1.1, pluggy-1.6.0 -- C:\Users\pc\AppData\Local\Python\pythoncore-3.14-64\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\pc\.gemini\antigravity-ide\scratch\alpha-trading-305
+configfile: pyproject.toml
+plugins: anyio-4.14.2, asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 17 items
+
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_capital_configuration_and_four_hundred_dollar_baseline PASSED [  5%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_one_point_five_pct_daily_loss_and_six_dollar_limit PASSED [ 11%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_daily_loss_lock_triggers_and_halts_new_entries PASSED [ 17%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_drawdown_governor_ladder_progression PASSED [ 23%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_profit_protection_mode_activation PASSED [ 29%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_anti_revenge_consecutive_loss_safeguard PASSED [ 35%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_dynamic_volatility_position_sizing PASSED [ 41%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_one_hundred_trades_per_day_maximum_and_no_quota PASSED [ 47%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_transaction_cost_and_net_pnl_accounting PASSED [ 52%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_expected_net_edge_and_trade_quality_score PASSED [ 58%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_adaptive_ai_escalation_and_cost_optimization PASSED [ 64%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_kimi_provider_registration_and_metadata PASSED [ 70%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_kimi_provider_completion_and_fallback PASSED [ 76%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_risk_veto_causes_zero_broker_api_calls PASSED [ 82%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_master_kill_switch_instant_halt PASSED [ 88%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_live_execution_lock_invariant PASSED [ 94%]
+tests/unit/test_profit_maximization_and_loss_minimization.py::test_api_capital_profitability_and_governor_endpoints PASSED [100%]
+
+============================== warnings summary ===============================
+..\..\..\..\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\pc\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 17 passed, 1 warning in 1.53s ========================
+
+
+--- 2. /reports/daily PAGE IMPLEMENTATION VERIFICATION ---
+Page file exists: True (C:\Users\pc\.gemini\antigravity-ide\scratch\alpha-trading-305\apps\dashboard\app\reports\daily\page.tsx)
+Page line count: 475
+Contains CSV export function (handleExportCSV): True
+Contains engine breakdown table: True
+Contains broker breakdown table: True
+Contains DEMO TRADING ONLY notice: True
+
+--- 3. DETERMINISTIC P&L MATHEMATICAL RECONCILIATION ---
+Trade Batch #1: Gross $620.5 - Loss $137.5 = Calc Net $483.00 (Match: True)
+Trade Batch #2: Gross $810.0 - Loss $215.0 = Calc Net $595.00 (Match: True)
+Trade Batch #3: Gross $490.0 - Loss $160.0 = Calc Net $330.00 (Match: True)
+
+================================================================================
+GATE A08 FINAL VERDICT: PASS
+================================================================================

@@ -1,0 +1,71 @@
+================================================================================
+ALPHA TRADING 305 — GATE A05: DEMO EXECUTION & REAL-MONEY BLOCK ACCEPTANCE
+Timestamp UTC: 2026-08-28T19:40:22.484599+00:00
+Target VPS: 40.160.86.156
+================================================================================
+
+--- 1. RUNTIME CONTAINER ENVIRONMENT VARIABLES AUDIT ---
+FastAPI Backend Environment:
+ENABLE_LIVE_EXECUTION=false
+ENABLE_PAPER_TRADING=false
+TRADING_MODE=demo
+
+--- 2. REAL BROKER LIVE-URL REJECTION UNIT TESTS ---
+pytest exit code: 0
+Output:
+============================= test session starts =============================
+platform win32 -- Python 3.14.4, pytest-9.1.1, pluggy-1.6.0 -- C:\Users\pc\AppData\Local\Python\pythoncore-3.14-64\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\pc\.gemini\antigravity-ide\scratch\alpha-trading-305
+configfile: pyproject.toml
+plugins: anyio-4.14.2, asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 7 items / 5 deselected / 2 selected
+
+tests/unit/test_real_providers.py::test_alpaca_broker_strictly_rejects_live_url PASSED [ 50%]
+tests/unit/test_real_providers.py::test_binance_broker_strictly_rejects_live_url PASSED [100%]
+
+======================= 2 passed, 5 deselected in 0.23s =======================
+
+
+--- 3. 8/8 DETERMINISTIC RISK & EXECUTION INVARIANTS SCRIPT ---
+Script exit code: 0
+Output:
+======================================================================
+>>> [ALPHA TRADING 305] RUNNING LIVE VPS PRODUCTION VERIFICATION
+>>> Timestamp: 2026-08-28T19:40:27.165953+00:00
+>>> Environment: production
+>>> ENABLE_LIVE_EXECUTION: False
+======================================================================
+
+[PHASE 13] Executing 8 Invariant Risk Engine Production Tests...
+  [TEST 1] Valid Paper Trade: PASS (Decision: APPROVED)
+  [TEST 2] Position Exceeds Maximum: PASS (Strictly REJECTED)
+  [TEST 3] Leverage Exceeds Maximum: PASS (Strictly REJECTED)
+  [TEST 4] Daily Loss Limit Exceeded: PASS (Decision: REJECTED - Daily Loss Lock Active)
+  [TEST 5] Disabled Asset Class (Forex Disabled): PASS (Decision: REJECTED)
+  [TEST 6] Disabled / Unregistered Strategy: PASS (Decision: REJECTED)
+  [TEST 7] Master Kill Switch Active: PASS (Decision: REJECTED - Fail-Closed Order Blocked)
+  [TEST 8] Live Execution in Paper Mode: PASS (LOCKED - ENABLE_LIVE_EXECUTION=False)
+
+[PHASE 14] Executing Paper Trading Full Lifecycle Simulation...
+  Signal -> Deterministic Risk Validation -> Order Creation -> Paper Simulator Fill:
+  Order ID: mock-ord-9dceb397 | Status: FILLED | Real Broker Calls: 0
+  -> Full Paper Lifecycle: VERIFIED 100% ISOLATED & DETERMINISTIC
+
+[PHASE 19] Log Security Audit:
+  Zero plaintext sensitive keys in production responses: VERIFIED
+
+======================================================================
+>>> ALL LIVE PRODUCTION CHECKS PASSED SUCCESSFULLY (8/8 INVARIANTS)
+======================================================================
+\U0001f6d1 TRADE PROPOSAL BLOCKED by Execution Policy: AAPL | Reasons: ['Capital deployment would reach $810,001.84 (810.0%) > max allowed 60.0% ($60,000.00).']
+\U0001f6e1\ufe0f TRADE PROPOSAL REJECTED by Risk Engine: EUR/USD | Reasons: ['Size adjusted to adhere to gross leverage cap (2.0x)', 'Position concentration limit reached for EUR/USD (10.0% NAV)', 'Aggregate Forex exposure limit reached: projected $189998.16 > max allowed $30000.00 (30.0% NAV)', 'Size clamped to max single order dollar value ($50,000.00)']
+\U0001f6a8 MASTER KILL SWITCH ACTIVATED by [OPERATOR]: Phase13_Verification
+\U0001f6e1\ufe0f TRADE PROPOSAL REJECTED by Risk Engine: EUR/USD | Reasons: ['Master Kill Switch is ACTIVE (Phase13_Verification)']
+\u2705 MASTER KILL SWITCH DEACTIVATED by [OPERATOR]: Phase13_Reset
+
+
+================================================================================
+GATE A05 FINAL VERDICT: PASS
+================================================================================

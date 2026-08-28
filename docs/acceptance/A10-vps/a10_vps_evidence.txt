@@ -1,0 +1,60 @@
+================================================================================
+ALPHA TRADING 305 — GATE A10: OVH VPS INFRASTRUCTURE ACCEPTANCE EVIDENCE
+Timestamp UTC: 2026-08-28T19:40:44.968724+00:00
+Target VPS IPv4: 40.160.86.156:22
+================================================================================
+
+--- 1. SYSTEM OS & HARDWARE RESOURCES ---
+OS: PRETTY_NAME="Ubuntu 24.04.4 LTS"
+Kernel: 6.8.0-106-generic
+vCPUs: 6
+Memory:
+total        used        free      shared  buff/cache   available
+Mem:            11Gi       1.2Gi       1.2Gi        19Mi       9.3Gi        10Gi
+Swap:             0B          0B          0B
+Disk:
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        96G   18G   79G  19% /
+
+--- 2. DOCKER PRODUCTION STACK STATUS ---
+NAMES                      IMAGE                        STATUS          PORTS
+alpha_nginx_proxy          nginx:alpine                 Up 20 minutes   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp
+alpha_fastapi_backend      749d6a0-api                  Up 20 minutes   8000/tcp
+alpha_paper_orchestrator   749d6a0-paper_orchestrator   Up 20 minutes   
+alpha_postgres_db          postgres:16-alpine           Up 20 minutes   5432/tcp
+alpha_redis_queue          redis:7-alpine               Up 20 minutes   6379/tcp
+alpha_backup_service       alpine:latest                Up 20 minutes   
+alpha_market_scheduler     749d6a0-scheduler            Up 20 minutes   8000/tcp
+alpha_nextjs_dashboard     749d6a0-dashboard            Up 20 minutes   3000/tcp
+
+--- 3. UFW FIREWALL RULES & NETWORK PRIVACY ---
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), deny (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    Anywhere                   # SSH
+80/tcp                     ALLOW IN    Anywhere                   # HTTP API
+443/tcp                    ALLOW IN    Anywhere                   # HTTPS API
+5432/tcp                   DENY IN     Anywhere                   # Block Postgres
+6379/tcp                   DENY IN     Anywhere                   # Block Redis
+22/tcp (v6)                ALLOW IN    Anywhere (v6)              # SSH
+80/tcp (v6)                ALLOW IN    Anywhere (v6)              # HTTP API
+443/tcp (v6)               ALLOW IN    Anywhere (v6)              # HTTPS API
+5432/tcp (v6)              DENY IN     Anywhere (v6)              # Block Postgres
+6379/tcp (v6)              DENY IN     Anywhere (v6)              # Block Redis
+
+Port 22/tcp (SSH) Allowed: True
+Port 80/tcp (HTTP) Allowed: True
+Port 443/tcp (HTTPS) Allowed: True
+Port 5432/tcp (Postgres) Blocked from Internet: True
+Port 6379/tcp (Redis) Blocked from Internet: True
+
+--- 5. EXTERNAL HTTP HEALTH PROBE ---
+Public API Response (200): {'status': 'healthy', 'app_name': 'Alpha Trading 305', 'version': '1.0.0', 'environment': 'production', 'timestamp': '2026-08-28T19:39:57.385343+00:00', 'live_execution_enabled': False, 'components': {'api': 'healthy', 'database': 'healthy', 'redis': 'healthy', 'ai_router': 'healthy', 'paper_broker': 'healthy', 'risk_engine': 'healthy'}}
+
+================================================================================
+GATE A10 FINAL VERDICT: PASS
+================================================================================
