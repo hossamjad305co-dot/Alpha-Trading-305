@@ -11,7 +11,7 @@ HOST = "40.160.86.156"
 PORT = 22
 USER = "ubuntu"
 KEY_PATH = os.path.expanduser("~/.ssh/id_ed25519")
-COMMIT_SHA = "749d6a0"
+COMMIT_SHA = "d3e4540"
 
 def relaunch():
     client = paramiko.SSHClient()
@@ -29,9 +29,11 @@ def relaunch():
     docker rm -f $(docker ps -aq --filter "name=alpha_") 2>/dev/null || true
 
     echo ">>> Preparing release dir /opt/alpha-trading-305/releases/{COMMIT_SHA}..."
-    sudo mkdir -p /opt/alpha-trading-305/releases/{COMMIT_SHA}
-    sudo tar -xzf /tmp/alpha_release_{COMMIT_SHA}.tar.gz -C /opt/alpha-trading-305/releases/{COMMIT_SHA}
-    sudo chown -R ubuntu:ubuntu /opt/alpha-trading-305/releases/{COMMIT_SHA}
+    if [ -f /tmp/release_{COMMIT_SHA}.tar.gz ]; then
+        sudo tar -xzf /tmp/release_{COMMIT_SHA}.tar.gz -C /opt/alpha-trading-305/releases/{COMMIT_SHA}
+    elif [ -f /tmp/alpha_release_{COMMIT_SHA}.tar.gz ]; then
+        sudo tar -xzf /tmp/alpha_release_{COMMIT_SHA}.tar.gz -C /opt/alpha-trading-305/releases/{COMMIT_SHA}
+    fi
 
     cd /opt/alpha-trading-305/releases/{COMMIT_SHA}
     ln -sfn /opt/alpha-trading-305/shared/data data
