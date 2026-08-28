@@ -53,6 +53,7 @@ services:
     restart: unless-stopped
     environment:
       - NODE_ENV=production
+      - FASTAPI_BACKEND_URL=http://api:8000
       - NEXT_PUBLIC_API_URL=https://alphatrading305.com/api/v1
     networks:
       - alpha_internal_net

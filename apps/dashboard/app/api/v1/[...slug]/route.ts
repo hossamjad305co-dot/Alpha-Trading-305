@@ -11,14 +11,17 @@ import { NextRequest, NextResponse } from "next/server";
  */
 
 const getBackendBaseUrl = (): string => {
-  const envUrl = process.env.FASTAPI_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL;
-  if (envUrl && envUrl.trim()) {
+  if (process.env.FASTAPI_BACKEND_URL && process.env.FASTAPI_BACKEND_URL.trim()) {
+    return process.env.FASTAPI_BACKEND_URL.trim().replace(/\/+$/, "");
+  }
+  const envUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (envUrl && envUrl.trim() && !envUrl.includes("alphatrading305.com")) {
     return envUrl.trim().replace(/\/+$/, "");
   }
   if (process.env.NODE_ENV === "development") {
     return "http://127.0.0.1:8000";
   }
-  // Default official API domain / VPS IPv4 fallback
+  // Authoritative production VPS IPv4 fallback
   return "http://40.160.86.156";
 };
 

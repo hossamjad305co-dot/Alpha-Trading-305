@@ -121,6 +121,10 @@ def create_app() -> FastAPI:
     async def health():
         return await system.health_check()
 
+    @app.get("/ready")
+    async def ready():
+        return await system.readiness_check()
+
     return app
 
 

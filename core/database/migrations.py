@@ -67,12 +67,16 @@ async def verify_schema_integrity(engine: AsyncEngine) -> bool:
         "accounts",
         "strategies",
         "orders",
+        "trades",
         "positions",
         "risk_limits",
+        "audit_logs",
         "capital_allocation_policies",
         "forex_risk_policies",
         "agent_control_policies",
         "configuration_audit_logs",
+        "security_policies",
+        "ai_provider_policies",
     }
 
     async with engine.connect() as conn:

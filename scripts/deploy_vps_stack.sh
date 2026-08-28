@@ -12,7 +12,7 @@ SHARED_DIR="${BASE_DIR}/shared"
 RELEASES_DIR="${BASE_DIR}/releases"
 CURRENT_LINK="${BASE_DIR}/current"
 REPO_URL="https://github.com/hossamjad305co-dot/Alpha-Trading-305.git"
-BRANCH_OR_TAG="${1:-develop}"
+BRANCH_OR_TAG="${1:-deploy/vps-immutable-prod-v1}"
 
 echo "======================================================================"
 echo ">>> [ALPHA TRADING 305] Starting Automated Production VPS Deployment"

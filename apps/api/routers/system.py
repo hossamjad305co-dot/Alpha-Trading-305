@@ -35,6 +35,44 @@ async def health_check() -> Dict[str, Any]:
     }
 
 
+@router.get("/ready")
+@router.get("/system/ready")
+async def readiness_check() -> Dict[str, Any]:
+    """Readiness probe checking database connectivity, cache state, and risk engine."""
+    from core.database.session import get_engine
+    from core.risk.kill_switch import kill_switch
+    from sqlalchemy import text
+    from fastapi import HTTPException
+
+    settings = get_settings()
+    cache = get_cache()
+
+    db_status = "unhealthy"
+    try:
+        engine = get_engine()
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+            db_status = "ready"
+    except Exception as e:
+        db_status = f"unavailable: {e}"
+
+    is_ready = db_status == "ready"
+    response = {
+        "status": "ready" if is_ready else "not_ready",
+        "app_name": settings.APP_NAME,
+        "version": settings.APP_VERSION,
+        "environment": settings.APP_ENV,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "database": db_status,
+        "redis": "ready" if cache.is_redis_online else "in_memory_fallback",
+        "live_execution_enabled": settings.ENABLE_LIVE_EXECUTION,
+        "kill_switch_active": kill_switch.is_active,
+    }
+    if not is_ready:
+        raise HTTPException(status_code=503, detail=response)
+    return response
+
+
 @router.get("/audit/logs")
 async def get_audit_logs() -> List[Dict[str, Any]]:
     """Return immutable system audit log entries."""

@@ -32,11 +32,12 @@ class OrderManager:
         risk_engine_instance: Optional[DeterministicRiskEngine] = None,
         broker_instance: Optional[MockBroker] = None,
         execution_policy_instance: Optional[Any] = None,
+        execution_policy: Optional[Any] = None,
     ):
         from core.execution.execution_policy import get_execution_policy_engine
         self.risk_engine = risk_engine_instance or risk_engine
         self.broker = broker_instance or mock_broker
-        self.execution_policy = execution_policy_instance or get_execution_policy_engine()
+        self.execution_policy = execution_policy_instance or execution_policy or get_execution_policy_engine()
         self.orders: Dict[str, Dict[str, Any]] = {}
         self.executed_trades_count: int = 0
         self.rejected_proposals_count: int = 0

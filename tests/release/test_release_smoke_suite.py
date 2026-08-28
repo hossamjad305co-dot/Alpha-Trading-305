@@ -75,12 +75,18 @@ def run_full_release_verification():
             valid = await verify_schema_integrity(engine)
             return applied, valid
             
-        applied_versions, schema_valid = asyncio.run(do_migration())
+        import concurrent.futures
+        
+        def run_async_isolated(coro):
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                return executor.submit(asyncio.run, coro).result()
+            
+        applied_versions, schema_valid = run_async_isolated(do_migration())
         print(f"  Applied migration versions: {applied_versions}")
         print(f"  Schema integrity check: {schema_valid}")
         assert schema_valid is True
         assert len(applied_versions) >= 2
-        asyncio.run(engine.dispose())
+        run_async_isolated(engine.dispose())
         print("  -> Migration & table generation: VERIFIED CLEAN")
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
@@ -174,8 +180,17 @@ def run_full_release_verification():
     # 6. Kill Switch Smoke Test
     # --------------------------------------------------------------------------
     print("\n[CHECK 6/6] Kill Switch Order Block & Reset Test:")
+    from core.capital.capital_manager import CapitalManager
+    from core.capital.drawdown_governor import DrawdownGovernor
+    from core.execution.execution_policy import ExecutionPolicyEngine
+    from core.schemas.execution_policy import TradingVelocityConfig
+
+    CapitalManager._instance = None
+    DrawdownGovernor._instance = None
     broker = MockBroker()
-    mgr = OrderManager(broker_instance=broker)
+    clean_risk = DeterministicRiskEngine()
+    exec_policy = ExecutionPolicyEngine(TradingVelocityConfig(min_entry_interval_sec=0))
+    mgr = OrderManager(broker_instance=broker, risk_engine_instance=clean_risk, execution_policy=exec_policy)
     portfolio = PortfolioState(total_equity=10000.0, cash_balance=10000.0, margin_available=10000.0)
     proposal = TradeProposal(
         symbol="EUR/USD", side=ProposalSide.BUY, order_type=ProposalOrderType.MARKET,
@@ -198,7 +213,7 @@ def run_full_release_verification():
     
     # 4. Try submitting trade in normal paper mode -> approved
     res_trade_resumed = mgr.submit_proposal(proposal, portfolio, market_price=1.10)
-    assert res_trade_resumed["success"] is True
+    assert res_trade_resumed["success"] is True, f"Failed trade resume: {res_trade_resumed}"
     assert len(broker.orders) == 1
     print("  Kill switch reset -> Normal PAPER operation resumed -> Order executed in paper simulator")
 
@@ -207,5 +222,11 @@ def run_full_release_verification():
     print("==================================================")
 
 
+def test_release_smoke_suite():
+    """Pytest test case executing the complete release verification suite."""
+    run_full_release_verification()
+
+
 if __name__ == "__main__":
     run_full_release_verification()
+
