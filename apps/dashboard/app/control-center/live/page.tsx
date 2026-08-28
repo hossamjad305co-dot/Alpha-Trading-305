@@ -29,6 +29,7 @@ import {
 import { TopStatusBar } from "@/components/navigation/top-status-bar";
 import { MainSidebar } from "@/components/navigation/main-sidebar";
 import { useLanguage } from "@/lib/i18n";
+import { UnifiedAICommandCenter } from "@/components/control-center/unified-ai-command-center";
 
 interface AgentStatusItem {
   id: string;
@@ -348,6 +349,9 @@ export default function LiveControlCenterPage() {
               <div className="text-[10px] text-slate-400 font-mono mt-1">Max 5x Leverage • 1% Trade Cap</div>
             </div>
           </div>
+
+          {/* Unified AI Trading Command Center (166 Specialist Swarm) */}
+          <UnifiedAICommandCenter />
 
           {/* SECTION 1: Active Agents Grid */}
           <div className="p-6 bg-slate-900/90 border border-slate-800 rounded-2xl shadow-xl space-y-4">

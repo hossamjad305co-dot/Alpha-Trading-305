@@ -65,7 +65,7 @@ import { InvestmentThesisPanel } from "@/components/control-center/investment-th
 import { ModelRouting } from "@/components/control-center/model-routing";
 import { AIOperations } from "@/components/control-center/ai-operations";
 import { AIKeysPoolPanel } from "@/components/control-center/ai-keys-pool-panel";
-import { AgentCommandCenter } from "@/components/control-center/agent-command-center";
+import { UnifiedAICommandCenter } from "@/components/control-center/unified-ai-command-center";
 import { TradeDecisions } from "@/components/control-center/trade-decisions";
 import { RiskGovernor } from "@/components/control-center/risk-governor";
 import { ProfitabilityPanel } from "@/components/control-center/profitability-panel";
@@ -97,7 +97,7 @@ export default function OwnerControlCenterPage() {
   const [activeSection, setActiveSection] = useState<TopLevelSection>("home");
   const [tradingSubTab, setTradingSubTab] = useState<"engine" | "velocity" | "paper" | "live_gate">("engine");
   const [investmentSubTab, setInvestmentSubTab] = useState<"engine" | "capital" | "theses">("capital");
-  const [aiSubTab, setAiSubTab] = useState<"overview" | "models" | "pool" | "agents" | "decisions">("models");
+  const [aiSubTab, setAiSubTab] = useState<"agents" | "models" | "overview" | "pool" | "decisions">("agents");
   const [brokersSubTab, setBrokersSubTab] = useState<"gateways" | "vault" | "watchdogs">("gateways");
   const [riskSubTab, setRiskSubTab] = useState<"governor" | "profitability">("governor");
   const [settingsSubTab, setSettingsSubTab] = useState<"general" | "notifications">("general");
@@ -458,10 +458,10 @@ export default function OwnerControlCenterPage() {
                   })}
                 </div>
 
+                {aiSubTab === "agents" && <UnifiedAICommandCenter />}
                 {aiSubTab === "models" && <ModelRouting />}
-                {aiSubTab === "overview" && <AIOperations />}
+                {aiSubTab === "overview" && <UnifiedAICommandCenter />}
                 {aiSubTab === "pool" && <AIKeysPoolPanel />}
-                {aiSubTab === "agents" && <AgentCommandCenter />}
                 {aiSubTab === "decisions" && <TradeDecisions />}
               </div>
             )}

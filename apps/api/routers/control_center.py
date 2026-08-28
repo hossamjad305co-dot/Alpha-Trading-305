@@ -2288,25 +2288,18 @@ async def get_control_center_audit_logs():
 
 @router.get("/agents")
 async def get_all_specialist_agents():
-    """Retrieve all specialist agents across all 7 asset-class departments."""
-    from ai.departments.agent_council import get_agent_council
-    council = get_agent_council()
-    agents = []
-    for dept in council.list_all_departments():
-        for sp in dept.list_specialists():
-            agents.append({
-                "agent_id": sp.agent_id,
-                "name": sp.name,
-                "role": sp.role,
-                "asset_class": sp.asset_class,
-                "description": sp.description,
-                "preferred_model_id": sp.preferred_model_id,
-                "tier_level": sp.tier_level,
-                "is_active": sp.is_active,
-                "total_evaluations": sp.total_evaluations,
-                "total_cost_usd": sp.total_cost_usd,
-            })
-    return agents
+    """Retrieve all 166 specialist agents with deterministic coding and topology."""
+    from core.agents.registry_service import get_agent_registry_service
+    svc = get_agent_registry_service()
+    return [a.model_dump() for a in svc.list_all_agents()]
+
+
+@router.get("/agents/topology")
+async def get_agents_topology():
+    """Retrieve full 166-agent network topology graph for Command Center Flow Map."""
+    from core.agents.registry_service import get_agent_registry_service
+    svc = get_agent_registry_service()
+    return svc.get_topology_graph().model_dump()
 
 
 @router.get("/agents/health")
@@ -2322,7 +2315,6 @@ async def get_council_consensus_latest():
     """Retrieve latest multi-agent council consensus simulation."""
     from ai.departments.agent_council import get_agent_council
     council = get_agent_council()
-    # Sample evaluation simulation
     sample_data = {
         "symbol": "EURUSD",
         "asset_class": "FOREX",
@@ -2338,6 +2330,8 @@ async def get_council_consensus_latest():
 async def list_agent_departments():
     """Retrieve all 13 specialist departments (12 market departments + 1 central portfolio department)."""
     from ai.departments.agent_council import get_agent_council
+    from core.agents.registry_service import get_agent_registry_service
+    svc = get_agent_registry_service()
     council = get_agent_council()
     depts = []
     for dept in council.list_all_departments():
@@ -2351,7 +2345,7 @@ async def list_agent_departments():
             "asset_class": asset_class,
             "specialist_count": len(specs),
             "specialists": [
-                {
+                svc.get_agent_by_code_or_id(s.agent_id).model_dump() if svc.get_agent_by_code_or_id(s.agent_id) else {
                     "agent_id": s.agent_id,
                     "name": s.name,
                     "role": s.role,
@@ -2367,25 +2361,13 @@ async def list_agent_departments():
 
 @router.get("/agents/{agent_id}")
 async def get_agent_details(agent_id: str):
-    """Retrieve configuration and status for a single specialist agent."""
-    from ai.departments.agent_council import get_agent_council
-    council = get_agent_council()
-    for dept in council.list_all_departments():
-        sp = dept.get_specialist(agent_id)
-        if sp:
-            return {
-                "agent_id": sp.agent_id,
-                "name": sp.name,
-                "role": sp.role,
-                "asset_class": sp.asset_class,
-                "description": sp.description,
-                "preferred_model_id": sp.preferred_model_id,
-                "tier_level": sp.tier_level,
-                "is_active": sp.is_active,
-                "total_evaluations": sp.total_evaluations,
-                "total_cost_usd": sp.total_cost_usd,
-            }
-    return {"error": f"Agent '{agent_id}' not found in any department", "agent_id": agent_id}
+    """Retrieve configuration, decision, performance, and relations for a specialist agent."""
+    from core.agents.registry_service import get_agent_registry_service
+    svc = get_agent_registry_service()
+    agent = svc.get_agent_by_code_or_id(agent_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail=f"Agent '{agent_id}' not found in registry.")
+    return agent.model_dump()
 
 
 @router.get("/agents/{agent_id}/decisions")

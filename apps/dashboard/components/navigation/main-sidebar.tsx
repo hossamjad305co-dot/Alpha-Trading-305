@@ -15,19 +15,19 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  { id: "control-center", href: "/control-center", labelEn: "AI Command Center", labelAr: "غرفة التحكم الذكية (166)", icon: "🛡️", badge: "166 Swarm" },
   { id: "overview", href: "/overview", labelEn: "Overview", labelAr: "نظرة عامة والتحكم", icon: "📊" },
   { id: "trading", href: "/trading", labelEn: "Trading & Orders", labelAr: "التداول والأوامر", icon: "⚡", badge: "Paper" },
+  { id: "accounts", href: "/trading/accounts", labelEn: "Trading Accounts", labelAr: "حسابات التداول والوسطاء", icon: "📻", badge: "Demo" },
+  { id: "reports-daily", href: "/reports/daily", labelEn: "Daily Reports & P&L", labelAr: "التقارير وسجل الأرباح", icon: "📑", badge: "Ledger" },
   { id: "markets", href: "/markets", labelEn: "Markets & Data", labelAr: "الأسواق والبيانات", icon: "📈" },
   { id: "engines", href: "/engines", labelEn: "12 Market Engines", labelAr: "محركات الأسواق (12)", icon: "⚙️", badge: "12 Act" },
   { id: "opportunities", href: "/opportunities", labelEn: "Net Opportunities", labelAr: "مصفوفة الفرص الصافية", icon: "🎯", badge: "Net" },
-  { id: "ai-lab", href: "/ai-lab", labelEn: "AI Lab & Registry", labelAr: "مختبر الذكاء والنماذج", icon: "🧠", badge: "GPT-5.6" },
+  { id: "ai-lab", href: "/ai-lab", labelEn: "AI Lab & Registry", labelAr: "مختبر الذكاء والنماذج", icon: "🧠", badge: "NVIDIA" },
   { id: "integrations", href: "/integrations", labelEn: "Integrations & Brokers", labelAr: "الوسطاء والتكاملات", icon: "🔌" },
   { id: "infrastructure", href: "/infrastructure", labelEn: "Servers & VPS", labelAr: "السيرفرات والشبكة", icon: "🖥️" },
-  { id: "security", href: "/security", labelEn: "Security & MFA", labelAr: "الأمان والمصادقة", icon: "🛡️" },
-  { id: "operations", href: "/operations", labelEn: "Operations & Tasks", labelAr: "العمليات والمراقبة", icon: "🛠️", badge: "Live" },
-  { id: "reports", href: "/reports", labelEn: "Reports & Audit", labelAr: "التقارير وسجل التدقيق", icon: "📑" },
-  { id: "settings", href: "/settings", labelEn: "Settings & Prefs", labelAr: "الإعدادات العامة", icon: "🔧" },
-  { id: "setup", href: "/setup", labelEn: "VPS Deployment Guide", labelAr: "دليل إعداد ونشر VPS", icon: "🚀" },
+  { id: "security", href: "/security", labelEn: "Security & MFA", labelAr: "الأمان والمصادقة", icon: "🔒" },
+  { id: "settings", href: "/settings/trading-controls", labelEn: "Trading Controls", labelAr: "ضوابط التداول والمخاطر", icon: "🎛️" },
 ];
 
 export const MainSidebar: React.FC = () => {
