@@ -99,27 +99,84 @@ def run_e2e():
         assert r_reset.status_code == 200, "Kill switch deactivation failed"
         assert r_reset.json().get("kill_switch_active") is False
 
-    # 9. Broker Registry Query
-    print("\n[9/10] Testing Unified Broker Registry (/brokers)...")
+    # 9. 166-Agent Swarm Registry & Topology Verification
+    print("\n[9/12] Testing 166-Agent Architecture & Topology Endpoints...")
     with httpx.Client(timeout=10.0) as client:
-        r_brokers = client.get(f"{API_BASE}/brokers", headers=headers)
-        print(f"       Brokers Query Status: {r_brokers.status_code}")
-        assert r_brokers.status_code == 200, "Brokers query failed"
-        brokers_list = r_brokers.json()
-        print(f"       Registered Brokers Count: {len(brokers_list)}")
-        print(f"       Sample Broker: {brokers_list[0] if brokers_list else 'None'}")
+        r_agents = client.get(f"{API_BASE}/control-center/agents", headers=headers)
+        print(f"       Agents Query Status: {r_agents.status_code}")
+        assert r_agents.status_code == 200, "Agents query failed"
+        agents_list = r_agents.json()
+        print(f"       Total Specialist Agents Count: {len(agents_list)}")
+        assert len(agents_list) == 166, f"Expected 166 agents, got {len(agents_list)}"
+        print(f"       Sample Agent Node: {agents_list[0]['agent_code']} - {agents_list[0]['name']} (Layer: {agents_list[0]['layer']})")
+        print(f"       Sample Agent 166: {agents_list[165]['agent_code']} - {agents_list[165]['name']}")
 
-    # 10. Public Dashboard Route Check
-    print("\n[10/10] Verifying Next.js Dashboard Frontend Routes via Nginx...")
+        r_top = client.get(f"{API_BASE}/control-center/agents/topology", headers=headers)
+        print(f"       Topology Graph Status: {r_top.status_code}")
+        assert r_top.status_code == 200, "Topology query failed"
+        top_data = r_top.json()
+        print(f"       Topology Graph Nodes: {len(top_data.get('nodes', []))} | Edges: {len(top_data.get('edges', []))}")
+        assert len(top_data.get("nodes", [])) == 166
+
+    # 10. Demo Trading Accounts API
+    print("\n[10/12] Testing Demo Trading Accounts & Broker Gateways API...")
     with httpx.Client(timeout=10.0) as client:
-        r = client.get(f"http://{HOST}/login")
-        print(f"        /login HTTP Status: {r.status_code}")
-        r_live = client.get(f"http://{HOST}/control-center/live")
-        print(f"        /control-center/live HTTP Status: {r_live.status_code}")
-        r_rep = client.get(f"http://{HOST}/reports/daily")
-        print(f"        /reports/daily HTTP Status: {r_rep.status_code}")
-        r_ctrl = client.get(f"http://{HOST}/settings/trading-controls")
-        print(f"        /settings/trading-controls HTTP Status: {r_ctrl.status_code}")
+        r_acc = client.get(f"{API_BASE}/accounts", headers=headers)
+        print(f"       Accounts Query Status: {r_acc.status_code}")
+        assert r_acc.status_code == 200, "Accounts query failed"
+        acc_list = r_acc.json()
+        print(f"       Active Demo Accounts Count: {len(acc_list)}")
+
+    # 11. Password Change & Invalidation Lifecycle
+    print("\n[11/12] Testing Password Change & Session Invalidation...")
+    with httpx.Client(timeout=10.0) as client:
+        # Change password to new password
+        r_cp = client.post(
+            f"{API_BASE}/auth/change-password",
+            headers=headers,
+            json={"current_password": "admin123", "new_password": "AlphaProd2026!Secure"}
+        )
+        print(f"       Change Password Status: {r_cp.status_code}")
+        assert r_cp.status_code == 200, f"Password change failed: {r_cp.text}"
+
+        # Verify old password is now rejected
+        r_old = client.post(f"{API_BASE}/auth/login", json={"username": "admin", "password": "admin123"})
+        print(f"       Old Password Login Status: {r_old.status_code} (Expected 401)")
+        assert r_old.status_code == 401
+
+        # Verify new password is now accepted
+        r_new = client.post(f"{API_BASE}/auth/login", json={"username": "admin", "password": "AlphaProd2026!Secure"})
+        print(f"       New Password Login Status: {r_new.status_code} (Expected 200)")
+        assert r_new.status_code == 200
+        new_token = r_new.json()["access_token"]
+        assert r_new.json().get("must_change_password") is False
+
+        # Reset password back to admin123 for idempotent test runner
+        headers_new = {"Authorization": f"Bearer {new_token}"}
+        r_reset = client.post(
+            f"{API_BASE}/auth/change-password",
+            headers=headers_new,
+            json={"current_password": "AlphaProd2026!Secure", "new_password": "admin123"}
+        )
+        assert r_reset.status_code == 200
+        print(f"       Password reset back for idempotent operational testing: 200 OK")
+
+    # 12. Public Dashboard Route Check
+    print("\n[12/12] Verifying Next.js Dashboard Frontend Routes via Nginx...")
+    with httpx.Client(timeout=10.0) as client:
+        routes = [
+            "/login",
+            "/control-center",
+            "/control-center/live",
+            "/trading/accounts",
+            "/reports/daily",
+            "/settings/trading-controls",
+            "/trading",
+        ]
+        for route in routes:
+            r = client.get(f"http://{HOST}{route}")
+            print(f"        {route.ljust(30)} HTTP Status: {r.status_code}")
+            assert r.status_code == 200, f"Route {route} failed: {r.status_code}"
 
     print("\n" + "=" * 80)
     print(">>> LIVE PRODUCTION E2E ACCEPTANCE: 100% SUCCESSFUL <<<")
