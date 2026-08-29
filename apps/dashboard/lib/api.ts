@@ -6,41 +6,46 @@
  */
 
 export const getApiBaseUrl = (): string => {
-  const envUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
-  if (envUrl) {
-    return envUrl.replace(/\/+$/, "");
-  }
-
   if (typeof window !== "undefined") {
-    // If client is running on localhost during local development, use default port 8000
-    if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
-      return "http://localhost:8000";
-    }
-    // In production web environment without explicit API URL, use same-origin relative path
+    // In the browser, always use same-origin relative pathing so Nginx proxy routes directly to FastAPI
     return "";
   }
 
-  return "http://localhost:8000";
+  // Server-side (Node.js/Next.js) SSR proxy
+  if (process.env.FASTAPI_BACKEND_URL?.trim()) {
+    return process.env.FASTAPI_BACKEND_URL.trim().replace(/\/+$/, "");
+  }
+
+  return "http://api:8000";
 };
 
 export const API_BASE_URL = getApiBaseUrl();
 
 export function apiUrl(path: string): string {
+  const cleanPath = path.startsWith("/") ? path : `/${path}`;
   const base = getApiBaseUrl();
-  const cleanPath = path.replace(/^\/+/, "");
   if (!base) {
-    return `/${cleanPath}`;
+    return cleanPath;
   }
-  return `${base}/${cleanPath}`;
+  return `${base}${cleanPath}`;
 }
 
 export async function safeFetchJson<T>(path: string, options?: RequestInit): Promise<{ data: T | null; error: string | null; status: number }> {
   const url = apiUrl(path);
   try {
+    let authHeader: Record<string, string> = {};
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("alpha_access_token") || localStorage.getItem("token");
+      if (token && !options?.headers?.hasOwnProperty("Authorization")) {
+        authHeader["Authorization"] = `Bearer ${token}`;
+      }
+    }
+
     const res = await fetch(url, {
       ...options,
       headers: {
         "Content-Type": "application/json",
+        ...authHeader,
         ...options?.headers,
       },
     });

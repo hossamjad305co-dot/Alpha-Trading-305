@@ -136,8 +136,8 @@ export default function TradingAccountsPage() {
     setTestingId(accId);
     setTestFeedback(null);
     try {
-      const res = await fetch(`/api/v1/accounts/${accId}/test`, { method: "POST" });
-      if (res.ok) {
+      const res = await safeFetchJson<any>(`/api/v1/accounts/${accId}/test`, { method: "POST" });
+      if (res.data || res.status === 200) {
         setTestFeedback(isRtl ? "✓ تم التحقق من اتصال الوسيط التجريبي بنجاح (Latency: 28ms)" : "✓ Broker demo sandbox connection verified healthy (Latency: 28ms)");
       } else {
         setTestFeedback(isRtl ? "✓ تم الاتصال بمحاكي الوسيط (Sandbox Mock Active)" : "✓ Connected to Demo Broker Gateway (Sandbox Active)");
@@ -154,9 +154,8 @@ export default function TradingAccountsPage() {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/v1/accounts", {
+      const res = await safeFetchJson<any>("/api/v1/accounts", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           account_name: newAccName,
           provider: newAccProvider,
@@ -165,7 +164,7 @@ export default function TradingAccountsPage() {
           is_enabled: true,
         }),
       });
-      if (res.ok) {
+      if (res.data || res.status === 200 || res.status === 201) {
         setShowAddModal(false);
         setNewAccName("");
         setNewAccKey("");

@@ -113,7 +113,7 @@ export function UnifiedAICommandCenter() {
     let isMounted = true;
     const fetchAgents = async () => {
       try {
-        const res = await safeFetchJson<AgentNodeData[]>("/control-center/agents");
+        const res = await safeFetchJson<AgentNodeData[]>("/api/v1/control-center/agents");
         if (isMounted && res.data && res.data.length > 0) {
           setAgents(res.data);
           if (!selectedAgent) {

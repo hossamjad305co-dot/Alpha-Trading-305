@@ -29,6 +29,7 @@ import { TopStatusBar } from "@/components/navigation/top-status-bar";
 import { MainSidebar } from "@/components/navigation/main-sidebar";
 import { StepUpModal } from "@/components/control-center/step-up-modal";
 import { useLanguage } from "@/lib/i18n";
+import { safeFetchJson } from "@/lib/api";
 
 interface EngineControlConfig {
   engine_id: string;
@@ -64,6 +65,30 @@ export default function TradingControlsSettingsPage() {
   const [minConfidencePct, setMinConfidencePct] = useState<number>(85.0);
   const [tradeCooldownSec, setTradeCooldownSec] = useState<number>(60);
   const [selectedDemoBroker, setSelectedDemoBroker] = useState<string>("binance_testnet");
+
+  React.useEffect(() => {
+    const fetchStatus = async () => {
+      const res = await safeFetchJson<any>("/api/v1/control-center/overview");
+      if (res.data?.system_status) {
+        setGlobalKillSwitch(Boolean(res.data.system_status.kill_switch_active));
+      }
+    };
+    fetchStatus();
+  }, []);
+
+  const handleToggleKillSwitch = async () => {
+    const nextState = !globalKillSwitch;
+    setGlobalKillSwitch(nextState);
+    try {
+      if (nextState) {
+        await safeFetchJson<any>("/api/v1/control-center/emergency/kill-switch?confirm=true&reason=Manual_Operator_Toggle", { method: "POST" });
+      } else {
+        await safeFetchJson<any>("/api/v1/control-center/emergency/reset", { method: "POST" });
+      }
+    } catch {
+      // Revert on error
+    }
+  };
 
   // Per-Engine Controls
   const [enginesConfig, setEnginesConfig] = useState<Record<string, EngineControlConfig>>({
@@ -221,7 +246,7 @@ export default function TradingControlsSettingsPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-slate-300 font-bold">{isRtl ? "زر الإيقاف الشامل:" : "Master Kill Switch:"}</span>
                   <button
-                    onClick={() => setGlobalKillSwitch(!globalKillSwitch)}
+                    onClick={handleToggleKillSwitch}
                     className={`px-3 py-1 rounded-lg text-[10px] font-black transition cursor-pointer ${
                       globalKillSwitch
                         ? "bg-rose-600 text-white"

@@ -21,8 +21,8 @@ const getBackendBaseUrl = (): string => {
   if (process.env.NODE_ENV === "development") {
     return "http://127.0.0.1:8000";
   }
-  // Authoritative production VPS IPv4 fallback
-  return "http://40.160.86.156";
+  // Authoritative internal Docker network address
+  return "http://api:8000";
 };
 
 
