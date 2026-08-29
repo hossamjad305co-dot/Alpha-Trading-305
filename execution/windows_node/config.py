@@ -20,6 +20,7 @@ class WindowsNodeConfig(BaseModel):
     heartbeat_interval_sec: float = Field(default=5.0)
     command_secret: str = Field(default_factory=lambda: os.getenv("MT5_COMMAND_SECRET", "alpha_mt5_bridge_secret_305"))
     environment: str = Field(default_factory=lambda: os.getenv("MT5_ENVIRONMENT", "DEMO"))  # DEMO | LIVE
+    authorized_accounts: dict = Field(default_factory=dict)  # account_id -> {server, environment, terminal_session_id}
 
     def get_ws_endpoint(self) -> str:
         if self.vps_ws_url:

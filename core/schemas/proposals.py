@@ -36,7 +36,12 @@ class TradeProposal(BaseModel):
 
     proposal_id: str = Field(default_factory=lambda: f"prop-{uuid.uuid4().hex[:12]}", description="Unique proposal identifier")
     strategy_id: str = Field(..., description="Registered strategy identifier (e.g. strat-trend-01)")
-    account_id: str = Field(default="acc-main-default", description="Target account identifier")
+    account_id: Optional[str] = Field(default=None, description="Explicit target account identifier e.g. ACC-MT5-001")
+    broker_id: Optional[str] = Field(default=None, description="Explicit target broker identifier e.g. MT5, BINANCE")
+    environment: Optional[str] = Field(default="DEMO", description="Target environment: DEMO | SANDBOX | LIVE")
+    agent_code: Optional[str] = Field(default=None, description="Originating agent code e.g. FX-MAC-001")
+    execution_node_id: Optional[str] = Field(default=None, description="Target execution node ID e.g. MT5-WIN-001")
+    terminal_session_id: Optional[str] = Field(default=None, description="Target terminal session ID e.g. MT5_SESSION_01")
     symbol: str = Field(..., description="Normalized asset symbol e.g. AAPL, BTC/USDT, EUR/USD")
     asset_class: str = Field(default="EQUITY", description="EQUITY | ETF | CRYPTO | FX | COMMODITY")
     sector: Optional[str] = Field(default=None, description="Asset sector categorization")

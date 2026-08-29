@@ -65,10 +65,14 @@ class ProviderDefinition(BaseModel):
 class AccountCreateRequest(BaseModel):
     """Request payload to create a new provider/broker account."""
     account_name: str = Field(..., min_length=2, max_length=64, description="User-friendly name, e.g. 'My OANDA Demo'")
-    provider: str = Field(..., description="Provider identifier (e.g. oanda, ibkr, binance, openai)")
+    provider: str = Field(..., description="Provider identifier (e.g. oanda, ibkr, binance, mt5, openai)")
     environment: str = Field(default="DEMO", description="DEMO | PAPER | TESTNET | SANDBOX | LIVE")
     account_type: str = Field(default="paper", description="paper | live")
     currency: str = Field(default="USD", description="Base currency (USD, EUR, GBP, BTC, USDT)")
+    server: Optional[str] = Field(default=None, description="Broker server name (e.g. ICMarkets-Live, MetaQuotes-Demo)")
+    execution_node_id: Optional[str] = Field(default=None, description="Assigned Execution Node ID (e.g. MT5-WIN-001)")
+    terminal_session_id: Optional[str] = Field(default=None, description="Assigned MT5 Terminal / Session ID (e.g. MT5_SESSION_01)")
+    trading_permissions: List[str] = Field(default_factory=lambda: ["SPOT", "FOREX", "CFD"], description="Allowed trading permissions")
     credentials: Dict[str, Any] = Field(..., description="Raw field key-value pairs (encrypted immediately in vault)")
     is_enabled: bool = True
 
@@ -79,6 +83,10 @@ class AccountUpdateRequest(BaseModel):
     environment: Optional[str] = None
     account_type: Optional[str] = None
     currency: Optional[str] = None
+    server: Optional[str] = None
+    execution_node_id: Optional[str] = None
+    terminal_session_id: Optional[str] = None
+    trading_permissions: Optional[List[str]] = None
     credentials: Optional[Dict[str, Any]] = None
     is_enabled: Optional[bool] = None
 
@@ -102,6 +110,11 @@ class AccountResponse(BaseModel):
     environment: str
     account_type: str
     currency: str
+    server: Optional[str] = None
+    execution_node_id: Optional[str] = None
+    terminal_session_id: Optional[str] = None
+    trading_permissions: List[str] = Field(default_factory=list)
+    live_status: str = "NOT_ACTIVATED"
     masked_identifier: str = "••••••••"
     masked_credentials: Dict[str, str] = Field(default_factory=dict)
     is_enabled: bool

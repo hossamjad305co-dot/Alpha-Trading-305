@@ -107,12 +107,15 @@ class MT5WindowsExecutionNode:
         return hmac.compare_digest(sig, expected_sig)
 
     async def execute_command(self, cmd: Dict[str, Any]) -> Dict[str, Any]:
-        """Dispatch validated execution command directly to local MT5 terminal."""
+        """Dispatch validated execution command directly to local MT5 terminal with strict authorization."""
         action = cmd.get("action", "").upper()
         payload = cmd.get("payload", {})
         target_dev = cmd.get("device_id", "")
+        target_acc = cmd.get("account_id", "")
+        cmd_env = (cmd.get("environment") or payload.get("environment") or self.config.environment).upper()
+        target_terminal_session = cmd.get("terminal_session_id") or payload.get("terminal_session_id")
 
-        # Target device check
+        # 1. Target device check
         if target_dev and target_dev.upper() != self.config.device_id.upper():
             return {
                 "success": False,
@@ -120,12 +123,40 @@ class MT5WindowsExecutionNode:
                 "error": f"Command addressed to '{target_dev}' but current node is '{self.config.device_id}'",
             }
 
-        # Expiry & Duplicate check
+        # 2. Multi-Account Authorization Check
+        if self.config.authorized_accounts and target_acc:
+            if target_acc not in self.config.authorized_accounts:
+                return {
+                    "success": False,
+                    "status": "ACCOUNT_UNAUTHORIZED_ON_NODE",
+                    "error": f"Account '{target_acc}' is not authorized on execution node '{self.config.device_id}'.",
+                }
+            acc_spec = self.config.authorized_accounts[target_acc]
+            
+            # Environment Isolation Check
+            acc_env = acc_spec.get("environment", "DEMO").upper()
+            if cmd_env != acc_env:
+                return {
+                    "success": False,
+                    "status": "ENVIRONMENT_MISMATCH_REJECTED",
+                    "error": f"Environment mismatch: command environment '{cmd_env}' does not match account environment '{acc_env}'.",
+                }
+
+            # Terminal / Session Isolation Check
+            mapped_session = acc_spec.get("terminal_session_id")
+            if target_terminal_session and mapped_session and target_terminal_session != mapped_session:
+                return {
+                    "success": False,
+                    "status": "TERMINAL_SESSION_MISMATCH",
+                    "error": f"Terminal session mismatch: command targeted session '{target_terminal_session}' but account '{target_acc}' is mapped to session '{mapped_session}'.",
+                }
+
+        # 3. Expiry & Duplicate check
         is_invalid, reason = self._is_duplicate_or_expired(cmd)
         if is_invalid:
             return {"success": False, "status": reason.split(":")[0], "error": reason}
 
-        # Signature verification
+        # 4. Signature verification
         if not self._verify_signature(cmd):
             return {
                 "success": False,
@@ -133,7 +164,7 @@ class MT5WindowsExecutionNode:
                 "error": "Invalid command cryptographic signature.",
             }
 
-        # Action routing
+        # 5. Action routing
         if action == "PING":
             return {"success": True, "status": "PONG", "echo": payload}
 

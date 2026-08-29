@@ -46,6 +46,8 @@ class MT5ExecutionCommand(BaseModel):
     command_id: str = Field(default_factory=lambda: f"cmd-{uuid.uuid4().hex[:12]}")
     device_id: str
     account_id: str
+    environment: str = "DEMO"  # DEMO | LIVE
+    terminal_session_id: Optional[str] = None
     action: str  # OPEN_BUY | OPEN_SELL | CLOSE_POSITION | MODIFY_ORDER | CANCEL_ORDER | FETCH_STATUS | FLATTEN_ALL
     payload: Dict[str, Any] = Field(default_factory=dict)
     timestamp: float = Field(default_factory=time.time)
@@ -231,6 +233,8 @@ class MT5BridgeHub:
         payload: Dict[str, Any],
         device_id: Optional[str] = None,
         account_id: Optional[str] = None,
+        environment: Optional[str] = None,
+        terminal_session_id: Optional[str] = None,
         deadline_ms: int = 5000,
     ) -> Dict[str, Any]:
         """Dispatch signed execution command to Windows Execution Node with timeout & expiry."""
@@ -247,6 +251,7 @@ class MT5BridgeHub:
 
         cmd_id = f"cmd-{uuid.uuid4().hex[:12]}"
         now_ts = time.time()
+        cmd_env = (environment or session.environment).upper()
 
         # Compute HMAC signature
         msg_sig_payload = f"{cmd_id}:{target_id}:{action}:{now_ts}"
@@ -256,6 +261,8 @@ class MT5BridgeHub:
             command_id=cmd_id,
             device_id=target_id,
             account_id=account_id or str(session.telemetry.account_id or "UNKNOWN"),
+            environment=cmd_env,
+            terminal_session_id=terminal_session_id,
             action=action,
             payload=payload,
             timestamp=now_ts,

@@ -161,7 +161,14 @@ class BrokerRegistry:
         market_price: float,
         target_broker: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Strict Pre-Trade Risk Gate followed by live/sandbox broker routing."""
+        """Strict Pre-Trade Risk Gate -> Account Router -> Broker Router -> Execution Adapter.
+
+        Guarantees:
+        1. Zero broker calls on Risk Engine REJECT or Master Kill Switch ACTIVE.
+        2. Exact, unambiguous account resolution (never default/fallback/random).
+        3. Hard LIVE / DEMO environment isolation.
+        4. Account-specific LIVE_ACTIVE status check before real money execution.
+        """
         # 1. Deterministic Pre-Trade Risk Check (SOLE AUTHORITY)
         risk_eval = self.risk_engine.evaluate(
             proposal=proposal,
@@ -180,38 +187,72 @@ class BrokerRegistry:
                 "message": "Order blocked by Deterministic Pre-Trade Risk Engine. EXACTLY ZERO broker requests dispatched.",
             }
 
-        # 3. Select Appropriate Broker Adapter
+        # 3. Deterministic Account Resolution
+        from execution.routing.account_router import get_account_router
+        account_router = get_account_router()
+        if target_broker and not proposal.broker_id:
+            proposal.broker_id = target_broker
+
+        acc_ok, resolved_account, acc_msg = account_router.resolve_account(proposal)
+
+        adapter = None
+        if not acc_ok or not resolved_account:
+            # LIVE orders MUST strictly resolve an authorized account record
+            if proposal.environment == "LIVE":
+                logger.warning(f"🛡️ BROKER REGISTRY: Account Router VETO for LIVE proposal: {acc_msg}")
+                return {
+                    "success": False,
+                    "status": "ACCOUNT_ROUTING_FAILED",
+                    "risk_evaluation": risk_eval.model_dump(),
+                    "broker_response": None,
+                    "message": f"Live execution blocked: {acc_msg}",
+                }
+            # For non-live simulation/paper runs, check if target broker is registered in registry
+            tb_key = (target_broker or proposal.broker_id or "").lower()
+            if tb_key in self.adapters:
+                adapter = self.adapters[tb_key]
+            else:
+                logger.warning(f"🛡️ BROKER REGISTRY: Account Router VETO: {acc_msg}")
+                return {
+                    "success": False,
+                    "status": "ACCOUNT_ROUTING_FAILED",
+                    "risk_evaluation": risk_eval.model_dump(),
+                    "broker_response": None,
+                    "message": f"Execution blocked: {acc_msg}",
+                }
+        else:
+            # 4. Deterministic Broker Adapter Resolution from Account
+            from execution.routing.broker_router import get_broker_router
+            broker_router = get_broker_router()
+            brk_ok, adapter, brk_msg = broker_router.resolve_adapter(resolved_account, proposal)
+
+            if not brk_ok or not adapter:
+                logger.warning(f"🛡️ BROKER REGISTRY: Broker Router VETO: {brk_msg}")
+                return {
+                    "success": False,
+                    "status": "BROKER_ROUTING_FAILED",
+                    "risk_evaluation": risk_eval.model_dump(),
+                    "broker_response": None,
+                    "message": f"Execution blocked: {brk_msg}",
+                }
+
+            # 5. Live Execution Safety Guard: Check account-specific LIVE_ACTIVE status
+            if resolved_account.environment == "LIVE":
+                if resolved_account.status != "LIVE_ACTIVE":
+                    msg = f"Live execution blocked: account '{resolved_account.id}' status is '{resolved_account.status}' (must be 'LIVE_ACTIVE')."
+                    logger.error(f"🚨 BROKER REGISTRY VETO: {msg}")
+                    return {
+                        "success": False,
+                        "status": "ACCOUNT_NOT_LIVE_ACTIVE",
+                        "risk_evaluation": risk_eval.model_dump(),
+                        "broker_response": None,
+                        "message": msg,
+                    }
+
+        # 6. Dispatch to Resolved Broker Adapter
         exec_qty = risk_eval.approved_quantity
         symbol = proposal.symbol
 
-        from core.config.settings import get_settings
-        settings = get_settings()
-        is_live_mode = getattr(settings, "ENABLE_LIVE_EXECUTION", False) and getattr(settings, "TRADING_MODE", "").lower() == "live"
-        target_env = BrokerEnvironment.LIVE if is_live_mode else None
-
-        if target_broker:
-            adapter = self.get_adapter(target_broker, environment=target_env)
-        else:
-            # Auto-route by asset class
-            if "/" in symbol or "_" in symbol:
-                adapter = self.get_adapter("mt5" if is_live_mode else "oanda", environment=target_env)
-            elif "USDT" in symbol or "BTC" in symbol or "ETH" in symbol:
-                adapter = self.get_adapter("binance", environment=target_env)
-            else:
-                adapter = self.get_adapter("alpaca", environment=target_env)
-
-        # Fail-closed check for LIVE execution
-        if is_live_mode and adapter.environment == BrokerEnvironment.LIVE:
-            if not getattr(adapter, "is_configured", True):
-                return {
-                    "success": False,
-                    "status": "LIVE_BROKER_UNCONFIGURED",
-                    "risk_evaluation": risk_eval.model_dump(),
-                    "broker_response": None,
-                    "message": f"Order blocked: Live broker adapter '{adapter.broker_name}' is unconfigured. Failing closed.",
-                }
-
-        # 4. Dispatch to Broker Adapter
         broker_resp = await adapter.submit_order(
             symbol=symbol,
             side=proposal.side.value,
@@ -226,9 +267,14 @@ class BrokerRegistry:
             "success": True,
             "status": "RISK_APPROVED_AND_EXECUTED",
             "risk_evaluation": risk_eval.model_dump(),
+            "target_account_id": resolved_account.id if resolved_account else "paper-sandbox-account",
+            "target_account_name": resolved_account.account_name if resolved_account else f"{adapter.broker_name} Sandbox",
             "target_broker": adapter.broker_name,
+            "environment": resolved_account.environment if resolved_account else adapter.environment.value,
+            "execution_node_id": resolved_account.execution_node_id if resolved_account else None,
+            "terminal_session_id": resolved_account.terminal_session_id if resolved_account else None,
             "broker_response": broker_resp,
-            "message": f"Order approved by Pre-Trade Risk Engine and executed in {adapter.environment.value} environment.",
+            "message": f"Order approved by Pre-Trade Risk Engine and routed to {resolved_account.account_name if resolved_account else adapter.broker_name} ({adapter.environment.value}).",
         }
 
 

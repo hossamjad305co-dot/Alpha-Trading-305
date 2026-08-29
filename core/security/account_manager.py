@@ -42,6 +42,11 @@ class StoredAccountRecord:
         account_type: str,
         currency: str,
         encrypted_credentials_payload: str,
+        server: Optional[str] = None,
+        execution_node_id: Optional[str] = None,
+        terminal_session_id: Optional[str] = None,
+        trading_permissions: Optional[List[str]] = None,
+        live_status: str = "NOT_ACTIVATED",
         is_enabled: bool = True,
         connection_status: ConnectionStatus = ConnectionStatus.NOT_CONFIGURED,
         status: str = "NOT_CONFIGURED",
@@ -65,6 +70,11 @@ class StoredAccountRecord:
         self.account_type = account_type.lower()
         self.currency = currency.upper()
         self.encrypted_credentials_payload = encrypted_credentials_payload
+        self.server = server
+        self.execution_node_id = execution_node_id
+        self.terminal_session_id = terminal_session_id
+        self.trading_permissions = trading_permissions or ["SPOT", "FOREX", "CFD"]
+        self.live_status = live_status
         self.is_enabled = is_enabled
         self.connection_status = connection_status
         self.status = status
@@ -116,6 +126,11 @@ class AccountManager:
             account_type=req.account_type,
             currency=req.currency,
             encrypted_credentials_payload=encrypted_payload,
+            server=req.server,
+            execution_node_id=req.execution_node_id,
+            terminal_session_id=req.terminal_session_id,
+            trading_permissions=req.trading_permissions,
+            live_status="NOT_ACTIVATED",
             is_enabled=req.is_enabled,
             connection_status=ConnectionStatus.NOT_CONFIGURED,
             status=initial_status,
@@ -129,7 +144,14 @@ class AccountManager:
             account_id=acc_id,
             provider=prov_key,
             actor=actor,
-            details={"account_name": req.account_name, "environment": req.environment, "status": initial_status},
+            details={
+                "account_name": req.account_name,
+                "environment": req.environment,
+                "server": req.server,
+                "execution_node_id": req.execution_node_id,
+                "terminal_session_id": req.terminal_session_id,
+                "status": initial_status,
+            },
         )
 
         return self._to_response(record)
@@ -203,6 +225,14 @@ class AccountManager:
             record.account_type = req.account_type.lower()
         if req.currency is not None:
             record.currency = req.currency.upper()
+        if req.server is not None:
+            record.server = req.server
+        if req.execution_node_id is not None:
+            record.execution_node_id = req.execution_node_id
+        if req.terminal_session_id is not None:
+            record.terminal_session_id = req.terminal_session_id
+        if req.trading_permissions is not None:
+            record.trading_permissions = req.trading_permissions
         if req.is_enabled is not None:
             record.is_enabled = req.is_enabled
         if req.credentials is not None:
@@ -412,6 +442,11 @@ class AccountManager:
             environment=record.environment,
             account_type=record.account_type,
             currency=record.currency,
+            server=record.server,
+            execution_node_id=record.execution_node_id,
+            terminal_session_id=record.terminal_session_id,
+            trading_permissions=record.trading_permissions,
+            live_status=record.live_status,
             masked_identifier=masked_id,
             masked_credentials=masked_creds,
             is_enabled=record.is_enabled,

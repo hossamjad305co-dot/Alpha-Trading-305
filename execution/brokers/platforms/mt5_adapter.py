@@ -296,6 +296,7 @@ class MetaTrader5BrokerAdapter(BaseBrokerAdapter):
                 payload=order_payload,
                 device_id=self.device_id,
                 account_id=str(node.telemetry.account_id or self.login),
+                environment=self.environment.value,
                 deadline_ms=5000,
             )
 

@@ -49,6 +49,11 @@ interface TradingAccountItem {
   environment: string;
   account_type: string;
   currency: string;
+  server?: string | null;
+  execution_node_id?: string | null;
+  terminal_session_id?: string | null;
+  trading_permissions?: string[];
+  live_status?: string;
   masked_identifier: string;
   masked_credentials: Record<string, string>;
   is_enabled: boolean;
@@ -69,7 +74,7 @@ const SUPPORTED_BROKERS = [
   { id: "mt5", name: "MetaTrader 5 (MT5 Terminal)", asset_class: "FOREX / COMMODITIES", defaultEnv: "LIVE", defaultPort: 5555 },
   { id: "oanda", name: "OANDA Forex ECN", asset_class: "FOREX", defaultEnv: "DEMO", defaultPort: 443 },
   { id: "alpaca", name: "Alpaca Securities", asset_class: "EQUITIES / ETFS", defaultEnv: "SANDBOX", defaultPort: 443 },
-  { id: "interactive_brokers", name: "Interactive Brokers (IBKR TWS)", asset_class: "MULTI-ASSET / DERIVATIVES", defaultEnv: "PAPER", defaultPort: 7497 },
+  { id: "ibkr", name: "Interactive Brokers (IBKR TWS)", asset_class: "MULTI-ASSET / DERIVATIVES", defaultEnv: "PAPER", defaultPort: 7497 },
 ];
 
 export default function TradingAccountsPage() {
@@ -86,6 +91,9 @@ export default function TradingAccountsPage() {
   const [newAccName, setNewAccName] = useState<string>("");
   const [newAccProvider, setNewAccProvider] = useState<string>("binance");
   const [newAccEnv, setNewAccEnv] = useState<string>("LIVE");
+  const [newAccServer, setNewAccServer] = useState<string>("");
+  const [newAccExecutionNode, setNewAccExecutionNode] = useState<string>("MT5-WIN-001");
+  const [newAccTerminalSession, setNewAccTerminalSession] = useState<string>("MT5_SESSION_01");
   const [binanceKey, setBinanceKey] = useState<string>("");
   const [binanceSecret, setBinanceSecret] = useState<string>("");
   const [mt5Login, setMt5Login] = useState<string>("");
@@ -174,6 +182,7 @@ export default function TradingAccountsPage() {
     }
 
     try {
+      const isMt5 = newAccProvider === "mt5";
       const res = await safeFetchJson<any>("/api/v1/accounts", {
         method: "POST",
         body: JSON.stringify({
@@ -181,6 +190,9 @@ export default function TradingAccountsPage() {
           provider: newAccProvider,
           environment: newAccEnv,
           account_type: newAccEnv === "LIVE" ? "live" : "paper",
+          server: isMt5 ? (mt5Server || newAccServer) : (newAccServer || undefined),
+          execution_node_id: isMt5 ? newAccExecutionNode : undefined,
+          terminal_session_id: isMt5 ? newAccTerminalSession : undefined,
           credentials: creds,
           is_enabled: true,
         }),
@@ -194,6 +206,7 @@ export default function TradingAccountsPage() {
         setMt5Login("");
         setMt5Password("");
         setMt5Server("");
+        setNewAccServer("");
         setGenericApiKey("");
         setFeedback({ type: "success", message: `Account created and stored in AES-256 Vault.` });
         fetchAccounts();
@@ -360,18 +373,29 @@ export default function TradingAccountsPage() {
                   {/* Account Card Header */}
                   <div className="flex items-start justify-between">
                     <div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-[10px] font-bold text-cyan-300">
                           {acc.provider.toUpperCase()}
                         </span>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${isLive ? "bg-amber-500/20 border border-amber-500/40 text-amber-300" : "bg-blue-500/20 border border-blue-500/40 text-blue-300"}`}>
-                          {acc.environment}
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${isLive ? "bg-red-500/20 border border-red-500/50 text-red-300 animate-pulse" : "bg-blue-500/20 border border-blue-500/40 text-blue-300"}`}>
+                          {isLive ? "[ LIVE / REAL MONEY ]" : "[ DEMO / SANDBOX ]"}
                         </span>
+                        {acc.execution_node_id && (
+                          <span className="px-2 py-0.5 rounded bg-indigo-950/60 border border-indigo-700/50 text-[10px] font-bold text-indigo-300 flex items-center gap-1">
+                            <Cpu className="w-2.5 h-2.5" />
+                            {acc.execution_node_id}
+                          </span>
+                        )}
+                        {acc.terminal_session_id && (
+                          <span className="px-2 py-0.5 rounded bg-purple-950/60 border border-purple-700/50 text-[10px] font-bold text-purple-300">
+                            {acc.terminal_session_id}
+                          </span>
+                        )}
                       </div>
                       <h2 className="text-sm font-bold text-white mt-1.5">{acc.account_name}</h2>
-                      <div className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
-                        <Lock className="w-3 h-3 text-slate-500" />
-                        <span>Vault Key: {acc.masked_identifier}</span>
+                      <div className="text-[10px] text-slate-400 flex flex-wrap items-center gap-2 mt-0.5">
+                        <span className="flex items-center gap-1"><Lock className="w-3 h-3 text-slate-500" />Key: {acc.masked_identifier}</span>
+                        {acc.server && <span className="flex items-center gap-1"><Server className="w-3 h-3 text-slate-500" />Server: {acc.server}</span>}
                       </div>
                     </div>
                     <div>{getStatusBadge(acc.status, acc.environment)}</div>
@@ -617,22 +641,27 @@ export default function TradingAccountsPage() {
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-slate-400 mb-1">Bridge Host</label>
-                          <input
-                            type="text"
-                            value={mt5Host}
-                            onChange={(e) => setMt5Host(e.target.value)}
-                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-xs"
-                          />
+                          <label className="block text-slate-400 mb-1">Execution Node</label>
+                          <select
+                            value={newAccExecutionNode}
+                            onChange={(e) => setNewAccExecutionNode(e.target.value)}
+                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-cyan-300 font-mono text-xs"
+                          >
+                            <option value="MT5-WIN-001">MT5-WIN-001 (Windows PC)</option>
+                            <option value="MT5-WIN-002">MT5-WIN-002 (Secondary Node)</option>
+                          </select>
                         </div>
                         <div>
-                          <label className="block text-slate-400 mb-1">Bridge Port</label>
-                          <input
-                            type="text"
-                            value={mt5Port}
-                            onChange={(e) => setMt5Port(e.target.value)}
-                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-xs"
-                          />
+                          <label className="block text-slate-400 mb-1">Terminal Session</label>
+                          <select
+                            value={newAccTerminalSession}
+                            onChange={(e) => setNewAccTerminalSession(e.target.value)}
+                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-purple-300 font-mono text-xs"
+                          >
+                            <option value="MT5_SESSION_01">MT5 Session 01</option>
+                            <option value="MT5_SESSION_02">MT5 Session 02</option>
+                            <option value="MT5_SESSION_03">MT5 Session 03</option>
+                          </select>
                         </div>
                       </div>
                     </div>
