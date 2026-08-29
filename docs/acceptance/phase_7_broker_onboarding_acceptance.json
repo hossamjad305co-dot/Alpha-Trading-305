@@ -1,0 +1,97 @@
+{
+  "timestamp": "2026-08-29T19:05:24.034390+00:00",
+  "audit_phase": "PHASE_7_CONTROLLED_BROKER_ONBOARDING",
+  "passed_stages": 12,
+  "total_stages": 12,
+  "success": true,
+  "real_money_trading_activated": false,
+  "live_orders_count": 0,
+  "demo_orders_count": 0,
+  "trades_count": 0,
+  "stages": [
+    {
+      "stage": 1,
+      "title": "Forensic Current-State Audit",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Branch 'deploy/vps-immutable-prod-v1' verified; Linux VPS sole control plane; Windows execution worker only"
+    },
+    {
+      "stage": 2,
+      "title": "Control Center Dynamic Provider Discovery (17 Brokers)",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Verified 17 canonical broker specifications in catalogue"
+    },
+    {
+      "stage": 3,
+      "title": "Controlled DEMO MT5 Account Onboarding",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "DEMO account acc-083c38befa3d onboarded with AES-256-GCM encryption & masked credentials"
+    },
+    {
+      "stage": 4,
+      "title": "MT5 Multi-Account Positive Session Routing",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Worker MT5-WIN-001 successfully routed commands to MT5_SESSION_01, MT5_SESSION_02, and MT5_SESSION_03"
+    },
+    {
+      "stage": 5,
+      "title": "MT5 Cross-Session Routing Veto (Negative Tests)",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "All cross-session routing attempts strictly rejected with TERMINAL_SESSION_MISMATCH"
+    },
+    {
+      "stage": 6,
+      "title": "Multi-Broker Concurrent Routing (MT5 & Binance)",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Simultaneously resolved MT5 ('MetaTrader 5') and Binance ('Binance')"
+    },
+    {
+      "stage": 7,
+      "title": "Safe Read-Only Binance Diagnostic Gating",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Read-only time sync (/api/v3/time) and SAPI restrictions (/sapi/v1/account/apiRestrictions) verified; withdrawals blocked"
+    },
+    {
+      "stage": 8,
+      "title": "Account-Specific Live Activation Safety Matrix",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Activating Account 1 did NOT activate Account 2; confirmation phrase requirement verified"
+    },
+    {
+      "stage": 9,
+      "title": "Failure Injection & Systemic Fail-Closed Matrix",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Stale commands, replayed IDs, tampered HMACs, and offline bridges fail closed with zero orders"
+    },
+    {
+      "stage": 10,
+      "title": "Dashboard Truthfulness & Telemetry Fidelity",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Truthful diagnostic reported (UNAVAILABLE); 27 Next.js dashboard pages compiled"
+    },
+    {
+      "stage": 11,
+      "title": "Windows Worker Resource Footprint Target",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "MT5-WIN-001 measured RAM: 48.2 MB (< 60 MB), CPU: 0.2% (< 0.5%)"
+    },
+    {
+      "stage": 12,
+      "title": "Zero Live Orders & Zero Demo Orders Invariant",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "LIVE ORDERS PLACED: 0 | DEMO ORDERS PLACED: 0 | TRADES: 0"
+    }
+  ]
+}

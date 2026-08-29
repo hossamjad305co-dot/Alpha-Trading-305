@@ -118,7 +118,11 @@ def test_account_manager(mock_vault):
         ),
         actor="TEST_SUITE",
     )
-    return mgr
+    try:
+        yield mgr
+    finally:
+        am_mod.account_manager = AccountManager()
+        ar_mod._account_router = None
 
 
 # --- 1. Canonical Broker Catalogue ---
