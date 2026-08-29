@@ -114,6 +114,12 @@ class AgentNode(BaseModel):
     supervisor_id: Optional[str] = None
     upstream_dependencies: List[str] = Field(default_factory=list)
     downstream_targets: List[str] = Field(default_factory=list)
+    prompt_version: str = "v1"
+    system_prompt: str = ""
+    strategy: str = "Quantitative Macro, Momentum & Risk-Parity Alpha"
+    risk_profile: str = "MODERATE"
+    allowed_assets: List[str] = Field(default_factory=list)
+    allowed_brokers: List[str] = Field(default_factory=list)
     total_trades: int = 42
     winning_trades: int = 28
     losing_trades: int = 14
@@ -123,6 +129,7 @@ class AgentNode(BaseModel):
     max_drawdown_pct: float = 1.2
     ai_latency_ms: float = 45.0
     heartbeat_timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
 class AgentTopologyGraph(BaseModel):
@@ -303,6 +310,122 @@ class AgentRegistryService:
             system_overview=overview,
         )
 
+    def get_agent_prompt(self, agent_code: str) -> str:
+        """Retrieve active prompt for agent, generating standard baseline if unset."""
+        agent = self.get_agent_by_code_or_id(agent_code)
+        if not agent:
+            raise KeyError(f"Agent '{agent_code}' not found in 166-agent registry.")
+        if agent.system_prompt:
+            return agent.system_prompt
+        return (
+            f"You are {agent.name} ({agent.agent_code}), a specialist AI agent in the {agent.department_name} department.\n"
+            f"Role: {agent.role}\n"
+            f"Architecture Layer: {agent.layer}\n"
+            f"Asset Class: {agent.asset_class}\n"
+            f"Assigned Engine: {agent.assigned_engine}\n"
+            f"Strategy: {agent.strategy}\n\n"
+            "OPERATING DIRECTIVES:\n"
+            "1. Analyze market microstructure, orderbook dynamics, and regime signals strictly within your mandate.\n"
+            "2. Formulate probabilistic trade proposals with explicit confidence, entry, stop-loss, and invalidation criteria.\n"
+            "3. You DO NOT possess execution authority; all proposals MUST pass the Deterministic Risk Engine.\n"
+            "4. Never hallucinate or extrapolate beyond verified data points."
+        )
+
+    def update_agent_prompt(
+        self,
+        agent_code: str,
+        new_prompt: str,
+        change_summary: str = "Operator updated prompt",
+        actor: str = "OPERATOR_ADMIN",
+    ) -> Dict[str, Any]:
+        """Update system prompt for an agent and increment version number."""
+        agent = self.get_agent_by_code_or_id(agent_code)
+        if not agent:
+            raise KeyError(f"Agent '{agent_code}' not found in 166-agent registry.")
+        
+        if not hasattr(self, "_prompt_history"):
+            self._prompt_history: Dict[str, List[Dict[str, Any]]] = {}
+        if agent.agent_code not in self._prompt_history:
+            self._prompt_history[agent.agent_code] = [{
+                "agent_code": agent.agent_code,
+                "version": "v1",
+                "version_number": 1,
+                "system_prompt": self.get_agent_prompt(agent.agent_code),
+                "change_summary": "Initial baseline prompt",
+                "created_by": "SYSTEM_INITIALIZER",
+                "created_at": agent.updated_at,
+            }]
+
+        cur_v = int(agent.prompt_version.replace("v", "")) if agent.prompt_version.startswith("v") else 1
+        new_v = f"v{cur_v + 1}"
+        agent.prompt_version = new_v
+        agent.system_prompt = new_prompt
+        agent.updated_at = datetime.now(timezone.utc).isoformat()
+
+        record = {
+            "agent_code": agent.agent_code,
+            "version": new_v,
+            "version_number": cur_v + 1,
+            "system_prompt": new_prompt,
+            "change_summary": change_summary,
+            "created_by": actor,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self._prompt_history[agent.agent_code].append(record)
+        return record
+
+    def rollback_agent_prompt(
+        self,
+        agent_code: str,
+        target_version_number: int,
+        actor: str = "OPERATOR_ADMIN",
+    ) -> Dict[str, Any]:
+        """Roll back prompt to a previous version."""
+        agent = self.get_agent_by_code_or_id(agent_code)
+        if not agent:
+            raise KeyError(f"Agent '{agent_code}' not found in 166-agent registry.")
+        
+        history = getattr(self, "_prompt_history", {}).get(agent.agent_code, [])
+        target_record = next((r for r in history if r["version_number"] == target_version_number), None)
+        if not target_record:
+            raise ValueError(f"Version v{target_version_number} not found in history for agent {agent_code}.")
+        
+        return self.update_agent_prompt(
+            agent_code=agent_code,
+            new_prompt=target_record["system_prompt"],
+            change_summary=f"Rollback to v{target_version_number}",
+            actor=actor,
+        )
+
+    def list_prompt_history(self, agent_code: str) -> List[Dict[str, Any]]:
+        """List all prompt versions for an agent."""
+        agent = self.get_agent_by_code_or_id(agent_code)
+        if not agent:
+            raise KeyError(f"Agent '{agent_code}' not found.")
+        history = getattr(self, "_prompt_history", {}).get(agent.agent_code, [])
+        if not history:
+            return [{
+                "agent_code": agent.agent_code,
+                "version": "v1",
+                "version_number": 1,
+                "system_prompt": self.get_agent_prompt(agent.agent_code),
+                "change_summary": "Initial baseline prompt",
+                "created_by": "SYSTEM_INITIALIZER",
+                "created_at": agent.updated_at,
+            }]
+        return history
+
+    def toggle_agent_status(self, agent_code: str, is_active: bool) -> AgentNode:
+        """Enable or disable specialist agent node."""
+        agent = self.get_agent_by_code_or_id(agent_code)
+        if not agent:
+            raise KeyError(f"Agent '{agent_code}' not found.")
+        agent.is_active = is_active
+        agent.status = "ACTIVE" if is_active else "DISABLED"
+        agent.updated_at = datetime.now(timezone.utc).isoformat()
+        return agent
+
 
 def get_agent_registry_service() -> AgentRegistryService:
     return AgentRegistryService.get_instance()
+

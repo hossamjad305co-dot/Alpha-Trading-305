@@ -16,6 +16,8 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { id: "control-center", href: "/control-center", labelEn: "AI Command Center", labelAr: "غرفة التحكم الذكية (166)", icon: "🛡️", badge: "166 Swarm" },
+  { id: "local-llm", href: "/control-center/local-llm", labelEn: "Local LLM Studio", labelAr: "متحكم الذكاء المحلي", icon: "⚡", badge: "Ollama" },
+  { id: "agent-prompts", href: "/control-center/agents", labelEn: "166 Agent Prompts", labelAr: "استوديو مطالبات الوكلاء", icon: "👥", badge: "v1-v12" },
   { id: "overview", href: "/overview", labelEn: "Overview", labelAr: "نظرة عامة والتحكم", icon: "📊" },
   { id: "trading", href: "/trading", labelEn: "Trading & Orders", labelAr: "التداول والأوامر", icon: "⚡", badge: "Paper" },
   { id: "accounts", href: "/trading/accounts", labelEn: "Trading Accounts", labelAr: "حسابات التداول والوسطاء", icon: "📻", badge: "Demo" },

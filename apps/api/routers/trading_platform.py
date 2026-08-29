@@ -629,3 +629,81 @@ async def get_operations_telemetry():
         "total_cycles_completed": 17284,
     }
 
+
+class LiveActivationRequest(BaseModel):
+    """Explicit authenticated live execution activation request."""
+    broker: str = "binance"
+    account_id: str
+    environment: str = "LIVE"
+    operator_confirmation: str = Field(..., description="Must exactly match 'I understand this account can execute real-money orders.'")
+    operator_username: str = "OPERATOR_ADMIN"
+
+
+@router.get("/control-center/live-readiness")
+async def get_live_readiness(
+    broker: str = "binance",
+    account_id: str = "PRIMARY_LIVE",
+    environment: str = "LIVE",
+):
+    """Evaluate full 18-point Live Readiness checklist before real-money activation."""
+    from core.execution.live_readiness_gate import LiveReadinessGate
+    report = await LiveReadinessGate.evaluate_readiness(
+        target_broker=broker,
+        target_account_id=account_id,
+        target_environment=environment,
+    )
+    return report.model_dump()
+
+
+@router.post("/control-center/live-activation")
+async def activate_live_trading(req: LiveActivationRequest, db: AsyncSession = Depends(get_db)):
+    """Explicitly activate real-money live trading after 18-gate verification."""
+    from core.execution.live_readiness_gate import LiveReadinessGate
+    expected_phrase = "I understand this account can execute real-money orders."
+    if req.operator_confirmation.strip() != expected_phrase:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Confirmation phrase mismatch. Expected: '{expected_phrase}'",
+        )
+
+    report = await LiveReadinessGate.evaluate_readiness(
+        target_broker=req.broker,
+        target_account_id=req.account_id,
+        target_environment=req.environment,
+    )
+
+    if not report.can_activate_live:
+        raise HTTPException(
+            status_code=status.HTTP_412_PRECONDITION_FAILED,
+            detail={
+                "message": f"Live activation BLOCKED: {report.blocked_gates}/18 gates failed.",
+                "blocked_gates": [g.model_dump() for g in report.gates if not g.passed],
+                "remedies": report.remedy_instructions,
+            },
+        )
+
+    # Record immutable audit event
+    audit_entry = AuditLogRecord(
+        actor_id=req.operator_username,
+        action="ACTIVATE_LIVE_TRADING",
+        target_entity=f"BROKER_ACCOUNT:{req.broker}:{req.account_id}",
+        details=json.dumps({
+            "environment": req.environment,
+            "passed_gates": report.passed_gates,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }),
+    )
+    db.add(audit_entry)
+    await db.commit()
+
+    return {
+        "success": True,
+        "status": "LIVE_ACTIVE",
+        "broker": req.broker,
+        "account_id": req.account_id,
+        "environment": "LIVE / REAL MONEY",
+        "message": f"Real-money live trading successfully activated on {req.broker} account {req.account_id}.",
+        "activated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+

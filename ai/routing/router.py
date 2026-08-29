@@ -56,6 +56,15 @@ class AIRouter:
         # L0 Infallible Mock Safety Baseline
         self.providers["mock"] = MockAIProvider(provider_name="mock-safety-engine")
 
+        # Local LLM Gateway (Preferred for all routine local reasoning)
+        try:
+            from ai.providers.local_llm_gateway import get_local_llm_gateway
+            local_gw = get_local_llm_gateway()
+            self.providers["local"] = local_gw
+            self.providers["ollama"] = local_gw
+        except Exception as e:
+            logger.warning(f"Could not initialize LocalLLMGateway: {e}")
+
         if settings.OPENAI_API_KEY:
             self.providers["openai"] = OpenAIProvider(api_key=settings.OPENAI_API_KEY)
 

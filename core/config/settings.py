@@ -100,6 +100,17 @@ class Settings(BaseSettings):
     CUSTOM_LLM_BASE_URL: Optional[str] = None
     CUSTOM_LLM_API_KEY: Optional[str] = None
 
+    # Local LLM Runtime & Resource Governance
+    LOCAL_LLM_ENABLED: bool = Field(default=True, description="Enable local LLM inference runtime")
+    LOCAL_LLM_BASE_URL: str = Field(default="http://127.0.0.1:11434", description="Base URL for local Ollama runtime")
+    LOCAL_LLM_MODEL: str = Field(default="qwen2.5:1.5b-instruct", description="Active quantized model for local inference")
+    LOCAL_LLM_MAX_CPU_PERCENT: float = Field(default=60.0, description="Max CPU percent allocated to local LLM")
+    LOCAL_LLM_MAX_MEMORY_MB: float = Field(default=3500.0, description="Max RAM in MB allocated to local LLM")
+    LOCAL_LLM_MAX_CONCURRENCY: int = Field(default=2, description="Max concurrent inferences")
+    LOCAL_LLM_REQUEST_TIMEOUT_MS: int = Field(default=15000, description="Request timeout in milliseconds")
+    LOCAL_LLM_QUEUE_ENABLED: bool = Field(default=True, description="Enable bounded inference queue")
+    LOCAL_LLM_CACHE_ENABLED: bool = Field(default=True, description="Enable LRU prompt/response cache")
+
     # Market Data & News Optional Keys
     FINANCIAL_MODELING_PREP_API_KEY: Optional[str] = None
     ALPHA_VANTAGE_API_KEY: Optional[str] = None

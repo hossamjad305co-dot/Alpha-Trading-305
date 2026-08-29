@@ -1199,7 +1199,44 @@ class InfrastructureDeploymentRecord(Base):
     server = relationship("InfrastructureServerRecord", back_populates="deployments")
 
 
+class AgentPromptVersionRecord(Base):
+    """Authoritative Versioned System Prompt Ledger for the 166-Agent Swarm."""
+    __tablename__ = "agent_prompt_versions"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    agent_number = Column(Integer, index=True, nullable=False)  # 1 to 166
+    agent_code = Column(String(32), index=True, nullable=False)  # e.g. FX-MAC-001
+    department = Column(String(32), index=True, nullable=False)  # FOREX, CRYPTO, etc.
+    role = Column(String(64), nullable=False)  # Macro Analysis, etc.
+    layer = Column(String(32), default="SIGNAL_ANALYSIS", nullable=False)
+    version_number = Column(Integer, default=1, nullable=False)
+    system_prompt = Column(Text, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    change_summary = Column(String(256), default="Initial baseline prompt", nullable=False)
+    created_by = Column(String(64), default="SYSTEM_INITIALIZER", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
+class BrokerAccountRecord(Base):
+    """Institutional Broker Account Registry with Explicit Environment."""
+    __tablename__ = "broker_accounts"
 
-
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    account_id = Column(String(64), unique=True, index=True, nullable=False)
+    account_name = Column(String(128), nullable=False)
+    provider = Column(String(32), index=True, nullable=False)  # binance, mt5, oanda, ibkr, alpaca
+    environment = Column(String(32), nullable=False)  # LIVE | DEMO | PAPER | TESTNET | SANDBOX
+    currency = Column(String(8), default="USD", nullable=False)
+    balance = Column(Float, default=0.0, nullable=False)
+    available_balance = Column(Float, default=0.0, nullable=False)
+    equity = Column(Float, default=0.0, nullable=False)
+    margin_used = Column(Float, default=0.0, nullable=False)
+    is_enabled = Column(Boolean, default=True, nullable=False)
+    is_authenticated = Column(Boolean, default=False, nullable=False)
+    trading_permission = Column(String(32), default="TRADE_ENABLED", nullable=False)
+    last_sync_at = Column(DateTime(timezone=True), nullable=True)
+    latency_ms = Column(Float, default=0.0, nullable=False)
+    error_message = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

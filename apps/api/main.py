@@ -24,6 +24,8 @@ from apps.api.routers import (
     trading_platform,
     dashboard_platform,
     connectors_platform,
+    local_llm,
+    agents_management,
 )
 
 from core.cache.redis_client import get_cache
@@ -103,6 +105,8 @@ def create_app() -> FastAPI:
     app.include_router(trading_platform.router, prefix=api_v1)
     app.include_router(dashboard_platform.router, prefix=api_v1)
     app.include_router(connectors_platform.router, prefix=api_v1)
+    app.include_router(local_llm.router, prefix=api_v1)
+    app.include_router(agents_management.router, prefix=api_v1)
 
 
 
