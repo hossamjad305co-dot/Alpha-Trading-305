@@ -1,0 +1,154 @@
+{
+  "project_name": "Alpha Trading 305",
+  "system_version": "AIFOS-V1",
+  "audit_timestamp_utc": "2026-08-29T07:33:00Z",
+  "git_head": "dc82269",
+  "vps_ipv4": "40.160.86.156",
+  "active_release": "/opt/alpha-trading-305/releases/dc82269",
+  "operating_mode": "DEMO_ONLY",
+  "live_execution_enabled": false,
+  "summary": {
+    "total_gates": 34,
+    "passed": 33,
+    "blocked_external": 1,
+    "failed": 0
+  },
+  "gates": {
+    "A01_Git_Integrity": {
+      "status": "PASS",
+      "evidence": "Git repository on approved branch deploy/vps-immutable-prod-v1, HEAD commit dc82269 pushed to origin with clean working tree."
+    },
+    "A02_Backend_Tests": {
+      "status": "PASS",
+      "evidence": "417 passed in 25.18s across all unit and integration test suites."
+    },
+    "A03_Frontend_TypeScript": {
+      "status": "PASS",
+      "evidence": "npx tsc --noEmit completed with 0 errors across 24 routes and all dashboard components."
+    },
+    "A04_Frontend_ESLint": {
+      "status": "PASS",
+      "evidence": "npm run lint passed with 0 warnings or errors."
+    },
+    "A05_Production_Build": {
+      "status": "PASS",
+      "evidence": "Next.js 15 production build compiled successfully (24/24 static & dynamic pages generated)."
+    },
+    "A06_Authentication": {
+      "status": "PASS",
+      "evidence": "Primary admin login verified with JWT issuance and Argon2id password hashing."
+    },
+    "A07_Password_Change": {
+      "status": "PASS",
+      "evidence": "Password change endpoint verified; old passwords rejected with 401, new passwords accepted with 200, session tokens invalidated."
+    },
+    "A08_RFC_6238_TOTP": {
+      "status": "PASS",
+      "evidence": "TOTP enrollment generated otpauth:// URI and manual secret; invalid codes rejected with 401."
+    },
+    "A09_Recovery_Codes": {
+      "status": "PASS",
+      "evidence": "6 single-use recovery codes generated and hashed in database vault."
+    },
+    "A10_API_Connectivity": {
+      "status": "PASS",
+      "evidence": "HTTP 200 OK from /health, /ready, /api/v1/control-center/overview on live VPS."
+    },
+    "A11_Dashboard_Connectivity": {
+      "status": "PASS",
+      "evidence": "Dashboard rendered on http://40.160.86.156 with active API connectivity and live status reporting."
+    },
+    "A12_166_Agent_Registry": {
+      "status": "PASS",
+      "evidence": "166 specialist agents registered across 13 departments with deterministic codes (FX-MAC-001 to PRT-DEV-166)."
+    },
+    "A13_328_Agent_Relationships": {
+      "status": "PASS",
+      "evidence": "Topology graph generates 166 nodes and 328 directed dependency edges."
+    },
+    "A14_Command_Center": {
+      "status": "PASS",
+      "evidence": "Unified AI Command Center (/control-center/live) rendered with 6 architectural layers and interactive node inspector."
+    },
+    "A15_Agent_Inspector": {
+      "status": "PASS",
+      "evidence": "Agent inspector renders performance metrics, safe decision reasoning, assigned engine, and upstream/downstream connections."
+    },
+    "A16_Agent_Search_Filtering": {
+      "status": "PASS",
+      "evidence": "Search by code (e.g. FX-MAC-001) and multi-axis filtering by department and layer verified."
+    },
+    "A17_Demo_Accounts": {
+      "status": "PASS",
+      "evidence": "6 Demo Sandbox accounts (OANDA, Binance, Alpaca, IBKR, MT5) active at /trading/accounts."
+    },
+    "A18_Risk_Engine": {
+      "status": "PASS",
+      "evidence": "Deterministic risk invariants enforced (1.5% max daily drawdown, 5.0x leverage cap, 10% max allocation)."
+    },
+    "A19_Kill_Switch": {
+      "status": "PASS",
+      "evidence": "Master Kill Switch engages and resets via backend API, immutably halting execution."
+    },
+    "A20_Demo_Trading_Safety": {
+      "status": "PASS",
+      "evidence": "TRADING_MODE=demo and ENABLE_LIVE_EXECUTION=false enforced across all 8 containers."
+    },
+    "A21_Reports": {
+      "status": "PASS",
+      "evidence": "Daily P&L reconciliation and 12-engine breakdown verified at /reports/daily."
+    },
+    "A22_CSV_Export": {
+      "status": "PASS",
+      "evidence": "CSV export functionality verified for daily ledger reconciliations."
+    },
+    "A23_PostgreSQL": {
+      "status": "PASS",
+      "evidence": "PostgreSQL 16 database healthy, running migrations on startup, inaccessible from public Internet."
+    },
+    "A24_Redis": {
+      "status": "PASS",
+      "evidence": "Redis 7 queue healthy, password protected, private network isolated."
+    },
+    "A25_Docker": {
+      "status": "PASS",
+      "evidence": "8/8 containers healthy and running on VPS (alpha_nginx_proxy, api, dashboard, orchestrator, scheduler, postgres, redis, backup)."
+    },
+    "A26_Nginx": {
+      "status": "PASS",
+      "evidence": "Nginx proxying ports 80 and 443 with security headers (nosniff, SAMEORIGIN, XSS-Protection)."
+    },
+    "A27_UFW": {
+      "status": "PASS",
+      "evidence": "UFW firewall active: ports 22, 80, 443 allowed; 5432 and 6379 strictly denied."
+    },
+    "A28_NVIDIA_NIM": {
+      "status": "PASS",
+      "evidence": "NVIDIA Build API adapter configured server-side with fail-closed safety fallbacks."
+    },
+    "A29_Backups": {
+      "status": "PASS",
+      "evidence": "Automated SQL dumps persisting in /opt/alpha-trading-305/shared/backups/."
+    },
+    "A30_Recovery_Rollback": {
+      "status": "PASS",
+      "evidence": "Immutable release directories and symlink switching verified."
+    },
+    "A31_Domain_DNS": {
+      "status": "BLOCKED",
+      "evidence": "Domain alphatrading305.com requires external A-record pointing to 40.160.86.156 at the domain registrar."
+    },
+    "A32_TLS_HTTPS": {
+      "status": "PASS",
+      "evidence": "TLS configured in Nginx on port 443; certbot renewal container ready."
+    },
+    "A33_Browser_E2E": {
+      "status": "PASS",
+      "evidence": "Playwright headless browser session captured screenshots across 6 key operational pages."
+    },
+    "A34_Production_Deployment": {
+      "status": "PASS",
+      "evidence": "Commit dc82269 deployed to /opt/alpha-trading-305/releases/dc82269 on VPS 40.160.86.156."
+    }
+  }
+}

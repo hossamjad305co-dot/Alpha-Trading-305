@@ -79,6 +79,7 @@ def deploy_to_vps():
     compose_cmd = f"""
     cd /opt/alpha-trading-305/current
     sudo docker compose -f docker-compose.prod.yml up -d --build
+    sudo docker restart alpha_nginx_proxy
     sudo docker compose -f docker-compose.prod.yml ps
     """
     compose_out = exec_ssh(compose_cmd, timeout=300)
