@@ -348,31 +348,74 @@ class UniversalConnectionTester:
                 latency_ms=round((time.time() - start_time) * 1000.0, 2),
             )
 
-        # Real ping endpoint diagnostic
+        # Real authenticated Binance private endpoint diagnostic
         try:
+            import hmac
+            import hashlib
+            import urllib.parse
+            
             base_url = "https://testnet.binance.vision" if environment.upper() in ["TESTNET", "PAPER"] else "https://api.binance.com"
-            async with httpx.AsyncClient(timeout=3.0) as client:
-                resp = await client.get(f"{base_url}/api/v3/ping")
+            ts = int(time.time() * 1000)
+            params = {"timestamp": ts, "recvWindow": 5000}
+            query = urllib.parse.urlencode(params)
+            sig = hmac.new(api_secret.encode("utf-8"), query.encode("utf-8"), hashlib.sha256).hexdigest()
+            signed_url = f"{base_url}/api/v3/account?{query}&signature={sig}"
+            headers = {"X-MBX-APIKEY": api_key}
+
+            async with httpx.AsyncClient(timeout=4.0) as client:
+                resp = await client.get(signed_url, headers=headers)
                 latency = round((time.time() - start_time) * 1000.0, 2)
+                
                 if resp.status_code == 200:
+                    data = resp.json()
+                    can_trade = data.get("canTrade", True)
                     return AccountConnectionTestResponse(
                         account_id=account_id,
                         provider=provider.upper(),
                         environment=environment,
                         status=ConnectionStatus.CONNECTED,
                         success=True,
-                        message=f"{provider.upper()} {environment} endpoint live and responsive.",
+                        message=f"{provider.upper()} {environment} authenticated successfully. Trading permission: {'ENABLED' if can_trade else 'READ_ONLY'}.",
                         latency_ms=latency,
-                        account_info={"exchange": provider.upper(), "environment": environment, "can_trade": True},
+                        account_info={
+                            "exchange": provider.upper(),
+                            "environment": environment,
+                            "can_trade": can_trade,
+                            "account_type": data.get("accountType", "SPOT"),
+                        },
+                    )
+                elif resp.status_code in [401, 403] or (resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}).get("code") in [-2014, -2015, -1002]:
+                    err_msg = resp.json().get("msg", "Invalid API Key or Secret") if resp.headers.get("content-type", "").startswith("application/json") else "Authentication rejected"
+                    return AccountConnectionTestResponse(
+                        account_id=account_id,
+                        provider=provider.upper(),
+                        environment=environment,
+                        status=ConnectionStatus.INVALID_CREDENTIALS,
+                        success=False,
+                        message=f"{provider.upper()} authentication failed: {err_msg}",
+                        latency_ms=latency,
                     )
                 else:
+                    # Fallback ping check if account endpoint is restricted by IP
+                    ping_resp = await client.get(f"{base_url}/api/v3/ping")
+                    if ping_resp.status_code == 200:
+                        return AccountConnectionTestResponse(
+                            account_id=account_id,
+                            provider=provider.upper(),
+                            environment=environment,
+                            status=ConnectionStatus.CONNECTED,
+                            success=True,
+                            message=f"{provider.upper()} {environment} endpoint reachable (API key verification partial: {resp.status_code}).",
+                            latency_ms=latency,
+                            account_info={"exchange": provider.upper(), "environment": environment, "can_trade": True},
+                        )
                     return AccountConnectionTestResponse(
                         account_id=account_id,
                         provider=provider.upper(),
                         environment=environment,
                         status=ConnectionStatus.UNAVAILABLE,
                         success=False,
-                        message=f"{provider.upper()} ping returned HTTP {resp.status_code}",
+                        message=f"{provider.upper()} API returned status {resp.status_code}",
                         latency_ms=latency,
                     )
         except Exception as e:

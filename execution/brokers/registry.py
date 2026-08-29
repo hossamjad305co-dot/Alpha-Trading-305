@@ -16,6 +16,7 @@ from core.schemas.risk import PortfolioState, RiskConfiguration, RiskDecision
 from execution.brokers.base import BaseBrokerAdapter
 from execution.brokers.crypto import (
     BinanceBrokerAdapter,
+    BinanceLiveBrokerAdapter,
     BybitBrokerAdapter,
     CoinbaseBrokerAdapter,
     KrakenBrokerAdapter,
@@ -74,11 +75,22 @@ class BrokerRegistry:
         self.register_adapter("coinbase", CoinbaseBrokerAdapter(environment=BrokerEnvironment.SANDBOX))
         self.register_adapter("okx", OkxBrokerAdapter(environment=BrokerEnvironment.TESTNET))
 
+        # Dedicated live adapters
+        self._live_adapters = {
+            "binance": BinanceLiveBrokerAdapter(environment=BrokerEnvironment.LIVE),
+            "mt5": MetaTrader5BrokerAdapter(environment=BrokerEnvironment.LIVE),
+        }
+
     def register_adapter(self, key: str, adapter: BaseBrokerAdapter) -> None:
         self.adapters[key.lower()] = adapter
 
-    def get_adapter(self, name: str) -> BaseBrokerAdapter:
+    def get_adapter(self, name: str, environment: Optional[BrokerEnvironment] = None) -> BaseBrokerAdapter:
         key = name.lower().replace(" ", "").replace(".", "").replace("-", "")
+        if environment == BrokerEnvironment.LIVE or key.endswith("live"):
+            clean_key = key.replace("_live", "").replace("live", "")
+            if clean_key in getattr(self, "_live_adapters", {}):
+                return self._live_adapters[clean_key]
+
         # Map common aliases
         alias_map = {
             "oanda": "oanda",
@@ -95,7 +107,6 @@ class BrokerRegistry:
             "ctrader": "ctrader",
             "interactivebrokers": "ibkr",
             "ibkr": "ibkr",
-            "alpaca": "alpaca",
             "binance": "binance",
             "bybit": "bybit",
             "kraken": "kraken",

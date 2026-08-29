@@ -77,11 +77,12 @@ export default function TradingAccountsPage() {
       if (res.data && res.data.length > 0) {
         const enriched: TradingAccountItem[] = res.data.map((acc: any, idx: number) => {
           const brokerMatch = SUPPORTED_BROKERS.find((b) => b.id === acc.provider) || SUPPORTED_BROKERS[0];
+          const isLiveAcc = (acc.environment || "").toUpperCase() === "LIVE";
           return {
             account_id: acc.account_id || `acc-00${idx + 1}`,
-            account_name: acc.account_name || `${brokerMatch.name} Sandbox`,
+            account_name: acc.account_name || `${brokerMatch.name} ${isLiveAcc ? 'Live' : 'Sandbox'}`,
             provider: acc.provider || brokerMatch.id,
-            environment: "DEMO / SANDBOX ONLY",
+            environment: isLiveAcc ? "REAL MONEY LIVE" : "DEMO / SANDBOX ONLY",
             asset_class: brokerMatch.asset_class,
             is_enabled: acc.is_enabled ?? true,
             is_active_default: acc.is_active_default ?? (idx === 0),
@@ -99,12 +100,12 @@ export default function TradingAccountsPage() {
         });
         setAccounts(enriched);
       } else {
-        // Fallback default initial mock
+        // Fallback default initial accounts list
         const defaults: TradingAccountItem[] = SUPPORTED_BROKERS.map((b, idx) => ({
-          account_id: `acc-demo-00${idx + 1}`,
-          account_name: `${b.name} Primary Demo`,
+          account_id: `acc-00${idx + 1}`,
+          account_name: `${b.name} Primary ${idx === 0 ? 'Live Gateway' : 'Sandbox'}`,
           provider: b.id,
-          environment: "DEMO / SANDBOX ONLY",
+          environment: idx === 0 ? "REAL MONEY LIVE" : "DEMO / SANDBOX ONLY",
           asset_class: b.asset_class,
           is_enabled: true,
           is_active_default: idx === 0,

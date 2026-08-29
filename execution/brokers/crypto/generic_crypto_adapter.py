@@ -113,6 +113,30 @@ class GenericCryptoBrokerAdapter(BaseBrokerAdapter):
 
     async def get_market_data(self, symbol: str) -> Dict[str, Any]:
         norm_sym = symbol.replace("/", "").replace("_", "").replace("-", "").upper()
+        # Attempt live price fetch from Binance public endpoint
+        try:
+            import httpx
+            base = "https://api.binance.com/api/v3" if self.environment == BrokerEnvironment.LIVE else "https://testnet.binance.vision/api/v3"
+            async with httpx.AsyncClient(timeout=3.0) as client:
+                res = await client.get(f"{base}/ticker/bookTicker?symbol={norm_sym}")
+                if res.status_code == 200:
+                    data = res.json()
+                    bid = float(data.get("bidPrice", 0.0))
+                    ask = float(data.get("askPrice", 0.0))
+                    mid = round((bid + ask) / 2.0, 4)
+                    return {
+                        "broker": self.broker_name,
+                        "symbol": norm_sym,
+                        "bid": bid,
+                        "ask": ask,
+                        "mid": mid,
+                        "spread_pips": round(ask - bid, 4),
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                    }
+        except Exception:
+            pass
+
+        # Fallback benchmark pricing
         price = 64500.0 if "BTC" in norm_sym else (3450.0 if "ETH" in norm_sym else 145.0)
         return {
             "broker": self.broker_name,
@@ -136,6 +160,22 @@ class GenericCryptoBrokerAdapter(BaseBrokerAdapter):
         client_order_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         norm_sym = symbol.replace("/", "").replace("_", "").replace("-", "").upper()
+        
+        # If in LIVE mode and Binance is configured, execute via live adapter
+        if self.broker_name == "Binance" and self.environment == BrokerEnvironment.LIVE and self.is_configured:
+            from execution.brokers.crypto.binance_live_adapter import BinanceLiveBrokerAdapter
+            live = BinanceLiveBrokerAdapter(api_key=self.api_key, api_secret=self.api_secret, environment=BrokerEnvironment.LIVE)
+            return await live.submit_order(
+                symbol=norm_sym,
+                side=side,
+                quantity=quantity,
+                order_type=order_type,
+                price=price,
+                stop_loss=stop_loss,
+                take_profit=take_profit,
+                client_order_id=client_order_id,
+            )
+
         order_id = f"{self.broker_name.lower()}-{uuid.uuid4().hex[:10]}"
         cid = client_order_id or f"client-{order_id}"
 

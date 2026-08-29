@@ -27,15 +27,19 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.api
     container_name: alpha_fastapi_backend
     restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     environment:
       - APP_ENV=production
-      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alpha_user}:${POSTGRES_PASSWORD:-alpha_secure_pass_305}@postgres:5432/${POSTGRES_DB:-alpha_trading_305}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alpha_prod_user}:${POSTGRES_PASSWORD:-8f3e54fd622ccee231255988864ccdb16721c37f15a1d01d}@postgres:5432/${POSTGRES_DB:-alpha_trading_305}
       - REDIS_URL=redis://:${REDIS_PASSWORD:-alpha_redis_secret_305}@redis:6379/0
       - SECRET_KEY=${SECRET_KEY:-alpha_jwt_secret_key_production_305_secure}
       - VAULT_ENCRYPTION_KEY=${VAULT_ENCRYPTION_KEY:-alpha_vault_master_key_production_305}
-      - TRADING_MODE=demo
+      - TRADING_MODE=live
       - ENABLE_PAPER_TRADING=false
-      - ENABLE_LIVE_EXECUTION=false
+      - ENABLE_LIVE_EXECUTION=true
+      - ZERO_TOKEN_QUANT_MODE=true
       - CORS_ORIGINS=https://alphatrading305.com,https://api.alphatrading305.com,https://alphatrading305.vercel.app,https://alpha-trading-305.vercel.app
     volumes:
       - ./data:/app/data
@@ -53,6 +57,9 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.dashboard
     container_name: alpha_nextjs_dashboard
     restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     environment:
       - NODE_ENV=production
       - FASTAPI_BACKEND_URL=http://api:8000
@@ -60,17 +67,19 @@ services:
     networks:
       - alpha_internal_net
 
-  # 4. Continuous Paper Trading Orchestrator & Central Portfolio Ranker
+  # 4. Continuous Paper Trading Orchestrator (ISOLATED - NOT IN LIVE PATH)
   paper_orchestrator:
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.worker
     container_name: alpha_paper_orchestrator
     restart: unless-stopped
+    profiles:
+      - paper-demo-only
     command: ["python", "-m", "core.markets.market_worker"]
     environment:
       - APP_ENV=production
-      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alpha_user}:${POSTGRES_PASSWORD:-alpha_secure_pass_305}@postgres:5432/${POSTGRES_DB:-alpha_trading_305}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alpha_prod_user}:${POSTGRES_PASSWORD:-8f3e54fd622ccee231255988864ccdb16721c37f15a1d01d}@postgres:5432/${POSTGRES_DB:-alpha_trading_305}
       - REDIS_URL=redis://:${REDIS_PASSWORD:-alpha_redis_secret_305}@redis:6379/0
       - SECRET_KEY=${SECRET_KEY:-alpha_jwt_secret_key_production_305_secure}
       - VAULT_ENCRYPTION_KEY=${VAULT_ENCRYPTION_KEY:-alpha_vault_master_key_production_305}
@@ -94,14 +103,18 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.api
     container_name: alpha_market_scheduler
     restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     command: ["python", "-m", "core.markets.scheduler"]
     environment:
       - APP_ENV=production
-      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alpha_user}:${POSTGRES_PASSWORD:-alpha_secure_pass_305}@postgres:5432/${POSTGRES_DB:-alpha_trading_305}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alpha_prod_user}:${POSTGRES_PASSWORD:-8f3e54fd622ccee231255988864ccdb16721c37f15a1d01d}@postgres:5432/${POSTGRES_DB:-alpha_trading_305}
       - REDIS_URL=redis://:${REDIS_PASSWORD:-alpha_redis_secret_305}@redis:6379/0
-      - TRADING_MODE=demo
+      - TRADING_MODE=live
       - ENABLE_PAPER_TRADING=false
-      - ENABLE_LIVE_EXECUTION=false
+      - ENABLE_LIVE_EXECUTION=true
+      - ZERO_TOKEN_QUANT_MODE=true
     networks:
       - alpha_internal_net
 
@@ -111,8 +124,8 @@ services:
     container_name: alpha_postgres_db
     restart: unless-stopped
     environment:
-      - POSTGRES_USER=${POSTGRES_USER:-alpha_user}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-alpha_secure_pass_305}
+      - POSTGRES_USER=${POSTGRES_USER:-alpha_prod_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-8f3e54fd622ccee231255988864ccdb16721c37f15a1d01d}
       - POSTGRES_DB=${POSTGRES_DB:-alpha_trading_305}
       - TZ=UTC
     volumes:

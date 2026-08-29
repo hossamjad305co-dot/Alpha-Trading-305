@@ -27,8 +27,13 @@ HOST = "40.160.86.156"
 PORT = 22
 USER = "ubuntu"
 KEY_PATH = os.path.expanduser("~/.ssh/id_ed25519")
-COMMIT_SHA = "749d6a0"
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+import subprocess
+try:
+    COMMIT_SHA = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=PROJECT_ROOT).decode().strip()
+except Exception:
+    COMMIT_SHA = "vps-live-prod-v1"
 
 
 def create_local_tar_archive() -> str:
@@ -49,7 +54,7 @@ def create_local_tar_archive() -> str:
             return None
         return tarinfo
 
-    print(f"[ARCHIVE] Packaging {PROJECT_ROOT} into {tar_path}...")
+    print(f"[ARCHIVE] Packaging {PROJECT_ROOT} into {tar_path} (Release: {COMMIT_SHA})...")
     with tarfile.open(tar_path, "w:gz") as tar:
         tar.add(PROJECT_ROOT, arcname=".", filter=tar_filter)
 
@@ -91,7 +96,7 @@ def run_deployment():
     sudo mkdir -p /opt/alpha-trading-305/shared/backups
     if docker ps --filter "name=alpha_postgres_db" -q | grep -q .; then
         echo "Creating PostgreSQL logical dump..."
-        docker exec -t alpha_postgres_db pg_dump -U alpha_user alpha_trading_305 > /opt/alpha-trading-305/shared/backups/backup_pre_deploy_{ts}.sql 2>/dev/null || true
+        docker exec -t alpha_postgres_db pg_dump -U alpha_prod_user alpha_trading_305 > /opt/alpha-trading-305/shared/backups/backup_pre_deploy_{ts}.sql 2>/dev/null || true
     fi
     ls -lh /opt/alpha-trading-305/shared/backups/ || true
     """

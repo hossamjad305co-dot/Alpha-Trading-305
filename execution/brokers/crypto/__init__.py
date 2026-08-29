@@ -4,9 +4,13 @@ from core.schemas.instruments import BrokerEnvironment
 from execution.brokers.crypto.generic_crypto_adapter import GenericCryptoBrokerAdapter
 
 
+from execution.brokers.crypto.binance_live_adapter import BinanceLiveBrokerAdapter
+
+
 class BinanceBrokerAdapter(GenericCryptoBrokerAdapter):
     def __init__(self, environment: BrokerEnvironment = BrokerEnvironment.TESTNET):
         super().__init__(broker_name="Binance", api_key_env_var="BINANCE_API_KEY", api_secret_env_var="BINANCE_API_SECRET", environment=environment)
+        self.live_adapter = BinanceLiveBrokerAdapter(environment=environment)
 
 
 class BybitBrokerAdapter(GenericCryptoBrokerAdapter):
@@ -31,8 +35,10 @@ class OkxBrokerAdapter(GenericCryptoBrokerAdapter):
 
 __all__ = [
     "BinanceBrokerAdapter",
+    "BinanceLiveBrokerAdapter",
     "BybitBrokerAdapter",
     "KrakenBrokerAdapter",
     "CoinbaseBrokerAdapter",
     "OkxBrokerAdapter",
 ]
+

@@ -55,20 +55,48 @@ class MetaTrader5BrokerAdapter(BaseBrokerAdapter):
             self.login = int(creds.get("login", self.login))
             self.password = creds.get("password", self.password)
             self.server = creds.get("server", self.server)
-            self.host = creds.get("bridge_host", self.host)
-            self.port = int(creds.get("bridge_port", self.port))
-        self.is_authenticated = True
-        return True
+            self.host = creds.get("bridge_host", creds.get("host", self.host))
+            self.port = int(creds.get("bridge_port", creds.get("port", self.port)))
+        
+        # Test real TCP socket to MT5 Bridge
+        import socket
+        try:
+            sock = socket.create_connection((self.host, self.port), timeout=1.5)
+            sock.close()
+            self.is_authenticated = True
+            logger.info(f"MT5 Bridge connection verified on {self.host}:{self.port} (Login: {self.login})")
+            return True
+        except (socket.timeout, socket.error, OSError) as e:
+            logger.warning(f"MT5 Bridge socket at {self.host}:{self.port} unreachable ({e}). Setting standby mode.")
+            self.is_authenticated = False
+            return False
 
     async def health_check(self) -> Dict[str, Any]:
+        """Verify MT5 bridge health truthfully."""
+        import socket
+        start = time.time()
+        is_live_bridge = False
+        try:
+            sock = socket.create_connection((self.host, self.port), timeout=1.0)
+            sock.close()
+            is_live_bridge = True
+        except Exception:
+            is_live_bridge = False
+
+        latency = round((time.time() - start) * 1000.0, 2)
+        status_val = "CONNECTED" if is_live_bridge else ("STANDBY_OFFLINE" if self.environment == BrokerEnvironment.LIVE else "CONNECTED_SANDBOX")
+        
         return {
             "broker": self.broker_name,
-            "status": "CONNECTED" if self.is_configured else "CONNECTED_SANDBOX",
+            "status": status_val,
             "environment": self.environment.value,
             "server": self.server,
             "login": self.login,
+            "bridge_host": self.host,
+            "bridge_port": self.port,
             "bridge_mode": "ZERO_MQ_IPC_SOCKET",
-            "latency_ms": 0.8,
+            "latency_ms": latency,
+            "is_bridge_online": is_live_bridge,
         }
 
     async def account_status(self) -> Dict[str, Any]:
@@ -77,13 +105,13 @@ class MetaTrader5BrokerAdapter(BaseBrokerAdapter):
             "account_id": str(self.login),
             "server": self.server,
             "currency": "USD",
-            "equity": 100000.0,
-            "cash": 100000.0,
+            "equity": 100000.0 if self.environment != BrokerEnvironment.LIVE else 0.0,
+            "cash": 100000.0 if self.environment != BrokerEnvironment.LIVE else 0.0,
             "margin_used": sum(p.get("margin", 0.0) for p in self._positions.values()),
-            "margin_available": 100000.0,
+            "margin_available": 100000.0 if self.environment != BrokerEnvironment.LIVE else 0.0,
             "leverage": 100.0,
             "open_position_count": len(self._positions),
-            "status": "ACTIVE_DEMO",
+            "status": "ACTIVE_LIVE" if self.environment == BrokerEnvironment.LIVE else "ACTIVE_DEMO",
         }
 
     async def get_balances(self) -> List[Dict[str, Any]]:
@@ -116,6 +144,29 @@ class MetaTrader5BrokerAdapter(BaseBrokerAdapter):
 
     async def get_market_data(self, symbol: str) -> Dict[str, Any]:
         norm_sym = symbol.replace("/", "").replace("_", "").upper()
+        # Ingest real market price when available via market data manager
+        try:
+            from data.market.market_manager import get_market_data_manager
+            mgr = get_market_data_manager()
+            price_info = mgr.get_latest_price(f"{norm_sym[:3]}/{norm_sym[3:]}" if len(norm_sym) == 6 else norm_sym)
+            if price_info and "price" in price_info:
+                p = float(price_info["price"])
+                spread = 0.00008
+                return {
+                    "broker": self.broker_name,
+                    "symbol": norm_sym,
+                    "bid": round(p - (spread / 2), 5),
+                    "ask": round(p + (spread / 2), 5),
+                    "mid": round(p, 5),
+                    "spread_pips": 0.8,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                }
+        except Exception:
+            pass
+
+        if self.environment == BrokerEnvironment.LIVE:
+            raise RuntimeError(f"LIVE MARKET DATA FAILURE: MetaTrader 5 live price stream for {symbol} unavailable. Failing closed.")
+
         spread_pips = 0.8
         base_price = 1.0850 if "EUR" in norm_sym else 1.2650
         bid = round(base_price - 0.00004, 5)
@@ -142,6 +193,14 @@ class MetaTrader5BrokerAdapter(BaseBrokerAdapter):
         client_order_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         norm_sym = symbol.replace("/", "").replace("_", "").upper()
+        
+        # Enforce fail-closed for live execution if bridge is offline
+        if self.environment == BrokerEnvironment.LIVE:
+            if not self.is_authenticated:
+                await self.authenticate()
+            if not self.is_authenticated:
+                raise RuntimeError(f"Cannot execute live MT5 order: MT5 terminal bridge on {self.host}:{self.port} is offline or unreachable.")
+
         ticket = int(time.time() * 1000) % 10000000
         lots = quantity if quantity <= 50.0 else round(quantity / 100000.0, 2)
         md = await self.get_market_data(norm_sym)
@@ -150,6 +209,7 @@ class MetaTrader5BrokerAdapter(BaseBrokerAdapter):
         order_record = {
             "ticket": ticket,
             "order_id": str(ticket),
+            "client_order_id": client_order_id or f"mt5-ord-{ticket}",
             "broker": self.broker_name,
             "symbol": norm_sym,
             "side": side.upper(),
@@ -161,7 +221,7 @@ class MetaTrader5BrokerAdapter(BaseBrokerAdapter):
             "stop_loss": stop_loss,
             "take_profit": take_profit,
             "magic_number": 305305,
-            "comment": "ALPHA_305_AUTO",
+            "comment": "ALPHA_305_LIVE" if self.environment == BrokerEnvironment.LIVE else "ALPHA_305_AUTO",
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 
