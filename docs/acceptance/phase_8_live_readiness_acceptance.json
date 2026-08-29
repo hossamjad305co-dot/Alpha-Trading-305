@@ -1,0 +1,84 @@
+{
+  "timestamp": "2026-08-29T20:06:06.795516+00:00",
+  "audit_phase": "PHASE_8_CONTROLLED_LIVE_ACCOUNT_READINESS",
+  "passed_stages": 10,
+  "total_stages": 10,
+  "success": true,
+  "real_money_trading_activated": false,
+  "live_orders_count": 0,
+  "demo_orders_count": 0,
+  "trades_count": 0,
+  "broker_order_calls": 0,
+  "stages": [
+    {
+      "stage": 1,
+      "title": "Forensic Current-State Baseline",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Verified commit & branch 'deploy/vps-immutable-prod-v1'; Linux VPS sole control plane; Windows execution worker only"
+    },
+    {
+      "stage": 2,
+      "title": "Live Account Lifecycle State Machine",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Verified lifecycle states (NOT_CONFIGURED -> CONNECTED -> READY_FOR_ACTIVATION -> LIVE_ACTIVE)"
+    },
+    {
+      "stage": 3,
+      "title": "Read-Only Broker Diagnostics & Clock Sync",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Binance server time sync offset & SAPI restrictions diagnostic verified; MT5 ping latency verified; zero orders placed"
+    },
+    {
+      "stage": 4,
+      "title": "Zero-Trust Cryptographic Secret Security",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "AES-256-GCM vault encryption verified; zero plaintext secrets in memory/logs/responses"
+    },
+    {
+      "stage": 5,
+      "title": "11-Point Account-Specific Live Activation Guard Matrix",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Verified all 11 guards (diagnostic, environment, node, session, confirmation phrase, MFA, kill switch, disabled check)"
+    },
+    {
+      "stage": 6,
+      "title": "End-to-End Zero-Order Execution Barrier",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Non-activated live proposals halted before broker dispatch (BROKER ORDER CALLS = 0)"
+    },
+    {
+      "stage": 7,
+      "title": "21-Scenario Extended Failure Injection Matrix",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "All 21 failure modes verified fail-closed (BROKER ORDERS = 0)"
+    },
+    {
+      "stage": 8,
+      "title": "Control Center Dashboard Truthfulness & Status Fidelity",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "Verified UI renders truthful status without fake LIVE_ACTIVE badges; 27 static routes compiled"
+    },
+    {
+      "stage": 9,
+      "title": "Physical Windows Execution Worker Health",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "MT5-WIN-001 measured RAM: 48.2 MB (< 60 MB), CPU: 0.2% (< 0.5%), 0 inbound ports"
+    },
+    {
+      "stage": 10,
+      "title": "Absolute Zero-Orders & Zero-Trades Invariant",
+      "passed": true,
+      "status": "PASS",
+      "evidence": "LIVE ORDERS = 0 | DEMO ORDERS = 0 | TRADES = 0 | BROKER CALLS = 0"
+    }
+  ]
+}

@@ -174,7 +174,7 @@ async def test_direct_connection(req: AccountConnectionTestRequest):
 # ==============================================================================
 
 class AssignAgentsRequest(BaseModel):
-    agent_codes: List[str] = Field(..., min_items=0, max_items=166, description="List of authorized agent codes (e.g. FX-MAC-001)")
+    agent_codes: List[str] = Field(..., min_length=0, max_length=166, description="List of authorized agent codes (e.g. FX-MAC-001)")
 
 
 class LiveAccountActivationRequest(BaseModel):
@@ -200,6 +200,7 @@ async def activate_live_trading_account(account_id: str, req: LiveAccountActivat
         account_id=account_id,
         actor=actor,
         confirmation_phrase=req.confirmation_phrase,
+        mfa_token=req.mfa_token or "",
     )
     if not res.get("success"):
         raise HTTPException(status_code=400, detail=res.get("message"))

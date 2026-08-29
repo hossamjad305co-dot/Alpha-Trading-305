@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-08-29T19:05:24.034390+00:00",
+  "timestamp": "2026-08-29T19:11:44.559979+00:00",
   "audit_phase": "PHASE_7_CONTROLLED_BROKER_ONBOARDING",
   "passed_stages": 12,
   "total_stages": 12,
@@ -28,7 +28,7 @@
       "title": "Controlled DEMO MT5 Account Onboarding",
       "passed": true,
       "status": "PASS",
-      "evidence": "DEMO account acc-083c38befa3d onboarded with AES-256-GCM encryption & masked credentials"
+      "evidence": "DEMO account acc-7bea110b66c6 onboarded with AES-256-GCM encryption & masked credentials"
     },
     {
       "stage": 4,

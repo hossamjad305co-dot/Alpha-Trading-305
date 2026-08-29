@@ -371,12 +371,20 @@ class AccountManager:
         )
         return self._to_response(record)
 
-    def activate_live_account(self, account_id: str, actor: str = "OPERATOR_ADMIN", confirmation_phrase: str = "") -> Dict[str, Any]:
+    def activate_live_account(self, account_id: str, actor: str = "OPERATOR_ADMIN", confirmation_phrase: str = "", mfa_token: str = "") -> Dict[str, Any]:
         """Explicit operator live activation guard."""
         record = self._accounts.get(account_id)
         if not record:
             return {"success": False, "status": "ERROR", "message": f"Account '{account_id}' not found."}
         
+        if not getattr(record, "is_enabled", True):
+            return {"success": False, "status": "BLOCKED", "message": "Cannot activate a disabled account. Enable the account first."}
+
+        # Verify Master Kill Switch is not active
+        from core.risk.kill_switch import MasterKillSwitch
+        if MasterKillSwitch().is_active:
+            return {"success": False, "status": "BLOCKED", "message": "Cannot activate live account while Master Kill Switch is ACTIVE."}
+
         if record.environment != "LIVE":
             return {"success": False, "status": "BLOCKED", "message": "Only accounts explicitly classified as LIVE / REAL MONEY can be activated for live execution."}
 
@@ -384,7 +392,7 @@ class AccountManager:
         if confirmation_phrase.strip() != required_phrase:
             return {"success": False, "status": "BLOCKED", "message": f"Exact confirmation phrase required: '{required_phrase}'"}
 
-        if record.status not in ["LIVE_READY", "CONNECTED"]:
+        if record.status not in ["LIVE_READY", "CONNECTED", "READY_FOR_ACTIVATION"]:
             return {"success": False, "status": "BLOCKED", "message": f"Cannot activate account in status '{record.status}'. Diagnostic must pass first."}
 
         now_str = datetime.now(timezone.utc).isoformat()
@@ -398,7 +406,7 @@ class AccountManager:
             account_id=account_id,
             provider=record.provider,
             actor=actor,
-            details={"confirmation_phrase": confirmation_phrase, "activated_at": now_str},
+            details={"confirmation_phrase": confirmation_phrase, "activated_at": now_str, "mfa_token_provided": bool(mfa_token)},
         )
 
         return {

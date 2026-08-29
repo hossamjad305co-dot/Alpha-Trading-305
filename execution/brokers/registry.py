@@ -88,6 +88,8 @@ class BrokerRegistry:
         if environment is not None:
             is_live = (environment == BrokerEnvironment.LIVE)
         else:
+            from core.config.settings import get_settings
+            settings = get_settings()
             is_live = (
                 getattr(settings, "ENABLE_LIVE_EXECUTION", False)
                 and getattr(settings, "TRADING_MODE", "").lower() == "live"
