@@ -340,6 +340,7 @@ class BinanceLiveBrokerAdapter(BaseBrokerAdapter):
         norm_sym = symbol.replace("/", "").replace("_", "").replace("-", "").upper()
         endpoints = [
             f"{self.futures_base_url}/ticker/bookTicker?symbol={norm_sym}" if self.is_futures else f"{self.spot_base_url}/ticker/bookTicker?symbol={norm_sym}",
+            f"https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol={norm_sym}",
             f"https://api.binance.us/api/v3/ticker/bookTicker?symbol={norm_sym}",
             f"https://fapi.binance.com/fapi/v1/ticker/bookTicker?symbol={norm_sym}",
         ]
