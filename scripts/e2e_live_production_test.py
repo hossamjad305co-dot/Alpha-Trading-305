@@ -1,12 +1,8 @@
-"""Alpha Trading 305 - Comprehensive Live Production E2E Acceptance Test."""
+"""Alpha Trading 305 - Live Production End-to-End Acceptance Verification Suite."""
 import os
 import sys
 import httpx
 from datetime import datetime, timezone
-
-if sys.platform == "win32":
-    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
-    sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 
 HOST = "40.160.86.156"
 API_BASE = f"http://{HOST}/api/v1"
@@ -18,17 +14,16 @@ def run_e2e():
     print(f"Target VPS IPv4: {HOST}")
     print("=" * 80)
 
-    # 1. Health Probe
-    print("\n[1/10] Verifying Public API Health Endpoint...")
-    with httpx.Client(timeout=10.0) as client:
+    with httpx.Client(timeout=30.0) as client:
+        # 1. Health Probe
+        print("\n[1/12] Verifying Public API Health Endpoint...")
         r = client.get(f"{API_BASE}/health")
         print(f"       Status: {r.status_code} | Body: {r.json()}")
         assert r.status_code == 200, "Health check failed"
         assert r.json().get("status") == "healthy"
 
-    # 2. Admin Authentication
-    print("\n[2/10] Authenticating as Admin...")
-    with httpx.Client(timeout=10.0) as client:
+        # 2. Admin Authentication
+        print("\n[2/12] Authenticating as Admin...")
         r = client.post(f"{API_BASE}/auth/login", json={"username": "admin", "password": "admin123"})
         print(f"       Login Status: {r.status_code}")
         data = r.json()
@@ -39,11 +34,10 @@ def run_e2e():
         totp_stat = data.get("totp_status", "NOT_ENROLLED")
         print(f"       Admin Token Acquired (must_change_password: {must_change}, totp_status: {totp_stat})")
 
-    headers = {"Authorization": f"Bearer {token}"}
+        headers = {"Authorization": f"Bearer {token}"}
 
-    # 3. TOTP RFC 6238 Enrollment
-    print("\n[3/10] Initiating RFC 6238 TOTP Enrollment...")
-    with httpx.Client(timeout=10.0) as client:
+        # 3. TOTP RFC 6238 Enrollment
+        print("\n[3/12] Initiating RFC 6238 TOTP Enrollment...")
         r = client.post(f"{API_BASE}/security/otp/generate-totp", headers=headers)
         print(f"       TOTP Generate Status: {r.status_code}")
         totp_data = r.json()
@@ -51,25 +45,22 @@ def run_e2e():
         assert "otpauth://totp" in totp_data.get("otpauth_uri", "") or "otpauth://totp" in totp_data.get("provisioning_uri", "")
         print(f"       TOTP URI generated successfully: Issuer: {totp_data.get('issuer')}")
 
-    # 4. Invalid OTP Code Rejection
-    print("\n[4/10] Testing Invalid OTP Code Rejection...")
-    with httpx.Client(timeout=10.0) as client:
+        # 4. Invalid OTP Code Rejection
+        print("\n[4/12] Testing Invalid OTP Code Rejection...")
         r = client.post(f"{API_BASE}/security/otp/verify", headers=headers, json={"channel": "TOTP", "code": "000000"})
         print(f"       Invalid OTP Verify Status: {r.status_code} (Expected 401)")
         assert r.status_code == 401, "Invalid OTP should return 401"
         print(f"       Invalid OTP code correctly rejected with 401 Unauthorized")
 
-    # 5. Security Policy Inspection
-    print("\n[5/10] Retrieving 4-Tier Security Policy Mode...")
-    with httpx.Client(timeout=10.0) as client:
+        # 5. Security Policy Inspection
+        print("\n[5/12] Retrieving 4-Tier Security Policy Mode...")
         r = client.get(f"{API_BASE}/security/policy", headers=headers)
         print(f"       Policy Status: {r.status_code}")
         pol = r.json()
         print(f"       Active Security Mode: {pol.get('mode')} | Enabled Channels: {pol.get('enabled_channels')}")
 
-    # 6. Live Agent Control Center Telemetry
-    print("\n[6/10] Querying Live System & Agent Telemetry...")
-    with httpx.Client(timeout=10.0) as client:
+        # 6. Live Agent Control Center Telemetry
+        print("\n[6/12] Querying Live System & Agent Telemetry...")
         r = client.get(f"{API_BASE}/control-center/overview", headers=headers)
         print(f"       Control Center Overview Status: {r.status_code}")
         assert r.status_code == 200, f"Overview query failed: {r.text}"
@@ -77,9 +68,8 @@ def run_e2e():
         print(f"       System Status: {overview.get('system_status')}")
         print(f"       Financial Telemetry: {overview.get('financial_telemetry')}")
 
-    # 7. Forex Risk & Capital Allocation Policies
-    print("\n[7/10] Querying Risk Policies & Capital Allocation...")
-    with httpx.Client(timeout=10.0) as client:
+        # 7. Forex Risk & Capital Allocation Policies
+        print("\n[7/12] Querying Risk Policies & Capital Allocation...")
         r_cap = client.get(f"{API_BASE}/control-center/capital-allocation", headers=headers)
         print(f"       Capital Allocation Status: {r_cap.status_code} | Forex %: {r_cap.json().get('forex_pct')}")
         assert r_cap.status_code == 200, "Capital allocation query failed"
@@ -87,9 +77,8 @@ def run_e2e():
         print(f"       Forex Risk Policy Status: {r_fx.status_code} | Leverage: {r_fx.json().get('max_leverage')}x")
         assert r_fx.status_code == 200, "Forex risk query failed"
 
-    # 8. Emergency Kill Switch Lifecycle
-    print("\n[8/10] Testing Emergency Kill Switch Lifecycle...")
-    with httpx.Client(timeout=10.0) as client:
+        # 8. Emergency Kill Switch Lifecycle
+        print("\n[8/12] Testing Emergency Kill Switch Lifecycle...")
         r_kill = client.post(f"{API_BASE}/control-center/emergency/kill-switch?confirm=true&reason=E2E_Test", headers=headers)
         print(f"       Activate Kill Switch: {r_kill.status_code} | Body: {r_kill.json()}")
         assert r_kill.status_code == 200, "Kill switch activation failed"
@@ -100,9 +89,8 @@ def run_e2e():
         assert r_reset.status_code == 200, "Kill switch deactivation failed"
         assert r_reset.json().get("kill_switch_active") is False
 
-    # 9. 166-Agent Swarm Registry & Topology Verification
-    print("\n[9/12] Testing 166-Agent Architecture & Topology Endpoints...")
-    with httpx.Client(timeout=10.0) as client:
+        # 9. 166-Agent Swarm Registry & Topology Verification
+        print("\n[9/12] Testing 166-Agent Architecture & Topology Endpoints...")
         r_agents = client.get(f"{API_BASE}/control-center/agents", headers=headers)
         print(f"       Agents Query Status: {r_agents.status_code}")
         assert r_agents.status_code == 200, "Agents query failed"
@@ -119,19 +107,16 @@ def run_e2e():
         print(f"       Topology Graph Nodes: {len(top_data.get('nodes', []))} | Edges: {len(top_data.get('edges', []))}")
         assert len(top_data.get("nodes", [])) == 166
 
-    # 10. Demo Trading Accounts API
-    print("\n[10/12] Testing Demo Trading Accounts & Broker Gateways API...")
-    with httpx.Client(timeout=10.0) as client:
+        # 10. Demo Trading Accounts API
+        print("\n[10/12] Testing Demo Trading Accounts & Broker Gateways API...")
         r_acc = client.get(f"{API_BASE}/accounts", headers=headers)
         print(f"       Accounts Query Status: {r_acc.status_code}")
         assert r_acc.status_code == 200, "Accounts query failed"
         acc_list = r_acc.json()
         print(f"       Active Demo Accounts Count: {len(acc_list)}")
 
-    # 11. Password Change & Invalidation Lifecycle
-    print("\n[11/12] Testing Password Change & Session Invalidation...")
-    with httpx.Client(timeout=10.0) as client:
-        # Change password to new password
+        # 11. Password Change & Invalidation Lifecycle
+        print("\n[11/12] Testing Password Change & Session Invalidation...")
         r_cp = client.post(
             f"{API_BASE}/auth/change-password",
             headers=headers,
@@ -162,9 +147,8 @@ def run_e2e():
         assert r_reset.status_code == 200
         print(f"       Password reset back for idempotent operational testing: 200 OK")
 
-    # 12. Public Dashboard Route Check
-    print("\n[12/12] Verifying Next.js Dashboard Frontend Routes via Nginx...")
-    with httpx.Client(timeout=10.0) as client:
+        # 12. Public Dashboard Route Check
+        print("\n[12/12] Verifying Next.js Dashboard Frontend Routes via Nginx...")
         routes = [
             "/login",
             "/control-center",

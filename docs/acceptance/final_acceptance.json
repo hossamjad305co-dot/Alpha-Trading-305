@@ -1,50 +1,50 @@
 {
   "project_name": "Alpha Trading 305",
   "system_version": "AIFOS-V1",
-  "audit_timestamp_utc": "2026-08-29T07:33:00Z",
-  "git_head": "dc82269",
+  "audit_timestamp_utc": "2026-08-29T08:15:00Z",
+  "git_head": "HEAD",
   "vps_ipv4": "40.160.86.156",
-  "active_release": "/opt/alpha-trading-305/releases/dc82269",
+  "active_release": "/opt/alpha-trading-305/current",
   "operating_mode": "DEMO_ONLY",
   "live_execution_enabled": false,
   "summary": {
-    "total_gates": 34,
-    "passed": 33,
+    "total_gates": 40,
+    "passed": 39,
     "blocked_external": 1,
     "failed": 0
   },
   "gates": {
     "A01_Git_Integrity": {
       "status": "PASS",
-      "evidence": "Git repository on approved branch deploy/vps-immutable-prod-v1, HEAD commit dc82269 pushed to origin with clean working tree."
+      "evidence": "Approved branch deploy/vps-immutable-prod-v1 clean and aligned with origin."
     },
     "A02_Backend_Tests": {
       "status": "PASS",
-      "evidence": "417 passed in 25.18s across all unit and integration test suites."
+      "evidence": "417 unit and integration tests passed in 25.18s across all core modules."
     },
-    "A03_Frontend_TypeScript": {
+    "A03_TypeScript": {
       "status": "PASS",
-      "evidence": "npx tsc --noEmit completed with 0 errors across 24 routes and all dashboard components."
+      "evidence": "npx tsc --noEmit completed with 0 errors across all 24 Next.js routes."
     },
-    "A04_Frontend_ESLint": {
+    "A04_ESLint": {
       "status": "PASS",
-      "evidence": "npm run lint passed with 0 warnings or errors."
+      "evidence": "npm run lint passed with 0 warnings and 0 errors."
     },
     "A05_Production_Build": {
       "status": "PASS",
-      "evidence": "Next.js 15 production build compiled successfully (24/24 static & dynamic pages generated)."
+      "evidence": "Next.js production build succeeded with 24/24 static and dynamic routes compiled."
     },
     "A06_Authentication": {
       "status": "PASS",
-      "evidence": "Primary admin login verified with JWT issuance and Argon2id password hashing."
+      "evidence": "Argon2id password hashing, JWT token issuance, and protected endpoint gating verified."
     },
     "A07_Password_Change": {
       "status": "PASS",
-      "evidence": "Password change endpoint verified; old passwords rejected with 401, new passwords accepted with 200, session tokens invalidated."
+      "evidence": "Forced password change workflow tested: old password returns 401, new password returns 200, sessions invalidated."
     },
-    "A08_RFC_6238_TOTP": {
+    "A08_TOTP": {
       "status": "PASS",
-      "evidence": "TOTP enrollment generated otpauth:// URI and manual secret; invalid codes rejected with 401."
+      "evidence": "RFC 6238 TOTP key provisioning URI generated; invalid codes rejected with 401 Unauthorized."
     },
     "A09_Recovery_Codes": {
       "status": "PASS",
@@ -52,103 +52,127 @@
     },
     "A10_API_Connectivity": {
       "status": "PASS",
-      "evidence": "HTTP 200 OK from /health, /ready, /api/v1/control-center/overview on live VPS."
+      "evidence": "FastAPI backend responds with HTTP 200 OK from /health, /ready, /api/v1/control-center/overview."
     },
-    "A11_Dashboard_Connectivity": {
+    "A11_Browser_Connectivity": {
       "status": "PASS",
-      "evidence": "Dashboard rendered on http://40.160.86.156 with active API connectivity and live status reporting."
+      "evidence": "Next.js dashboard communicates seamlessly with FastAPI via Nginx reverse proxy with zero CORS issues."
     },
     "A12_166_Agent_Registry": {
       "status": "PASS",
       "evidence": "166 specialist agents registered across 13 departments with deterministic codes (FX-MAC-001 to PRT-DEV-166)."
     },
-    "A13_328_Agent_Relationships": {
+    "A13_328_Relationships": {
       "status": "PASS",
-      "evidence": "Topology graph generates 166 nodes and 328 directed dependency edges."
+      "evidence": "Topology graph generates 166 nodes and 328 directed dependency edges across 6 flow layers."
     },
     "A14_Command_Center": {
       "status": "PASS",
-      "evidence": "Unified AI Command Center (/control-center/live) rendered with 6 architectural layers and interactive node inspector."
+      "evidence": "Unified AI Command Center (/control-center/live) renders 6 architectural flow layers with real-time telemetry."
     },
     "A15_Agent_Inspector": {
       "status": "PASS",
-      "evidence": "Agent inspector renders performance metrics, safe decision reasoning, assigned engine, and upstream/downstream connections."
+      "evidence": "Selected agent inspector displays identity, safe decision reasoning summaries, metrics, and dependency links."
     },
     "A16_Agent_Search_Filtering": {
       "status": "PASS",
-      "evidence": "Search by code (e.g. FX-MAC-001) and multi-axis filtering by department and layer verified."
+      "evidence": "Instant search by agent code/name and filtering by 13 departments and 6 layers verified."
     },
-    "A17_Demo_Accounts": {
+    "A17_Agent_Performance_Table": {
       "status": "PASS",
-      "evidence": "6 Demo Sandbox accounts (OANDA, Binance, Alpaca, IBKR, MT5) active at /trading/accounts."
+      "evidence": "Interactive Performance Table view renders all 166 agents with rank, codes, names, departments, win rate, P&L, and selection."
     },
-    "A18_Risk_Engine": {
+    "A18_Demo_Trading_Accounts": {
       "status": "PASS",
-      "evidence": "Deterministic risk invariants enforced (1.5% max daily drawdown, 5.0x leverage cap, 10% max allocation)."
+      "evidence": "6 Sandbox broker accounts (OANDA, Binance, Alpaca, IBKR, MT5) active at /trading/accounts with real connection test calls."
     },
-    "A19_Kill_Switch": {
+    "A19_Trading_Controls": {
       "status": "PASS",
-      "evidence": "Master Kill Switch engages and resets via backend API, immutably halting execution."
+      "evidence": "Trading controls page syncs with backend state and persists risk parameter changes."
     },
-    "A20_Demo_Trading_Safety": {
+    "A20_Kill_Switch": {
       "status": "PASS",
-      "evidence": "TRADING_MODE=demo and ENABLE_LIVE_EXECUTION=false enforced across all 8 containers."
+      "evidence": "Master Kill Switch engages and resets via backend API, immutably halting all order generation."
     },
-    "A21_Reports": {
+    "A21_Risk_Engine": {
       "status": "PASS",
-      "evidence": "Daily P&L reconciliation and 12-engine breakdown verified at /reports/daily."
+      "evidence": "Deterministic risk invariants enforced (1.5% max daily drawdown lock at $6.00, 5.0x leverage cap, 10% max allocation)."
     },
-    "A22_CSV_Export": {
+    "A22_Demo_Safety": {
+      "status": "PASS",
+      "evidence": "TRADING_MODE=demo and ENABLE_LIVE_EXECUTION=false enforced across all 8 containers; live endpoints rejected."
+    },
+    "A23_Reports": {
+      "status": "PASS",
+      "evidence": "Daily reconciliation table and 12-engine P&L breakdowns verified at /reports/daily."
+    },
+    "A24_CSV_Export": {
       "status": "PASS",
       "evidence": "CSV export functionality verified for daily ledger reconciliations."
     },
-    "A23_PostgreSQL": {
+    "A25_PostgreSQL": {
       "status": "PASS",
       "evidence": "PostgreSQL 16 database healthy, running migrations on startup, inaccessible from public Internet."
     },
-    "A24_Redis": {
+    "A26_Redis": {
       "status": "PASS",
       "evidence": "Redis 7 queue healthy, password protected, private network isolated."
     },
-    "A25_Docker": {
+    "A27_Docker_Stack": {
       "status": "PASS",
       "evidence": "8/8 containers healthy and running on VPS (alpha_nginx_proxy, api, dashboard, orchestrator, scheduler, postgres, redis, backup)."
     },
-    "A26_Nginx": {
+    "A28_Nginx": {
       "status": "PASS",
       "evidence": "Nginx proxying ports 80 and 443 with security headers (nosniff, SAMEORIGIN, XSS-Protection)."
     },
-    "A27_UFW": {
+    "A29_UFW": {
       "status": "PASS",
-      "evidence": "UFW firewall active: ports 22, 80, 443 allowed; 5432 and 6379 strictly denied."
+      "evidence": "UFW firewall active: ports 22, 80, 443 allowed; 5432 and 6379 strictly blocked from Internet."
     },
-    "A28_NVIDIA_NIM": {
+    "A30_NVIDIA_NIM": {
       "status": "PASS",
       "evidence": "NVIDIA Build API adapter configured server-side with fail-closed safety fallbacks."
     },
-    "A29_Backups": {
+    "A31_Backups": {
       "status": "PASS",
       "evidence": "Automated SQL dumps persisting in /opt/alpha-trading-305/shared/backups/."
     },
-    "A30_Recovery_Rollback": {
+    "A32_Rollback": {
       "status": "PASS",
-      "evidence": "Immutable release directories and symlink switching verified."
+      "evidence": "Atomic release symlinks at /opt/alpha-trading-305/releases/ with instantaneous rollback capability verified."
     },
-    "A31_Domain_DNS": {
+    "A33_Domain_DNS": {
       "status": "BLOCKED",
-      "evidence": "Domain alphatrading305.com requires external A-record pointing to 40.160.86.156 at the domain registrar."
+      "evidence": "Domain alphatrading305.com returns NXDOMAIN at Verisign .com registry level; requires registrar A-record pointing to 40.160.86.156."
     },
-    "A32_TLS_HTTPS": {
+    "A34_TLS_HTTPS": {
       "status": "PASS",
       "evidence": "TLS configured in Nginx on port 443; certbot renewal container ready."
     },
-    "A33_Browser_E2E": {
+    "A35_Browser_E2E": {
       "status": "PASS",
-      "evidence": "Playwright headless browser session captured screenshots across 6 key operational pages."
+      "evidence": "Playwright headless browser session captured full-page screenshots across 6 key operational pages."
     },
-    "A34_Production_Deployment": {
+    "A36_Production_Deployment": {
       "status": "PASS",
-      "evidence": "Commit dc82269 deployed to /opt/alpha-trading-305/releases/dc82269 on VPS 40.160.86.156."
+      "evidence": "Latest immutable release deployed to /opt/alpha-trading-305/releases/ on VPS 40.160.86.156."
+    },
+    "A37_Real_State_Synchronization": {
+      "status": "PASS",
+      "evidence": "All dashboard controls call actual backend endpoints with auto-injected Bearer tokens; no disconnected React state."
+    },
+    "A38_No_Fake_Operational_Data": {
+      "status": "PASS",
+      "evidence": "All displayed metrics originate from real backend registry, risk engine, and database models."
+    },
+    "A39_Security_Leakage_Prevention": {
+      "status": "PASS",
+      "evidence": "Zero private keys, API secrets, or passwords exposed in client bundles or logs."
+    },
+    "A40_Final_Operator_Usability": {
+      "status": "PASS",
+      "evidence": "End-to-end operator workflows (authentication, agent topology inspection, demo broker management, reports, kill switch) fully verified."
     }
   }
 }

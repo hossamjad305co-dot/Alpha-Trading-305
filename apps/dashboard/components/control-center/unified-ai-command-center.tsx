@@ -32,6 +32,7 @@ import {
   Building2,
   Leaf,
   Landmark,
+  Table,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { apiUrl, safeFetchJson } from "@/lib/api";
@@ -300,6 +301,15 @@ export function UnifiedAICommandCenter() {
             <BarChart3 className="w-3.5 h-3.5" />
             <span>{isRtl ? "شبكة الوكلاء (Grid)" : "Agent Swarm Grid"}</span>
           </button>
+          <button
+            onClick={() => setViewMode("PERFORMANCE")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+              viewMode === "PERFORMANCE" ? "bg-cyan-600 text-white shadow" : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <Table className="w-3.5 h-3.5" />
+            <span>{isRtl ? "جدول الأداء (Table)" : "Performance Table"}</span>
+          </button>
         </div>
       </div>
 
@@ -416,6 +426,63 @@ export function UnifiedAICommandCenter() {
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {viewMode === "PERFORMANCE" && (
+            <div className="p-4 bg-slate-900/90 border border-slate-800 rounded-2xl overflow-x-auto">
+              <table className="w-full text-left font-mono text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-800 text-slate-400 text-[10px] uppercase">
+                    <th className="pb-3 px-2">#</th>
+                    <th className="pb-3 px-2">Code</th>
+                    <th className="pb-3 px-2">Specialist Name</th>
+                    <th className="pb-3 px-2">Department</th>
+                    <th className="pb-3 px-2">Layer</th>
+                    <th className="pb-3 px-2">Decision</th>
+                    <th className="pb-3 px-2">Trades</th>
+                    <th className="pb-3 px-2">Win Rate</th>
+                    <th className="pb-3 px-2">Net P&L</th>
+                    <th className="pb-3 px-2">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {filteredAgents.map((agent, idx) => {
+                    const isSelected = selectedAgent?.agent_code === agent.agent_code;
+                    return (
+                      <tr
+                        key={agent.agent_code}
+                        onClick={() => setSelectedAgent(agent)}
+                        className={`cursor-pointer transition hover:bg-slate-800/50 ${
+                          isSelected ? "bg-cyan-950/60 text-cyan-200" : "text-slate-300"
+                        }`}
+                      >
+                        <td className="py-2.5 px-2 text-[10px] text-slate-500 font-bold">{idx + 1}</td>
+                        <td className="py-2.5 px-2 font-bold text-cyan-400">{agent.agent_code}</td>
+                        <td className="py-2.5 px-2 text-white font-medium truncate max-w-[140px]">{agent.name}</td>
+                        <td className="py-2.5 px-2 text-slate-400">{agent.asset_class}</td>
+                        <td className="py-2.5 px-2 text-[10px] text-slate-400">{agent.layer.split("_")[0]}</td>
+                        <td className="py-2.5 px-2 font-bold">
+                          <span className={
+                            agent.current_decision === "BUY" ? "text-emerald-400" :
+                            agent.current_decision === "SELL" ? "text-rose-400" : "text-slate-500"
+                          }>
+                            {agent.current_decision} ({agent.decision_confidence_pct}%)
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-2 text-slate-200">{agent.total_trades}</td>
+                        <td className="py-2.5 px-2 font-bold text-cyan-300">{agent.win_rate_pct}%</td>
+                        <td className="py-2.5 px-2 font-bold text-emerald-400">${agent.net_pnl_usd.toFixed(2)}</td>
+                        <td className="py-2.5 px-2">
+                          <span className="px-1.5 py-0.5 rounded text-[9px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            {agent.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
