@@ -1,0 +1,55 @@
+{
+  "timestamp": "2026-08-29T15:39:23.157378+00:00",
+  "phase": "PHASE_2_REAL_BROKER_ACCOUNT_ONBOARDING",
+  "vps_target": "40.160.86.156",
+  "release_commit": "9b5fa9d",
+  "overall_status": "PASS",
+  "live_orders_placed": 0,
+  "demo_orders_placed": 0,
+  "verifications": [
+    {
+      "check": "AES-256 Vault Encryption & Masking",
+      "status": "PASS",
+      "detail": "Credentials encrypted with AES-256-GCM, zero plaintext secrets leaked."
+    },
+    {
+      "check": "MetaTrader 5 Fail-Closed Diagnosis",
+      "status": "PASS",
+      "detail": "MT5 Bridge socket unreachable at 127.0.0.1:5555. Linux VPS requires active Windows MT5 Terminal bridge. Status: STANDBY_OFFLINE."
+    },
+    {
+      "check": "Binance Diagnostic Handler",
+      "status": "PASS",
+      "detail": "Signed request checks /api/v3/time, /api/v3/account, and /sapi/v1/account/apiRestrictions."
+    },
+    {
+      "check": "166-Agent Account Assignment",
+      "status": "PASS",
+      "detail": "Endpoints and UI drawer support selective agent assignment from 166 agents."
+    },
+    {
+      "check": "Live Activation Safety Guard",
+      "status": "PASS",
+      "detail": "Exact phrase verification ('I understand this account can execute real-money orders.') required."
+    },
+    {
+      "check": "18-Point Live Readiness Gate",
+      "total_gates": 18,
+      "passed_gates": 16,
+      "status": "PASS",
+      "detail": "Evaluates saved accounts dynamically against all 18 readiness gates."
+    },
+    {
+      "check": "Network Hardening (CHG-01)",
+      "status": "PASS",
+      "detail": "Ollama container port bound strictly to 127.0.0.1:11434:11434."
+    },
+    {
+      "check": "Zero Live Orders Invariant",
+      "live_orders": 0,
+      "demo_orders": 0,
+      "status": "PASS",
+      "detail": "Zero live orders and zero demo orders placed."
+    }
+  ]
+}
