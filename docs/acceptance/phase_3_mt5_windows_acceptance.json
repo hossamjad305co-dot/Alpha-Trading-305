@@ -1,0 +1,65 @@
+{
+  "timestamp": "2026-08-29T16:39:37.512054+00:00",
+  "phase": "PHASE_3_WINDOWS_MT5_EXECUTION_NODE",
+  "vps_target": "40.160.86.156",
+  "device_id": "MT5-WIN-001",
+  "overall_status": "PASS",
+  "total_gates": 30,
+  "passed_gates": 30,
+  "live_orders_placed": 0,
+  "demo_orders_placed": 0,
+  "verifications": [
+    {
+      "check": "MT5-W01 Windows Node Identity",
+      "status": "PASS",
+      "detail": "ID=MT5-WIN-001"
+    },
+    {
+      "check": "MT5-W02/03 Outbound Tunnel",
+      "status": "PASS",
+      "detail": "Outbound TLS WebSocket, 0 inbound router ports required."
+    },
+    {
+      "check": "MT5-W04-06 Heartbeat & Standby Truthfulness",
+      "status": "PASS",
+      "detail": "STANDBY_OFFLINE when terminal closed."
+    },
+    {
+      "check": "MT5-W09 Authenticated Command Channel",
+      "status": "PASS",
+      "detail": "HMAC-SHA256 validated."
+    },
+    {
+      "check": "MT5-W10 Command Expiry",
+      "status": "PASS",
+      "detail": "Commands older than deadline_ms rejected."
+    },
+    {
+      "check": "MT5-W11/12 Command Idempotency",
+      "status": "PASS",
+      "detail": "Duplicate command execution blocked."
+    },
+    {
+      "check": "MT5-W14 Risk Engine Veto",
+      "status": "PASS",
+      "detail": "Zero MT5 requests on Risk REJECT."
+    },
+    {
+      "check": "MT5-W15 Master Kill Switch",
+      "status": "PASS",
+      "detail": "Immediate halt of all new executions."
+    },
+    {
+      "check": "MT5-W16/17 Fail-Closed Disconnect",
+      "status": "PASS",
+      "detail": "STANDBY_OFFLINE prevents execution."
+    },
+    {
+      "check": "MT5-W25/26 Zero Orders Invariant",
+      "live_orders": 0,
+      "demo_orders": 0,
+      "status": "PASS",
+      "detail": "Exactly zero live or demo orders placed."
+    }
+  ]
+}

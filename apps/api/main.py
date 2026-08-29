@@ -26,6 +26,7 @@ from apps.api.routers import (
     connectors_platform,
     local_llm,
     agents_management,
+    mt5_bridge,
 )
 
 from core.cache.redis_client import get_cache
@@ -107,6 +108,7 @@ def create_app() -> FastAPI:
     app.include_router(connectors_platform.router, prefix=api_v1)
     app.include_router(local_llm.router, prefix=api_v1)
     app.include_router(agents_management.router, prefix=api_v1)
+    app.include_router(mt5_bridge.router, prefix=api_v1)
 
 
 
