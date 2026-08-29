@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    JSON,
     String,
     Text,
 )
@@ -1234,7 +1235,13 @@ class BrokerAccountRecord(Base):
     margin_used = Column(Float, default=0.0, nullable=False)
     is_enabled = Column(Boolean, default=True, nullable=False)
     is_authenticated = Column(Boolean, default=False, nullable=False)
+    status = Column(String(32), default="NOT_CONFIGURED", nullable=False)  # NOT_CONFIGURED | CREDENTIALS_STORED | AUTHENTICATION_FAILED | CONNECTED | LIVE_READY | LIVE_ACTIVE | STANDBY_OFFLINE | DISABLED | ERROR
     trading_permission = Column(String(32), default="TRADE_ENABLED", nullable=False)
+    api_restrictions = Column(JSON, default=dict, nullable=False)
+    security_warning = Column(String(256), nullable=True)
+    assigned_agents = Column(JSON, default=list, nullable=False)
+    live_activated_at = Column(DateTime(timezone=True), nullable=True)
+    live_activated_by = Column(String(64), nullable=True)
     last_sync_at = Column(DateTime(timezone=True), nullable=True)
     latency_ms = Column(Float, default=0.0, nullable=False)
     error_message = Column(Text, nullable=True)

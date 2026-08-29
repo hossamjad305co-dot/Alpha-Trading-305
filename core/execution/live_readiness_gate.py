@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from core.config.settings import get_settings
 from core.risk.kill_switch import get_kill_switch
+from core.security.account_manager import get_account_manager
 from execution.brokers.registry import BrokerEnvironment, get_broker_registry
 
 logger = logging.getLogger("alpha.execution.live_readiness_gate")
@@ -66,6 +67,8 @@ class LiveReadinessGate:
         settings = get_settings()
         registry = get_broker_registry()
         kill_switch = get_kill_switch()
+        acc_mgr = get_account_manager()
+        saved_acc = acc_mgr.get_account(target_account_id) if target_account_id else None
 
         # Gate 1: Operator Authentication
         g1_pass = operator_authenticated
@@ -90,25 +93,32 @@ class LiveReadinessGate:
         ))
 
         # Gate 3: Credential Vault Entry
-        has_creds = bool(getattr(settings, "BINANCE_API_KEY", None) and getattr(settings, "BINANCE_API_SECRET", None)) if target_broker.lower() == "binance" else bool(getattr(settings, "MT5_LOGIN", None) and getattr(settings, "MT5_PASSWORD", None))
+        if saved_acc:
+            has_creds = bool(saved_acc.is_enabled and saved_acc.status not in ["NOT_CONFIGURED", "DISABLED"])
+            cred_ev = f"Account '{saved_acc.account_name}' ({saved_acc.masked_identifier}) verified in AES-256-GCM vault."
+        else:
+            has_creds = bool(getattr(settings, "BINANCE_API_KEY", None) and getattr(settings, "BINANCE_API_SECRET", None)) if target_broker.lower() == "binance" else bool(getattr(settings, "MT5_LOGIN", None) and getattr(settings, "MT5_PASSWORD", None))
+            cred_ev = "Credential found in AES-256-GCM vault with masked identifier." if has_creds else "No live credentials provisioned in vault."
+        
         gates.append(GateCheckItem(
             gate_id="G03",
             name="Broker Credential in AES-256 Vault",
             category="SECURITY",
             passed=has_creds,
             status="PASS" if has_creds else "NOT_CONFIGURED",
-            evidence="Credential found in AES-256-GCM vault with masked identifier." if has_creds else "No live credentials provisioned in vault.",
+            evidence=cred_ev,
         ))
 
         # Gate 4: Explicit Environment Metadata
-        is_live_env = target_environment.upper() in ["LIVE", "REAL_MONEY", "PRODUCTION"]
+        acc_env = saved_acc.environment if saved_acc else target_environment
+        is_live_env = acc_env.upper() in ["LIVE", "REAL_MONEY", "PRODUCTION"]
         gates.append(GateCheckItem(
             gate_id="G04",
             name="Authoritative Environment Classification",
             category="COMPLIANCE",
             passed=is_live_env,
             status="PASS" if is_live_env else "BLOCKED",
-            evidence=f"Account explicitly designated as '{target_environment}' (no demo masquerading)." if is_live_env else "Account designated as DEMO/TESTNET.",
+            evidence=f"Account explicitly designated as '{acc_env}' (no demo masquerading)." if is_live_env else "Account designated as DEMO/TESTNET.",
         ))
 
         # Gate 5: Broker Connection Diagnostics

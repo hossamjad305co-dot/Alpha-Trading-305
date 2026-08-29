@@ -10,6 +10,7 @@ Provides secure REST endpoints for:
 
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
 from core.schemas.credentials import (
     AccountConnectionTestRequest,
     AccountConnectionTestResponse,
@@ -169,7 +170,44 @@ async def test_direct_connection(req: AccountConnectionTestRequest):
 
 
 # ==============================================================================
-# 4. AUDIT LOGGING
+# 4. AGENT ASSIGNMENT & LIVE ACTIVATION GUARD
+# ==============================================================================
+
+class AssignAgentsRequest(BaseModel):
+    agent_codes: List[str] = Field(..., min_items=0, max_items=166, description="List of authorized agent codes (e.g. FX-MAC-001)")
+
+
+class LiveAccountActivationRequest(BaseModel):
+    confirmation_phrase: str = Field(..., description="Exact phrase: 'I understand this account can execute real-money orders.'")
+    mfa_token: Optional[str] = None
+
+
+@router.post("/accounts/{account_id}/assign-agents", response_model=AccountResponse)
+async def assign_agents_to_account(account_id: str, req: AssignAgentsRequest, actor: str = Query("OPERATOR_ADMIN")):
+    """Assign specific subsets of the 166 agents to a broker account."""
+    mgr = get_account_manager()
+    acc = mgr.assign_agents(account_id, req.agent_codes, actor=actor)
+    if not acc:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return acc
+
+
+@router.post("/accounts/{account_id}/activate-live")
+async def activate_live_trading_account(account_id: str, req: LiveAccountActivationRequest, actor: str = Query("OPERATOR_ADMIN")):
+    """Explicitly activate a live broker account for real-money trade routing."""
+    mgr = get_account_manager()
+    res = mgr.activate_live_account(
+        account_id=account_id,
+        actor=actor,
+        confirmation_phrase=req.confirmation_phrase,
+    )
+    if not res.get("success"):
+        raise HTTPException(status_code=400, detail=res.get("message"))
+    return res
+
+
+# ==============================================================================
+# 5. AUDIT LOGGING
 # ==============================================================================
 
 @router.get("/credentials/audit")

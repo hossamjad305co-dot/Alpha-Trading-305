@@ -44,6 +44,14 @@ class StoredAccountRecord:
         encrypted_credentials_payload: str,
         is_enabled: bool = True,
         connection_status: ConnectionStatus = ConnectionStatus.NOT_CONFIGURED,
+        status: str = "NOT_CONFIGURED",
+        api_restrictions: Optional[Dict[str, Any]] = None,
+        security_warning: Optional[str] = None,
+        assigned_agents: Optional[List[str]] = None,
+        live_activated_at: Optional[str] = None,
+        live_activated_by: Optional[str] = None,
+        balance_usd: float = 0.0,
+        equity_usd: float = 0.0,
         latency_ms: Optional[float] = None,
         last_tested_at: Optional[str] = None,
         created_at: Optional[str] = None,
@@ -59,6 +67,14 @@ class StoredAccountRecord:
         self.encrypted_credentials_payload = encrypted_credentials_payload
         self.is_enabled = is_enabled
         self.connection_status = connection_status
+        self.status = status
+        self.api_restrictions = api_restrictions or {}
+        self.security_warning = security_warning
+        self.assigned_agents = assigned_agents or []
+        self.live_activated_at = live_activated_at
+        self.live_activated_by = live_activated_by
+        self.balance_usd = balance_usd
+        self.equity_usd = equity_usd
         self.latency_ms = latency_ms
         self.last_tested_at = last_tested_at
         now = datetime.now(timezone.utc).isoformat()
@@ -89,6 +105,8 @@ class AccountManager:
         # Encrypt the raw credentials dictionary into AES-256-GCM ciphertext
         encrypted_payload = self.vault.encrypt_json(req.credentials)
 
+        initial_status = "CREDENTIALS_STORED" if req.credentials and any(v for v in req.credentials.values() if v != "not_configured") else "NOT_CONFIGURED"
+
         record = StoredAccountRecord(
             account_id=acc_id,
             account_name=req.account_name,
@@ -100,6 +118,7 @@ class AccountManager:
             encrypted_credentials_payload=encrypted_payload,
             is_enabled=req.is_enabled,
             connection_status=ConnectionStatus.NOT_CONFIGURED,
+            status=initial_status,
         )
 
         self._accounts[acc_id] = record
@@ -110,7 +129,7 @@ class AccountManager:
             account_id=acc_id,
             provider=prov_key,
             actor=actor,
-            details={"account_name": req.account_name, "environment": req.environment},
+            details={"account_name": req.account_name, "environment": req.environment, "status": initial_status},
         )
 
         return self._to_response(record)
@@ -270,11 +289,27 @@ class AccountManager:
             account_id=account_id,
         )
 
-        # 3. Update account record with diagnostic results
+        # 3. Update account record with diagnostic results and state machine status
         record.connection_status = res.status
         record.latency_ms = res.latency_ms
         record.last_tested_at = res.tested_at
         record.updated_at = res.tested_at
+        record.api_restrictions = res.api_restrictions or {}
+        record.security_warning = res.security_warning
+
+        if res.success:
+            if record.environment == "LIVE":
+                if res.security_warning:
+                    record.status = "CONNECTED"  # Security warning blocks automatic LIVE_READY
+                else:
+                    record.status = "LIVE_READY"
+            else:
+                record.status = "CONNECTED"
+        else:
+            if "unreachable" in res.message.lower() or "standby" in res.message.lower():
+                record.status = "STANDBY_OFFLINE"
+            else:
+                record.status = "AUTHENTICATION_FAILED"
 
         # 4. Explicitly clear local decrypted reference
         del creds
@@ -284,10 +319,68 @@ class AccountManager:
             account_id=account_id,
             provider=record.provider,
             actor=actor,
-            details={"status": res.status.value, "success": res.success, "latency_ms": res.latency_ms},
+            details={"status": record.status, "connection_status": res.status.value, "success": res.success, "latency_ms": res.latency_ms, "security_warning": res.security_warning},
         )
 
         return res
+
+    def assign_agents(self, account_id: str, agent_codes: List[str], actor: str = "OPERATOR_ADMIN") -> Optional[AccountResponse]:
+        """Assign authorized agent codes to this trading account."""
+        record = self._accounts.get(account_id)
+        if not record:
+            return None
+        record.assigned_agents = agent_codes
+        record.updated_at = datetime.now(timezone.utc).isoformat()
+
+        self._record_audit(
+            action="ASSIGN_AGENTS",
+            account_id=account_id,
+            provider=record.provider,
+            actor=actor,
+            details={"assigned_agents_count": len(agent_codes), "agent_codes": agent_codes[:10]},
+        )
+        return self._to_response(record)
+
+    def activate_live_account(self, account_id: str, actor: str = "OPERATOR_ADMIN", confirmation_phrase: str = "") -> Dict[str, Any]:
+        """Explicit operator live activation guard."""
+        record = self._accounts.get(account_id)
+        if not record:
+            return {"success": False, "status": "ERROR", "message": f"Account '{account_id}' not found."}
+        
+        if record.environment != "LIVE":
+            return {"success": False, "status": "BLOCKED", "message": "Only accounts explicitly classified as LIVE / REAL MONEY can be activated for live execution."}
+
+        required_phrase = "I understand this account can execute real-money orders."
+        if confirmation_phrase.strip() != required_phrase:
+            return {"success": False, "status": "BLOCKED", "message": f"Exact confirmation phrase required: '{required_phrase}'"}
+
+        if record.status not in ["LIVE_READY", "CONNECTED"]:
+            return {"success": False, "status": "BLOCKED", "message": f"Cannot activate account in status '{record.status}'. Diagnostic must pass first."}
+
+        now_str = datetime.now(timezone.utc).isoformat()
+        record.status = "LIVE_ACTIVE"
+        record.live_activated_at = now_str
+        record.live_activated_by = actor
+        record.updated_at = now_str
+
+        self._record_audit(
+            action="ACTIVATE_LIVE_ACCOUNT",
+            account_id=account_id,
+            provider=record.provider,
+            actor=actor,
+            details={"confirmation_phrase": confirmation_phrase, "activated_at": now_str},
+        )
+
+        return {
+            "success": True,
+            "status": "LIVE_ACTIVE",
+            "account_id": account_id,
+            "account_name": record.account_name,
+            "environment": record.environment,
+            "activated_at": now_str,
+            "activated_by": actor,
+            "message": "Account successfully activated for real-money execution under strict Pre-Trade Risk Engine surveillance.",
+        }
 
     def _to_response(self, record: StoredAccountRecord) -> AccountResponse:
         """Convert internal record to zero-trust frontend response with masked secrets."""
@@ -323,6 +416,13 @@ class AccountManager:
             masked_credentials=masked_creds,
             is_enabled=record.is_enabled,
             connection_status=record.connection_status,
+            status=record.status,
+            api_restrictions=record.api_restrictions,
+            security_warning=record.security_warning,
+            assigned_agents=record.assigned_agents,
+            live_activated_at=record.live_activated_at,
+            balance_usd=record.balance_usd,
+            equity_usd=record.equity_usd,
             latency_ms=record.latency_ms,
             last_tested_at=record.last_tested_at,
             created_at=record.created_at,

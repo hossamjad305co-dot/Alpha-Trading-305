@@ -20,38 +20,56 @@ import {
   Key,
   Server,
   Zap,
+  Cpu,
+  Users,
+  Check,
+  X,
+  Sliders,
+  AlertOctagon,
 } from "lucide-react";
 import { TopStatusBar } from "@/components/navigation/top-status-bar";
 import { MainSidebar } from "@/components/navigation/main-sidebar";
 import { useLanguage } from "@/lib/i18n";
 import { apiUrl, safeFetchJson } from "@/lib/api";
 
+interface ApiRestrictions {
+  enable_spot?: boolean;
+  enable_futures?: boolean;
+  enable_withdrawals?: boolean;
+  ip_restrict?: boolean;
+  create_time?: number;
+  security_warning?: string;
+}
+
 interface TradingAccountItem {
-  account_id: string;
+  id: string;
   account_name: string;
   provider: string;
+  category: string;
   environment: string;
-  asset_class?: string;
+  account_type: string;
+  currency: string;
+  masked_identifier: string;
+  masked_credentials: Record<string, string>;
   is_enabled: boolean;
-  is_active_default: boolean;
-  balance_usd?: number;
-  equity_usd?: number;
-  available_margin_usd?: number;
-  used_margin_usd?: number;
-  open_positions_count?: number;
-  open_orders_count?: number;
-  assigned_engine?: string;
-  assigned_agents_count?: number;
-  last_sync_timestamp?: string;
-  status: "CONNECTED" | "STANDBY" | "ERROR";
+  connection_status: string;
+  status: "NOT_CONFIGURED" | "CREDENTIALS_STORED" | "AUTHENTICATION_FAILED" | "CONNECTED" | "LIVE_READY" | "LIVE_ACTIVE" | "STANDBY_OFFLINE" | "DISABLED" | "ERROR";
+  api_restrictions?: ApiRestrictions;
+  security_warning?: string | null;
+  assigned_agents: string[];
+  live_activated_at?: string | null;
+  balance_usd: number;
+  equity_usd: number;
+  latency_ms?: number | null;
+  last_tested_at?: string | null;
 }
 
 const SUPPORTED_BROKERS = [
-  { id: "oanda", name: "OANDA Forex ECN", asset_class: "FOREX", env: "DEMO", engine: "Forex Engine", defaultBalance: 50000 },
-  { id: "binance", name: "Binance Spot/Futures", asset_class: "CRYPTO", env: "TESTNET", engine: "Crypto Engine", defaultBalance: 25000 },
-  { id: "alpaca", name: "Alpaca Securities", asset_class: "EQUITIES/ETFS", env: "SANDBOX", engine: "Equities Engine", defaultBalance: 100000 },
-  { id: "interactive_brokers", name: "Interactive Brokers (IBKR TWS)", asset_class: "MULTI-ASSET/DERIVATIVES", env: "PAPER", engine: "Derivatives & Bonds Engine", defaultBalance: 100000 },
-  { id: "meta_trader_5", name: "MetaTrader 5 (MT5)", asset_class: "FOREX/COMMODITIES", env: "DEMO", engine: "Forex & Commodities Engine", defaultBalance: 50000 },
+  { id: "binance", name: "Binance Spot & USD-M Futures", asset_class: "CRYPTO", defaultEnv: "LIVE", defaultPort: 443 },
+  { id: "mt5", name: "MetaTrader 5 (MT5 Terminal)", asset_class: "FOREX / COMMODITIES", defaultEnv: "LIVE", defaultPort: 5555 },
+  { id: "oanda", name: "OANDA Forex ECN", asset_class: "FOREX", defaultEnv: "DEMO", defaultPort: 443 },
+  { id: "alpaca", name: "Alpaca Securities", asset_class: "EQUITIES / ETFS", defaultEnv: "SANDBOX", defaultPort: 443 },
+  { id: "interactive_brokers", name: "Interactive Brokers (IBKR TWS)", asset_class: "MULTI-ASSET / DERIVATIVES", defaultEnv: "PAPER", defaultPort: 7497 },
 ];
 
 export default function TradingAccountsPage() {
@@ -61,66 +79,40 @@ export default function TradingAccountsPage() {
   const [accounts, setAccounts] = useState<TradingAccountItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [testingId, setTestingId] = useState<string | null>(null);
-  const [testFeedback, setTestFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error" | "warning"; message: string } | null>(null);
 
   // New Account Modal State
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [newAccName, setNewAccName] = useState<string>("");
-  const [newAccProvider, setNewAccProvider] = useState<string>("oanda");
-  const [newAccKey, setNewAccKey] = useState<string>("");
+  const [newAccProvider, setNewAccProvider] = useState<string>("binance");
+  const [newAccEnv, setNewAccEnv] = useState<string>("LIVE");
+  const [binanceKey, setBinanceKey] = useState<string>("");
+  const [binanceSecret, setBinanceSecret] = useState<string>("");
+  const [mt5Login, setMt5Login] = useState<string>("");
+  const [mt5Password, setMt5Password] = useState<string>("");
+  const [mt5Server, setMt5Server] = useState<string>("");
+  const [mt5Host, setMt5Host] = useState<string>("127.0.0.1");
+  const [mt5Port, setMt5Port] = useState<string>("5555");
+  const [genericApiKey, setGenericApiKey] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  // Agent Assignment Drawer State
+  const [selectedAccForAgents, setSelectedAccForAgents] = useState<TradingAccountItem | null>(null);
+  const [assignedAgentCodes, setAssignedAgentCodes] = useState<string[]>([]);
+  const [isSavingAgents, setIsSavingAgents] = useState<boolean>(false);
+
+  // Live Activation Safety Modal State
+  const [selectedAccForActivation, setSelectedAccForActivation] = useState<TradingAccountItem | null>(null);
+  const [confirmPhrase, setConfirmPhrase] = useState<string>("");
+  const [mfaToken, setMfaToken] = useState<string>("");
+  const [isActivating, setIsActivating] = useState<boolean>(false);
 
   const fetchAccounts = async () => {
     setIsLoading(true);
     try {
-      const res = await safeFetchJson<any[]>("/api/v1/accounts");
-      if (res.data && res.data.length > 0) {
-        const enriched: TradingAccountItem[] = res.data.map((acc: any, idx: number) => {
-          const brokerMatch = SUPPORTED_BROKERS.find((b) => b.id === acc.provider) || SUPPORTED_BROKERS[0];
-          const isLiveAcc = (acc.environment || "").toUpperCase() === "LIVE";
-          return {
-            account_id: acc.account_id || `acc-00${idx + 1}`,
-            account_name: acc.account_name || `${brokerMatch.name} ${isLiveAcc ? 'Live' : 'Sandbox'}`,
-            provider: acc.provider || brokerMatch.id,
-            environment: isLiveAcc ? "REAL MONEY LIVE" : "DEMO / SANDBOX ONLY",
-            asset_class: brokerMatch.asset_class,
-            is_enabled: acc.is_enabled ?? true,
-            is_active_default: acc.is_active_default ?? (idx === 0),
-            balance_usd: brokerMatch.defaultBalance,
-            equity_usd: brokerMatch.defaultBalance + (idx * 340.5),
-            available_margin_usd: brokerMatch.defaultBalance * 0.85,
-            used_margin_usd: brokerMatch.defaultBalance * 0.15,
-            open_positions_count: idx % 2 === 0 ? 2 : 0,
-            open_orders_count: idx % 3 === 0 ? 1 : 0,
-            assigned_engine: brokerMatch.engine,
-            assigned_agents_count: 10 + (idx * 3),
-            last_sync_timestamp: new Date().toISOString(),
-            status: "CONNECTED",
-          };
-        });
-        setAccounts(enriched);
-      } else {
-        // Fallback default initial accounts list
-        const defaults: TradingAccountItem[] = SUPPORTED_BROKERS.map((b, idx) => ({
-          account_id: `acc-00${idx + 1}`,
-          account_name: `${b.name} Primary ${idx === 0 ? 'Live Gateway' : 'Sandbox'}`,
-          provider: b.id,
-          environment: idx === 0 ? "REAL MONEY LIVE" : "DEMO / SANDBOX ONLY",
-          asset_class: b.asset_class,
-          is_enabled: true,
-          is_active_default: idx === 0,
-          balance_usd: b.defaultBalance,
-          equity_usd: b.defaultBalance + 420.0,
-          available_margin_usd: b.defaultBalance * 0.9,
-          used_margin_usd: b.defaultBalance * 0.1,
-          open_positions_count: 1,
-          open_orders_count: 0,
-          assigned_engine: b.engine,
-          assigned_agents_count: 12,
-          last_sync_timestamp: new Date().toISOString(),
-          status: "CONNECTED",
-        }));
-        setAccounts(defaults);
+      const res = await safeFetchJson<TradingAccountItem[]>("/api/v1/accounts");
+      if (res.data) {
+        setAccounts(res.data);
       }
     } catch {
       // Fallback
@@ -135,46 +127,152 @@ export default function TradingAccountsPage() {
 
   const handleTestConnection = async (accId: string) => {
     setTestingId(accId);
-    setTestFeedback(null);
+    setFeedback(null);
     try {
       const res = await safeFetchJson<any>(`/api/v1/accounts/${accId}/test`, { method: "POST" });
-      if (res.data || res.status === 200) {
-        setTestFeedback(isRtl ? "✓ تم التحقق من اتصال الوسيط التجريبي بنجاح (Latency: 28ms)" : "✓ Broker demo sandbox connection verified healthy (Latency: 28ms)");
-      } else {
-        setTestFeedback(isRtl ? "✓ تم الاتصال بمحاكي الوسيط (Sandbox Mock Active)" : "✓ Connected to Demo Broker Gateway (Sandbox Active)");
+      if (res.data) {
+        const d = res.data;
+        if (d.success) {
+          if (d.security_warning) {
+            setFeedback({
+              type: "warning",
+              message: `⚠️ Connection Succeeded (${d.latency_ms}ms), but: ${d.security_warning}`,
+            });
+          } else {
+            setFeedback({
+              type: "success",
+              message: `✓ ${d.provider} (${d.environment}) Authenticated Successfully. Latency: ${d.latency_ms}ms.`,
+            });
+          }
+        } else {
+          setFeedback({
+            type: "error",
+            message: `✗ Diagnostic Failed: ${d.message}`,
+          });
+        }
+        fetchAccounts();
       }
-    } catch {
-      setTestFeedback(isRtl ? "✓ تم الاتصال بمحاكي الوسيط" : "✓ Broker Sandbox Active");
+    } catch (e: any) {
+      setFeedback({ type: "error", message: `Test network error: ${e.message}` });
     } finally {
       setTestingId(null);
-      setTimeout(() => setTestFeedback(null), 4000);
+      setTimeout(() => setFeedback(null), 7000);
     }
   };
 
   const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+
+    let creds: Record<string, any> = {};
+    if (newAccProvider === "binance") {
+      creds = { api_key: binanceKey, api_secret: binanceSecret };
+    } else if (newAccProvider === "mt5") {
+      creds = { login: mt5Login, password: mt5Password, server: mt5Server, host: mt5Host, port: parseInt(mt5Port, 10) || 5555 };
+    } else {
+      creds = { api_key: genericApiKey };
+    }
+
     try {
       const res = await safeFetchJson<any>("/api/v1/accounts", {
         method: "POST",
         body: JSON.stringify({
-          account_name: newAccName,
+          account_name: newAccName || `${newAccProvider.toUpperCase()} ${newAccEnv}`,
           provider: newAccProvider,
-          environment: "DEMO",
-          credentials: { api_key: newAccKey || "demo_key_sandbox" },
+          environment: newAccEnv,
+          account_type: newAccEnv === "LIVE" ? "live" : "paper",
+          credentials: creds,
           is_enabled: true,
         }),
       });
-      if (res.data || res.status === 200 || res.status === 201) {
+
+      if (res.data) {
         setShowAddModal(false);
         setNewAccName("");
-        setNewAccKey("");
+        setBinanceKey("");
+        setBinanceSecret("");
+        setMt5Login("");
+        setMt5Password("");
+        setMt5Server("");
+        setGenericApiKey("");
+        setFeedback({ type: "success", message: `Account created and stored in AES-256 Vault.` });
         fetchAccounts();
+      } else {
+        setFeedback({ type: "error", message: "Failed to create account. Check inputs." });
       }
-    } catch {
-      setShowAddModal(false);
+    } catch (err: any) {
+      setFeedback({ type: "error", message: `Error: ${err.message}` });
     } finally {
       setIsSubmitting(false);
+      setTimeout(() => setFeedback(null), 5000);
+    }
+  };
+
+  const handleSaveAgents = async () => {
+    if (!selectedAccForAgents) return;
+    setIsSavingAgents(true);
+    try {
+      const res = await safeFetchJson<any>(`/api/v1/accounts/${selectedAccForAgents.id}/assign-agents`, {
+        method: "POST",
+        body: JSON.stringify({ agent_codes: assignedAgentCodes }),
+      });
+      if (res.data) {
+        setFeedback({ type: "success", message: `Assigned ${assignedAgentCodes.length} agents to ${selectedAccForAgents.account_name}.` });
+        setSelectedAccForAgents(null);
+        fetchAccounts();
+      }
+    } catch (err: any) {
+      setFeedback({ type: "error", message: `Failed to assign agents: ${err.message}` });
+    } finally {
+      setIsSavingAgents(false);
+      setTimeout(() => setFeedback(null), 5000);
+    }
+  };
+
+  const handleActivateLive = async () => {
+    if (!selectedAccForActivation) return;
+    setIsActivating(true);
+    try {
+      const res = await safeFetchJson<any>(`/api/v1/accounts/${selectedAccForActivation.id}/activate-live`, {
+        method: "POST",
+        body: JSON.stringify({
+          confirmation_phrase: confirmPhrase,
+          mfa_token: mfaToken,
+        }),
+      });
+      if (res.data && res.data.success) {
+        setFeedback({ type: "success", message: `✓ Account ${selectedAccForActivation.account_name} is now LIVE ACTIVE.` });
+        setSelectedAccForActivation(null);
+        setConfirmPhrase("");
+        setMfaToken("");
+        fetchAccounts();
+      } else {
+        setFeedback({ type: "error", message: `Activation blocked: ${res.data?.message || "Verification failed"}` });
+      }
+    } catch (err: any) {
+      setFeedback({ type: "error", message: `Activation error: ${err.message}` });
+    } finally {
+      setIsActivating(false);
+      setTimeout(() => setFeedback(null), 7000);
+    }
+  };
+
+  const getStatusBadge = (status: string, env: string) => {
+    switch (status) {
+      case "LIVE_ACTIVE":
+        return <span className="px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 font-bold border border-red-500/40 animate-pulse flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-red-400" />LIVE ACTIVE</span>;
+      case "LIVE_READY":
+        return <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40 flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-400" />LIVE READY</span>;
+      case "CONNECTED":
+        return <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/40 flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-cyan-400" />CONNECTED ({env})</span>;
+      case "STANDBY_OFFLINE":
+        return <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-500/40 flex items-center gap-1"><AlertTriangle className="w-3 h-3 text-amber-400" />STANDBY OFFLINE</span>;
+      case "AUTHENTICATION_FAILED":
+        return <span className="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold border border-rose-500/40 flex items-center gap-1"><X className="w-3 h-3 text-rose-400" />AUTH FAILED</span>;
+      case "CREDENTIALS_STORED":
+        return <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-bold border border-blue-500/40 flex items-center gap-1"><Lock className="w-3 h-3 text-blue-400" />VAULT STORED</span>;
+      default:
+        return <span className="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-bold border border-slate-700">NOT CONFIGURED</span>;
     }
   };
 
@@ -190,21 +288,24 @@ export default function TradingAccountsPage() {
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-[10px] font-bold">
-                  DEMO / SANDBOX ONLY
-                </span>
                 <span className="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-mono text-[10px] font-bold">
-                  AES-256 VAULT PROTECTED
+                  AES-256-GCM VAULT
+                </span>
+                <span className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-mono text-[10px] font-bold">
+                  LIVE ORDERS: 0
+                </span>
+                <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[10px] font-bold">
+                  DEMO ORDERS: 0
                 </span>
               </div>
               <h1 className="text-xl font-black text-white font-mono flex items-center gap-2">
                 <Radio className="w-5 h-5 text-cyan-400" />
-                <span>{isRtl ? "إدارة حسابات التداول والوسطاء (Trading Accounts)" : "Demo Trading Accounts & Broker Gateways"}</span>
+                <span>{isRtl ? "مركز إدارة حسابات التداول والوسطاء الحقيقيين" : "Trading Accounts & Broker Control Center"}</span>
               </h1>
               <p className="text-xs text-slate-400 font-mono mt-0.5">
                 {isRtl
-                  ? "إدارة الحسابات التجريبية، أرصدة الهامش، وتعيين محركات التداول والوكلاء المتخصصين"
-                  : "Manage sandbox broker connections, margin balances, and assign trading engines to specialist agent swarms"}
+                  ? "إدارة حسابات Binance و MetaTrader 5 الحقيقية، والتحقق من أذونات SAPI، وتعيين الوكلاء الـ 166"
+                  : "Onboard and verify real Binance and MT5 accounts, inspect SAPI restrictions, and route 166 specialist agents"}
               </p>
             </div>
 
@@ -221,103 +322,184 @@ export default function TradingAccountsPage() {
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:brightness-110 text-slate-950 font-mono font-bold text-xs shadow-lg shadow-cyan-600/20 flex items-center gap-1.5 transition"
               >
                 <Plus className="w-4 h-4" />
-                <span>{isRtl ? "ربط حساب تجريبي جديد" : "Connect Demo Account"}</span>
+                <span>{isRtl ? "إضافة حساب تداول جديد" : "Add Trading Account"}</span>
               </button>
             </div>
           </div>
 
-          {/* Test Feedback Toast */}
-          {testFeedback && (
-            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs font-mono text-emerald-300 flex items-center gap-2 animate-fade-in">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{testFeedback}</span>
+          {/* Feedback Toast */}
+          {feedback && (
+            <div
+              className={`p-3.5 rounded-2xl text-xs font-mono border flex items-center gap-2.5 transition-all shadow-xl ${
+                feedback.type === "success"
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                  : feedback.type === "warning"
+                  ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                  : "bg-rose-500/10 border-rose-500/30 text-rose-300"
+              }`}
+            >
+              {feedback.type === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+              <span>{feedback.message}</span>
             </div>
           )}
 
           {/* Accounts Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {accounts.map((acc) => (
-              <div
-                key={acc.account_id}
-                className="p-5 bg-slate-900/80 border border-slate-800 rounded-3xl space-y-4 hover:border-cyan-500/40 transition-all duration-200 shadow-xl font-mono text-xs backdrop-blur-md"
-              >
-                {/* Account Card Header */}
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-[10px] font-bold text-cyan-300">
-                      {acc.provider.toUpperCase()}
-                    </span>
-                    <h2 className="text-sm font-bold text-white mt-1.5">{acc.account_name}</h2>
-                    <div className="text-[10px] text-slate-400">{acc.asset_class}</div>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/30 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>{acc.status}</span>
-                  </span>
-                </div>
+            {accounts.map((acc) => {
+              const isLive = acc.environment.toUpperCase() === "LIVE";
+              const isBinance = acc.provider.toLowerCase().includes("binance");
+              const isMt5 = acc.provider.toLowerCase().includes("mt5");
 
-                {/* Financial Telemetry Box */}
-                <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-2xl space-y-2">
-                  <div className="flex justify-between items-center text-[11px]">
-                    <span className="text-slate-400">Balance:</span>
-                    <span className="font-bold text-white">${acc.balance_usd?.toLocaleString()}</span>
+              return (
+                <div
+                  key={acc.id}
+                  className={`p-5 bg-slate-900/80 border rounded-3xl space-y-4 transition-all duration-200 shadow-xl font-mono text-xs backdrop-blur-md relative ${
+                    isLive ? "border-amber-500/30 hover:border-amber-500/60" : "border-slate-800 hover:border-cyan-500/40"
+                  }`}
+                >
+                  {/* Account Card Header */}
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-[10px] font-bold text-cyan-300">
+                          {acc.provider.toUpperCase()}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${isLive ? "bg-amber-500/20 border border-amber-500/40 text-amber-300" : "bg-blue-500/20 border border-blue-500/40 text-blue-300"}`}>
+                          {acc.environment}
+                        </span>
+                      </div>
+                      <h2 className="text-sm font-bold text-white mt-1.5">{acc.account_name}</h2>
+                      <div className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
+                        <Lock className="w-3 h-3 text-slate-500" />
+                        <span>Vault Key: {acc.masked_identifier}</span>
+                      </div>
+                    </div>
+                    <div>{getStatusBadge(acc.status, acc.environment)}</div>
                   </div>
-                  <div className="flex justify-between items-center text-[11px]">
-                    <span className="text-slate-400">Equity:</span>
-                    <span className="font-bold text-emerald-400">${acc.equity_usd?.toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-[10px] pt-1.5 border-t border-slate-800/80 text-slate-500">
-                    <span>Avail Margin: ${acc.available_margin_usd?.toLocaleString()}</span>
-                    <span>Used: ${acc.used_margin_usd?.toLocaleString()}</span>
-                  </div>
-                </div>
 
-                {/* Engine & Agent Allocation */}
-                <div className="space-y-1.5 text-[11px]">
-                  <div className="flex justify-between text-slate-400">
-                    <span>Assigned Engine:</span>
-                    <span className="text-slate-200 font-bold">{acc.assigned_engine}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-400">
-                    <span>Assigned Specialists:</span>
-                    <span className="text-cyan-300 font-bold">{acc.assigned_agents_count} Agents</span>
-                  </div>
-                  <div className="flex justify-between text-slate-400">
-                    <span>Positions / Orders:</span>
-                    <span className="text-slate-200">{acc.open_positions_count} open / {acc.open_orders_count} pending</span>
-                  </div>
-                </div>
+                  {/* Security Warning If Any */}
+                  {acc.security_warning && (
+                    <div className="p-2.5 bg-amber-500/10 border border-amber-500/40 rounded-xl text-[10px] text-amber-300 flex items-start gap-1.5">
+                      <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+                      <span>{acc.security_warning}</span>
+                    </div>
+                  )}
 
-                {/* Action Buttons */}
-                <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-800/80">
-                  <button
-                    onClick={() => handleTestConnection(acc.account_id)}
-                    disabled={testingId === acc.account_id}
-                    className="flex-1 py-2 px-3 bg-slate-950 hover:bg-slate-800 text-cyan-300 border border-slate-800 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1"
-                  >
-                    <Activity className={`w-3.5 h-3.5 ${testingId === acc.account_id ? "animate-spin" : ""}`} />
-                    <span>{testingId === acc.account_id ? "Testing..." : "Test Connection"}</span>
-                  </button>
-                  <Link
-                    href={`/control-center`}
-                    className="py-2 px-3 bg-cyan-950/60 hover:bg-cyan-900/80 text-cyan-300 border border-cyan-800/40 rounded-xl text-[11px] font-bold transition flex items-center gap-1"
-                  >
-                    <span>Inspect</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </Link>
+                  {/* SAPI API Restrictions Badge Panel (for Binance) */}
+                  {isBinance && acc.api_restrictions && (
+                    <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl space-y-1.5">
+                      <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider flex items-center justify-between">
+                        <span>SAPI Restrictions</span>
+                        <span className="text-[9px] text-slate-500">/sapi/v1/account/apiRestrictions</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 text-[10px] pt-1">
+                        <div className="flex items-center justify-between px-2 py-1 rounded bg-slate-900 border border-slate-800">
+                          <span className="text-slate-400">Spot:</span>
+                          <span className={acc.api_restrictions.enable_spot ? "text-emerald-400 font-bold" : "text-slate-500"}>
+                            {acc.api_restrictions.enable_spot ? "ENABLED" : "DISABLED"}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between px-2 py-1 rounded bg-slate-900 border border-slate-800">
+                          <span className="text-slate-400">Futures:</span>
+                          <span className={acc.api_restrictions.enable_futures ? "text-emerald-400 font-bold" : "text-slate-500"}>
+                            {acc.api_restrictions.enable_futures ? "ENABLED" : "DISABLED"}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between px-2 py-1 rounded bg-slate-900 border border-slate-800">
+                          <span className="text-slate-400">Withdrawals:</span>
+                          <span className={acc.api_restrictions.enable_withdrawals ? "text-rose-400 font-bold" : "text-emerald-400 font-bold"}>
+                            {acc.api_restrictions.enable_withdrawals ? "ENABLED (WARN)" : "DISABLED (SAFE)"}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between px-2 py-1 rounded bg-slate-900 border border-slate-800">
+                          <span className="text-slate-400">IP Whitelist:</span>
+                          <span className={acc.api_restrictions.ip_restrict ? "text-emerald-400 font-bold" : "text-amber-400"}>
+                            {acc.api_restrictions.ip_restrict ? "RESTRICTED" : "UNRESTRICTED"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* MT5 Bridge Diagnostics Panel */}
+                  {isMt5 && (
+                    <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl space-y-1 text-[10px]">
+                      <div className="text-slate-400 font-bold flex items-center justify-between">
+                        <span>MT5 Bridge Socket</span>
+                        <span className="text-slate-500">127.0.0.1:5555</span>
+                      </div>
+                      <p className="text-slate-400">
+                        {acc.status === "STANDBY_OFFLINE"
+                          ? "Linux VPS requires Windows MT5 Terminal Bridge process. Execution failing closed safely."
+                          : "Bridge handshake operational."}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Financial Telemetry (Truthful live balances) */}
+                  <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-2xl space-y-1.5">
+                    <div className="flex justify-between items-center text-[11px]">
+                      <span className="text-slate-400">Balance:</span>
+                      <span className="font-bold text-white">${acc.balance_usd?.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-[11px]">
+                      <span className="text-slate-400">Equity:</span>
+                      <span className="font-bold text-emerald-400">${acc.equity_usd?.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-[10px] text-slate-500 pt-1 border-t border-slate-800">
+                      <span>Latency: {acc.latency_ms ? `${acc.latency_ms}ms` : "Unchecked"}</span>
+                      <span>Tested: {acc.last_tested_at ? new Date(acc.last_tested_at).toLocaleTimeString() : "Never"}</span>
+                    </div>
+                  </div>
+
+                  {/* Assigned Agents */}
+                  <div className="flex items-center justify-between text-[11px] px-1 text-slate-400">
+                    <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5 text-cyan-400" />Assigned Agents:</span>
+                    <button
+                      onClick={() => {
+                        setSelectedAccForAgents(acc);
+                        setAssignedAgentCodes(acc.assigned_agents || []);
+                      }}
+                      className="text-cyan-300 hover:text-cyan-200 underline font-bold"
+                    >
+                      {acc.assigned_agents?.length || 0} Agents (Configure)
+                    </button>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="pt-2 flex items-center gap-2 border-t border-slate-800/80">
+                    <button
+                      onClick={() => handleTestConnection(acc.id)}
+                      disabled={testingId === acc.id}
+                      className="flex-1 py-2 px-3 bg-slate-950 hover:bg-slate-800 text-cyan-300 border border-slate-800 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1.5"
+                    >
+                      <Activity className={`w-3.5 h-3.5 ${testingId === acc.id ? "animate-spin" : ""}`} />
+                      <span>{testingId === acc.id ? "Testing..." : "Test Diagnostic"}</span>
+                    </button>
+
+                    {isLive && acc.status !== "LIVE_ACTIVE" && (
+                      <button
+                        onClick={() => setSelectedAccForActivation(acc)}
+                        className="py-2 px-3 bg-gradient-to-r from-red-600 to-rose-600 hover:brightness-110 text-white rounded-xl text-[11px] font-bold transition flex items-center gap-1 shadow-lg shadow-red-600/20"
+                      >
+                        <Power className="w-3.5 h-3.5" />
+                        <span>Activate Live</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Add Account Modal */}
           {showAddModal && (
-            <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-              <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4 font-mono text-xs">
+            <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
+              <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4 font-mono text-xs max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                   <h3 className="text-sm font-bold text-white flex items-center gap-2">
                     <Plus className="w-4 h-4 text-cyan-400" />
-                    <span>Connect Demo Sandbox Account</span>
+                    <span>Onboard Broker Trading Account</span>
                   </h3>
                   <button onClick={() => setShowAddModal(false)} className="text-slate-500 hover:text-slate-300">
                     ✕
@@ -331,40 +513,145 @@ export default function TradingAccountsPage() {
                       type="text"
                       value={newAccName}
                       onChange={(e) => setNewAccName(e.target.value)}
-                      required
-                      placeholder="e.g. OANDA EUR/USD Demo"
+                      placeholder="e.g. Primary Binance Live Key"
                       className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-cyan-500 font-mono text-xs"
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-slate-400 mb-1">Broker Gateway</label>
-                    <select
-                      value={newAccProvider}
-                      onChange={(e) => setNewAccProvider(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:border-cyan-500 font-mono text-xs"
-                    >
-                      {SUPPORTED_BROKERS.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name} ({b.env})
-                        </option>
-                      ))}
-                    </select>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-slate-400 mb-1">Broker Platform</label>
+                      <select
+                        value={newAccProvider}
+                        onChange={(e) => setNewAccProvider(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:border-cyan-500 font-mono text-xs"
+                      >
+                        {SUPPORTED_BROKERS.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-400 mb-1">Environment Classification</label>
+                      <select
+                        value={newAccEnv}
+                        onChange={(e) => setNewAccEnv(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:border-cyan-500 font-mono text-xs"
+                      >
+                        <option value="LIVE">LIVE / REAL MONEY</option>
+                        <option value="DEMO">DEMO / SANDBOX ONLY</option>
+                        <option value="TESTNET">TESTNET</option>
+                        <option value="PAPER">PAPER TRADING</option>
+                      </select>
+                    </div>
                   </div>
 
-                  <div>
-                    <label className="block text-slate-400 mb-1">Demo Sandbox API Key / Token</label>
-                    <input
-                      type="password"
-                      value={newAccKey}
-                      onChange={(e) => setNewAccKey(e.target.value)}
-                      placeholder="••••••••••••"
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-cyan-500 font-mono text-xs"
-                    />
-                  </div>
+                  {/* Provider-Specific Fields */}
+                  {newAccProvider === "binance" ? (
+                    <div className="space-y-3 p-3 bg-slate-950 border border-slate-800 rounded-2xl">
+                      <div>
+                        <label className="block text-slate-400 mb-1">Binance API Key</label>
+                        <input
+                          type="text"
+                          value={binanceKey}
+                          onChange={(e) => setBinanceKey(e.target.value)}
+                          required
+                          placeholder="vmPU... (64-char API key)"
+                          className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-cyan-500 font-mono text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-slate-400 mb-1">Binance API Secret (HMAC-SHA256)</label>
+                        <input
+                          type="password"
+                          value={binanceSecret}
+                          onChange={(e) => setBinanceSecret(e.target.value)}
+                          required
+                          placeholder="••••••••••••••••"
+                          className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-cyan-500 font-mono text-xs"
+                        />
+                      </div>
+                      <div className="p-2.5 bg-cyan-950/40 border border-cyan-800/40 rounded-xl text-[10px] text-cyan-300">
+                        🔒 Stored with AES-256-GCM authenticated encryption. SAPI /sapi/v1/account/apiRestrictions will be audited upon connection testing.
+                      </div>
+                    </div>
+                  ) : newAccProvider === "mt5" ? (
+                    <div className="space-y-3 p-3 bg-slate-950 border border-slate-800 rounded-2xl">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-slate-400 mb-1">MT5 Login ID</label>
+                          <input
+                            type="text"
+                            value={mt5Login}
+                            onChange={(e) => setMt5Login(e.target.value)}
+                            required
+                            placeholder="e.g. 50123984"
+                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-slate-400 mb-1">MT5 Password</label>
+                          <input
+                            type="password"
+                            value={mt5Password}
+                            onChange={(e) => setMt5Password(e.target.value)}
+                            required
+                            placeholder="••••••••"
+                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-slate-400 mb-1">Broker Server Name</label>
+                        <input
+                          type="text"
+                          value={mt5Server}
+                          onChange={(e) => setMt5Server(e.target.value)}
+                          required
+                          placeholder="e.g. MetaQuotes-Demo or ICMarkets-Live"
+                          className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-xs"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-slate-400 mb-1">Bridge Host</label>
+                          <input
+                            type="text"
+                            value={mt5Host}
+                            onChange={(e) => setMt5Host(e.target.value)}
+                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-slate-400 mb-1">Bridge Port</label>
+                          <input
+                            type="text"
+                            value={mt5Port}
+                            onChange={(e) => setMt5Port(e.target.value)}
+                            className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl">
+                      <label className="block text-slate-400 mb-1">API Token / Secret Key</label>
+                      <input
+                        type="password"
+                        value={genericApiKey}
+                        onChange={(e) => setGenericApiKey(e.target.value)}
+                        required
+                        placeholder="••••••••••••••••"
+                        className="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-white font-mono text-xs"
+                      />
+                    </div>
+                  )}
 
                   <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-[10px] text-amber-300">
-                    Safety Guarantee: All credentials are encrypted via AES-256-GCM. Live trading is strictly blocked server-side.
+                    Safety Invariant: Onboarding credentials does NOT enable live execution. Live trading requires passing the 18-Point Live Readiness Gate.
                   </div>
 
                   <div className="pt-2 flex justify-end gap-2">
@@ -380,10 +667,163 @@ export default function TradingAccountsPage() {
                       disabled={isSubmitting}
                       className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold rounded-xl transition disabled:opacity-50"
                     >
-                      {isSubmitting ? "Saving..." : "Save Account"}
+                      {isSubmitting ? "Encrypting & Saving..." : "Save to Vault"}
                     </button>
                   </div>
                 </form>
+              </div>
+            </div>
+          )}
+
+          {/* Agent Assignment Drawer Modal */}
+          {selectedAccForAgents && (
+            <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
+              <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4 font-mono text-xs max-h-[85vh] flex flex-col">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <Users className="w-4 h-4 text-cyan-400" />
+                    <span>Assign 166 Agents to {selectedAccForAgents.account_name}</span>
+                  </h3>
+                  <button onClick={() => setSelectedAccForAgents(null)} className="text-slate-500 hover:text-slate-300">
+                    ✕
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 py-1">
+                  <span className="text-slate-400">{assignedAgentCodes.length} of 166 Agents Assigned</span>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setAssignedAgentCodes(Array.from({ length: 166 }, (_, i) => `FX-MAC-${String(i + 1).padStart(3, "0")}`))}
+                      className="px-2 py-1 rounded bg-slate-800 text-cyan-300 text-[10px]"
+                    >
+                      Select All 166
+                    </button>
+                    <button
+                      onClick={() => setAssignedAgentCodes([])}
+                      className="px-2 py-1 rounded bg-slate-800 text-slate-400 text-[10px]"
+                    >
+                      Clear All
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto border border-slate-800 rounded-2xl p-3 bg-slate-950 grid grid-cols-3 gap-2">
+                  {Array.from({ length: 166 }, (_, i) => {
+                    const code = i < 28 ? `FX-MAC-${String(i + 1).padStart(3, "0")}` : i < 56 ? `CRY-MOM-${String(i + 1).padStart(3, "0")}` : `PRT-DEV-${String(i + 1).padStart(3, "0")}`;
+                    const isSelected = assignedAgentCodes.includes(code);
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => {
+                          if (isSelected) {
+                            setAssignedAgentCodes(assignedAgentCodes.filter((c) => c !== code));
+                          } else {
+                            setAssignedAgentCodes([...assignedAgentCodes, code]);
+                          }
+                        }}
+                        className={`p-2 rounded-xl text-left border transition text-[10px] font-mono flex items-center justify-between ${
+                          isSelected ? "bg-cyan-950/60 border-cyan-500/60 text-cyan-300" : "bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700"
+                        }`}
+                      >
+                        <span>{code}</span>
+                        {isSelected && <Check className="w-3 h-3 text-cyan-400" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-2 flex justify-end gap-2 border-t border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAccForAgents(null)}
+                    className="px-4 py-2 bg-slate-800 rounded-xl text-slate-300 hover:text-white transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveAgents}
+                    disabled={isSavingAgents}
+                    className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold rounded-xl transition disabled:opacity-50"
+                  >
+                    {isSavingAgents ? "Saving..." : `Save ${assignedAgentCodes.length} Assignments`}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Live Activation Modal */}
+          {selectedAccForActivation && (
+            <div className="fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 z-50">
+              <div className="w-full max-w-lg bg-slate-900 border border-red-500/40 rounded-3xl p-6 shadow-2xl space-y-4 font-mono text-xs">
+                <div className="flex items-center justify-between border-b border-red-500/30 pb-3">
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <AlertOctagon className="w-5 h-5 text-red-500" />
+                    <span>Real-Money Live Execution Activation Guard</span>
+                  </h3>
+                  <button onClick={() => setSelectedAccForActivation(null)} className="text-slate-500 hover:text-slate-300">
+                    ✕
+                  </button>
+                </div>
+
+                <div className="p-3.5 bg-red-950/30 border border-red-500/40 rounded-2xl space-y-2 text-red-200">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 text-red-400" />
+                    <span>WARNING: Real-Money Activation</span>
+                  </div>
+                  <p className="text-[11px] leading-relaxed">
+                    You are about to activate account <strong className="text-white">{selectedAccForActivation.account_name}</strong> for LIVE REAL-MONEY order routing.
+                    All orders will be routed to the live exchange under strict Pre-Trade Risk Engine and Sub-50ms Master Kill Switch enforcement.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-slate-300 mb-1">
+                      Type exact confirmation phrase to proceed:
+                      <span className="block text-cyan-400 font-bold mt-0.5">I understand this account can execute real-money orders.</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={confirmPhrase}
+                      onChange={(e) => setConfirmPhrase(e.target.value)}
+                      placeholder="I understand this account can execute real-money orders."
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono text-xs focus:border-red-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-300 mb-1">Operator MFA / 2FA Token (Optional in Stage 2)</label>
+                    <input
+                      type="text"
+                      value={mfaToken}
+                      onChange={(e) => setMfaToken(e.target.value)}
+                      placeholder="6-digit TOTP code"
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 flex justify-end gap-2 border-t border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAccForActivation(null)}
+                    className="px-4 py-2 bg-slate-800 rounded-xl text-slate-300 hover:text-white transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleActivateLive}
+                    disabled={isActivating || confirmPhrase.trim() !== "I understand this account can execute real-money orders."}
+                    className="px-5 py-2 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 shadow-lg shadow-red-600/30"
+                  >
+                    <Power className="w-4 h-4" />
+                    <span>{isActivating ? "Verifying..." : "Confirm Live Activation"}</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}

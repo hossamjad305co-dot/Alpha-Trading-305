@@ -159,7 +159,10 @@ services:
     container_name: alpha_ollama_runtime
     restart: unless-stopped
     ports:
-      - "11434:11434"
+      - "127.0.0.1:11434:11434"
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     volumes:
       - /opt/alpha-trading-305/shared/ollama:/root/.ollama
     deploy:
@@ -169,6 +172,7 @@ services:
           memory: 3500M
     networks:
       - alpha_internal_net
+      - alpha_public_net
 
 networks:
   alpha_internal_net:

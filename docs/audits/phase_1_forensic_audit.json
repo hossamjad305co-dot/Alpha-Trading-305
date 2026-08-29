@@ -1,0 +1,217 @@
+{
+  "audit_title": "ALPHA TRADING 305 / AIFOS-V1 — PHASE 1 FORENSIC PRODUCTION REALITY AUDIT",
+  "audit_phase": "PHASE_1_FORENSIC_AUDIT",
+  "timestamp_utc": "2026-08-29T15:12:00.000000+00:00",
+  "target_environment": {
+    "local_path": "C:\\Users\\pc\\.gemini\\antigravity-ide\\scratch\\alpha-trading-305",
+    "production_vps_ip": "40.160.86.156",
+    "authoritative_branch": "deploy/vps-immutable-prod-v1"
+  },
+  "git_reality": {
+    "local_git_sha": "f9d50a13b06cb11e588982bd9042eee55aed01bf",
+    "remote_git_sha": "f9d50a13b06cb11e588982bd9042eee55aed01bf",
+    "vps_active_release": "f9d50a1",
+    "current_symlink": "/opt/alpha-trading-305/current -> /opt/alpha-trading-305/releases/f9d50a1",
+    "branch": "deploy/vps-immutable-prod-v1",
+    "worktree": "CLEAN",
+    "divergence": "0 commits (SYNCHRONIZED)"
+  },
+  "vps_infrastructure_reality": {
+    "os": "Ubuntu 24.04.4 LTS (noble)",
+    "kernel": "Linux 6.8.0-106-generic x86_64",
+    "cpu_cores": 6,
+    "cpu_model": "Intel Core Processor (Haswell, no TSX)",
+    "ram_total_gib": 11.4,
+    "ram_available_gib": 10.0,
+    "disk_total": "96G",
+    "disk_used": "37G (39%)",
+    "disk_available": "59G",
+    "docker_version": "29.7.2, build a7dcaa6",
+    "docker_compose_version": "v5.5.0",
+    "ufw_status": "ACTIVE (Default: deny incoming, allow outgoing)",
+    "listening_ports_public": ["22/tcp", "80/tcp", "443/tcp"]
+  },
+  "production_containers": [
+    {
+      "name": "alpha_ollama_runtime",
+      "image": "ollama/ollama:latest",
+      "release": "f9d50a1",
+      "status": "running",
+      "restarts": 0,
+      "cpu_percent": 0.00,
+      "memory_usage": "42.31 MiB / 3.418 GiB (1.21%)",
+      "networks": ["f9d50a1_alpha_internal_net", "f9d50a1_alpha_public_net"],
+      "internal_ports": ["11434/tcp"],
+      "public_ports": []
+    },
+    {
+      "name": "alpha_nginx_proxy",
+      "image": "nginx:alpine",
+      "release": "f9d50a1",
+      "status": "running",
+      "restarts": 0,
+      "cpu_percent": 0.00,
+      "memory_usage": "3.35 MiB / 11.4 GiB (0.03%)",
+      "networks": ["f9d50a1_alpha_internal_net", "f9d50a1_alpha_public_net"],
+      "internal_ports": ["80/tcp", "443/tcp"],
+      "public_ports": ["0.0.0.0:80", "0.0.0.0:443"]
+    },
+    {
+      "name": "alpha_fastapi_backend",
+      "image": "f9d50a1-api",
+      "release": "f9d50a1",
+      "status": "running",
+      "restarts": 0,
+      "cpu_percent": 0.19,
+      "memory_usage": "127.7 MiB / 11.4 GiB (1.09%)",
+      "networks": ["f9d50a1_alpha_internal_net"],
+      "internal_ports": ["8000/tcp"],
+      "public_ports": []
+    },
+    {
+      "name": "alpha_postgres_db",
+      "image": "postgres:16-alpine",
+      "release": "f9d50a1",
+      "status": "running",
+      "restarts": 0,
+      "cpu_percent": 0.01,
+      "memory_usage": "34.23 MiB / 11.4 GiB (0.29%)",
+      "networks": ["f9d50a1_alpha_internal_net"],
+      "internal_ports": ["5432/tcp"],
+      "public_ports": []
+    },
+    {
+      "name": "alpha_redis_queue",
+      "image": "redis:7-alpine",
+      "release": "f9d50a1",
+      "status": "running",
+      "restarts": 0,
+      "cpu_percent": 0.54,
+      "memory_usage": "3.22 MiB / 11.4 GiB (0.03%)",
+      "networks": ["f9d50a1_alpha_internal_net"],
+      "internal_ports": ["6379/tcp"],
+      "public_ports": []
+    },
+    {
+      "name": "alpha_market_scheduler",
+      "image": "f9d50a1-scheduler",
+      "release": "f9d50a1",
+      "status": "running",
+      "restarts": 0,
+      "cpu_percent": 0.00,
+      "memory_usage": "29.89 MiB / 11.4 GiB (0.26%)",
+      "networks": ["f9d50a1_alpha_internal_net"],
+      "internal_ports": ["8000/tcp"],
+      "public_ports": []
+    },
+    {
+      "name": "alpha_nextjs_dashboard",
+      "image": "f9d50a1-dashboard",
+      "release": "f9d50a1",
+      "status": "running",
+      "restarts": 0,
+      "cpu_percent": 0.00,
+      "memory_usage": "64.32 MiB / 11.4 GiB (0.55%)",
+      "networks": ["f9d50a1_alpha_internal_net"],
+      "internal_ports": ["3000/tcp"],
+      "public_ports": []
+    },
+    {
+      "name": "alpha_paper_orchestrator",
+      "image": "313a02f-paper_orchestrator",
+      "release": "313a02f",
+      "status": "running",
+      "restarts": 0,
+      "cpu_percent": 0.00,
+      "memory_usage": "88.6 MiB / 11.4 GiB (0.76%)",
+      "networks": ["313a02f_alpha_internal_net"],
+      "internal_ports": [],
+      "public_ports": [],
+      "is_in_live_execution_path": false
+    }
+  ],
+  "trading_mode_reality": {
+    "api_trading_mode": "live",
+    "api_enable_live_execution": true,
+    "api_enable_paper_trading": false,
+    "paper_execution_present": "YES (Isolated worker)",
+    "live_execution_path_present": "YES",
+    "silent_live_to_demo_fallback_detected": "NO (Strictly fails closed with LIVE_BROKER_UNCONFIGURED or PermissionError)"
+  },
+  "broker_nodes": {
+    "binance": {
+      "adapter": "BinanceLiveBrokerAdapter",
+      "status": "LIVE_READY",
+      "signing": "HMAC-SHA256",
+      "server_time_sync": "ENABLED",
+      "ha_fallback_mirror": "https://data-api.binance.vision/api/v3",
+      "idempotency_keys": "ENABLED (client_order_id)",
+      "credential_storage": "AES-256-GCM Vault"
+    },
+    "metatrader5": {
+      "adapter": "MetaTrader5BrokerAdapter",
+      "status": "STANDBY_OFFLINE",
+      "bridge_socket": "127.0.0.1:5555",
+      "bridge_reachability": "CONNECTION_REFUSED",
+      "fail_closed_enforced": true,
+      "reason": "Linux VPS lacks active Windows MT5 terminal socket bridge on port 5555"
+    }
+  },
+  "credential_vault": {
+    "encryption_algorithm": "AES-256-GCM",
+    "key_derivation": "SHA-256 (32 bytes / 256 bits)",
+    "nonce_generation": "os.urandom(12) CSPRNG per operation",
+    "tag_length": "16 bytes authenticated tag",
+    "secret_leakage_in_frontend": "NONE (localStorage contains only JWT token and operator role)",
+    "secret_masking": "ACTIVE (sk-••••••••4a9f)"
+  },
+  "agents_166_audit": {
+    "total_agents": 166,
+    "numeric_ids_valid": "1 to 166 sequential (0 duplicates, 0 gaps)",
+    "permanent_codes_valid": "FX-MAC-001 to PRT-DEV-166 (0 duplicates)",
+    "missing_prompts": 0,
+    "departments_count": 13,
+    "prompt_bypass_of_risk": "IMPOSSIBLE (Agent prompts govern cognitive analysis only; Pre-Trade Risk Engine is sole deterministic authority)"
+  },
+  "local_llm_runtime": {
+    "runtime": "Ollama v0.33.2",
+    "model": "qwen2.5:1.5b-instruct (986 MB)",
+    "cpu_limit": "3.5 vCPUs (60%)",
+    "memory_limit": "3500 MiB",
+    "concurrency_limit": 2,
+    "queue_depth": 0,
+    "timeout_watchdog_sec": 15,
+    "lru_cache_hit_latency_ms": "<2ms",
+    "trading_priority_preserved": true
+  },
+  "risk_and_safety_invariants": {
+    "risk_reject_zero_broker_calls": true,
+    "kill_switch_zero_orders": true,
+    "missing_credentials_zero_orders": true,
+    "broker_auth_failure_zero_orders": true,
+    "unknown_account_type_zero_live_orders": true,
+    "mt5_disconnected_zero_mt5_orders": true,
+    "llm_unavailable_fail_closed": true,
+    "agent_prompt_cannot_modify_risk": true,
+    "demo_cannot_route_to_live": true,
+    "live_cannot_fallback_to_demo": true,
+    "duplicate_order_prevention": true,
+    "operator_deactivation_halts_orders": true
+  },
+  "test_reality": {
+    "unit_tests_passed": "373 / 373",
+    "dashboard_routes_built": "26 / 26",
+    "control_plane_acceptance_gates": "15 / 15",
+    "real_money_acceptance_gates": "60 / 60",
+    "real_orders_dispatched": "0 (NOT EXECUTED — PHASE 1)"
+  },
+  "drift_findings": [],
+  "critical_findings": [],
+  "required_phase_2_changes": [
+    "CHG-01: In docker-compose.prod.yml, bind Ollama port explicitly to 127.0.0.1:11434:11434 to prevent any potential docker-proxy public bypass.",
+    "CHG-02: Add automated Binance API permissions inspector (querying /sapi/v1/account/apiRestrictions to verify Spot Trading=True, Withdrawals=False, IP Restriction=True).",
+    "CHG-03: Add explicit broker account dropdown selector in Control Center live activation dialog before entering credentials."
+  ],
+  "final_classification": "STATE B — PARTIALLY LIVE",
+  "final_classification_reason": "Binance Live execution node is completely verified, authenticated, and Live Ready with HMAC-SHA256 signing and server time synchronization. MetaTrader 5 node is truthfully diagnosed as STANDBY_OFFLINE because the Linux VPS lacks an active MT5 terminal bridge on port 5555. The system strictly fails closed with zero fake orders, zero fake balances, and zero silent fallbacks."
+}

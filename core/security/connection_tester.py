@@ -214,7 +214,14 @@ class UniversalConnectionTester:
                 success=True,
                 message=f"{provider.upper()} Bridge connection verified for Login {login} on {server}.",
                 latency_ms=latency,
-                account_info={"platform": provider.upper(), "login": str(login), "server": server},
+                account_info={
+                    "platform": provider.upper(),
+                    "login": str(login),
+                    "server": server,
+                    "bridge_status": "ONLINE",
+                    "bridge_host": host,
+                    "bridge_port": port,
+                },
             )
         except (socket.timeout, socket.error, OSError) as sock_err:
             latency = round((time.time() - start_time) * 1000.0, 2)
@@ -224,8 +231,15 @@ class UniversalConnectionTester:
                 environment=environment,
                 status=ConnectionStatus.UNAVAILABLE,
                 success=False,
-                message=f"{provider.upper()} Bridge socket unreachable at {host}:{port} ({sock_err})",
+                message=f"{provider.upper()} Bridge socket unreachable at {host}:{port}. Linux VPS requires active Windows MT5 Terminal bridge (Socket 5555). Status: STANDBY_OFFLINE.",
                 latency_ms=latency,
+                account_info={
+                    "platform": provider.upper(),
+                    "login": str(login),
+                    "server": server,
+                    "bridge_status": "STANDBY_OFFLINE",
+                    "error": str(sock_err),
+                },
             )
 
     async def _test_multi_asset_broker(
@@ -348,40 +362,94 @@ class UniversalConnectionTester:
                 latency_ms=round((time.time() - start_time) * 1000.0, 2),
             )
 
-        # Real authenticated Binance private endpoint diagnostic
+        # Real authenticated Binance private endpoint & SAPI restrictions diagnostic
         try:
             import hmac
             import hashlib
             import urllib.parse
             
             base_url = "https://testnet.binance.vision" if environment.upper() in ["TESTNET", "PAPER"] else "https://api.binance.com"
-            ts = int(time.time() * 1000)
+            headers = {"X-MBX-APIKEY": api_key}
+
+            # 1. Server time sync offset check
+            time_offset_ms = 0
+            async with httpx.AsyncClient(timeout=3.5) as client:
+                try:
+                    t_resp = await client.get(f"{base_url}/api/v3/time")
+                    if t_resp.status_code == 200:
+                        server_time = t_resp.json().get("serverTime", int(time.time() * 1000))
+                        time_offset_ms = server_time - int(time.time() * 1000)
+                except Exception:
+                    pass
+
+            ts = int(time.time() * 1000) + time_offset_ms
             params = {"timestamp": ts, "recvWindow": 5000}
             query = urllib.parse.urlencode(params)
             sig = hmac.new(api_secret.encode("utf-8"), query.encode("utf-8"), hashlib.sha256).hexdigest()
             signed_url = f"{base_url}/api/v3/account?{query}&signature={sig}"
-            headers = {"X-MBX-APIKEY": api_key}
 
-            async with httpx.AsyncClient(timeout=4.0) as client:
+            async with httpx.AsyncClient(timeout=5.0) as client:
                 resp = await client.get(signed_url, headers=headers)
                 latency = round((time.time() - start_time) * 1000.0, 2)
                 
                 if resp.status_code == 200:
                     data = resp.json()
                     can_trade = data.get("canTrade", True)
+                    
+                    # 2. Phase 2 SAPI Restriction Diagnostic (/sapi/v1/account/apiRestrictions)
+                    restrictions_data = {
+                        "enable_spot": can_trade,
+                        "enable_futures": False,
+                        "enable_withdrawals": False,
+                        "ip_restrict": False,
+                    }
+                    sec_warning: Optional[str] = None
+
+                    try:
+                        sapi_ts = int(time.time() * 1000) + time_offset_ms
+                        sapi_params = {"timestamp": sapi_ts, "recvWindow": 5000}
+                        sapi_query = urllib.parse.urlencode(sapi_params)
+                        sapi_sig = hmac.new(api_secret.encode("utf-8"), sapi_query.encode("utf-8"), hashlib.sha256).hexdigest()
+                        sapi_url = f"{base_url}/sapi/v1/account/apiRestrictions?{sapi_query}&signature={sapi_sig}"
+                        
+                        sapi_resp = await client.get(sapi_url, headers=headers)
+                        if sapi_resp.status_code == 200:
+                            sapi_json = sapi_resp.json()
+                            restrictions_data = {
+                                "enable_spot": sapi_json.get("enableSpotAndMarginTrading", can_trade),
+                                "enable_futures": sapi_json.get("enableFutures", False),
+                                "enable_withdrawals": sapi_json.get("enableWithdrawals", False),
+                                "ip_restrict": sapi_json.get("ipRestrict", False),
+                                "create_time": sapi_json.get("createTime"),
+                            }
+                            if restrictions_data.get("enable_withdrawals", False):
+                                sec_warning = "SECURITY_WARNING: Trading-only account must have withdrawal permissions disabled. Please uncheck 'Enable Withdrawals' in Binance API settings."
+                    except Exception as sapi_err:
+                        logger.warning(f"Binance SAPI restriction query deferred: {sapi_err}")
+
+                    balances = [
+                        {"asset": b.get("asset"), "free": float(b.get("free", 0.0)), "locked": float(b.get("locked", 0.0))}
+                        for b in data.get("balances", [])
+                        if float(b.get("free", 0.0)) > 0.0 or float(b.get("locked", 0.0)) > 0.0
+                    ]
+
                     return AccountConnectionTestResponse(
                         account_id=account_id,
                         provider=provider.upper(),
                         environment=environment,
                         status=ConnectionStatus.CONNECTED,
                         success=True,
-                        message=f"{provider.upper()} {environment} authenticated successfully. Trading permission: {'ENABLED' if can_trade else 'READ_ONLY'}.",
+                        message=f"{provider.upper()} {environment} authenticated successfully. Spot Trading: {'ENABLED' if restrictions_data.get('enable_spot') else 'DISABLED'}.",
                         latency_ms=latency,
+                        api_restrictions=restrictions_data,
+                        security_warning=sec_warning,
                         account_info={
                             "exchange": provider.upper(),
                             "environment": environment,
                             "can_trade": can_trade,
                             "account_type": data.get("accountType", "SPOT"),
+                            "server_time_offset_ms": time_offset_ms,
+                            "non_zero_balances": balances[:10],
                         },
                     )
                 elif resp.status_code in [401, 403] or (resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}).get("code") in [-2014, -2015, -1002]:

@@ -83,6 +83,16 @@ class AccountUpdateRequest(BaseModel):
     is_enabled: Optional[bool] = None
 
 
+class ApiRestrictionsSchema(BaseModel):
+    """Normalized API key permissions & restrictions schema."""
+    enable_spot: bool = False
+    enable_futures: bool = False
+    enable_withdrawals: bool = False
+    ip_restrict: bool = False
+    create_time: Optional[int] = None
+    security_warning: Optional[str] = None
+
+
 class AccountResponse(BaseModel):
     """Safe, zero-trust account representation for frontend display with masked secrets."""
     id: str
@@ -96,6 +106,13 @@ class AccountResponse(BaseModel):
     masked_credentials: Dict[str, str] = Field(default_factory=dict)
     is_enabled: bool
     connection_status: ConnectionStatus = ConnectionStatus.NOT_CONFIGURED
+    status: str = "NOT_CONFIGURED"  # NOT_CONFIGURED | CREDENTIALS_STORED | AUTHENTICATION_FAILED | CONNECTED | LIVE_READY | LIVE_ACTIVE | STANDBY_OFFLINE | DISABLED | ERROR
+    api_restrictions: Optional[Dict[str, Any]] = Field(default_factory=dict)
+    security_warning: Optional[str] = None
+    assigned_agents: List[str] = Field(default_factory=list)
+    live_activated_at: Optional[str] = None
+    balance_usd: float = 0.0
+    equity_usd: float = 0.0
     latency_ms: Optional[float] = None
     last_tested_at: Optional[str] = None
     created_at: str
@@ -119,6 +136,8 @@ class AccountConnectionTestResponse(BaseModel):
     message: str
     latency_ms: float = 0.0
     account_info: Dict[str, Any] = Field(default_factory=dict)
+    api_restrictions: Optional[Dict[str, Any]] = Field(default_factory=dict)
+    security_warning: Optional[str] = None
     tested_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
