@@ -7,7 +7,7 @@ from typing import Any, Dict, List
 from fastapi import APIRouter, HTTPException
 from core.schemas.brokers import CANONICAL_BROKERS, BrokerEntity
 
-router = APIRouter(prefix="/api/v1/brokers", tags=["Brokers & Connectivity"])
+router = APIRouter(prefix="/brokers", tags=["Brokers & Connectivity"])
 
 
 @router.get("", response_model=List[BrokerEntity])
