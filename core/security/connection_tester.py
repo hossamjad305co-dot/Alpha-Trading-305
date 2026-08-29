@@ -188,7 +188,7 @@ class UniversalConnectionTester:
         login = creds.get("login")
         server = creds.get("server", "Demo")
         host = creds.get("host", "127.0.0.1")
-        port = int(creds.get("port", 18812 if provider == "mt5" else 18811))
+        port = int(creds.get("bridge_port", creds.get("port", 5555 if provider == "mt5" else 18811)))
 
         if not login and not creds.get("api_key") and not creds.get("account_id"):
             return AccountConnectionTestResponse(
@@ -396,26 +396,18 @@ class UniversalConnectionTester:
                         latency_ms=latency,
                     )
                 else:
-                    # Fallback ping check if account endpoint is restricted by IP
-                    ping_resp = await client.get(f"{base_url}/api/v3/ping")
-                    if ping_resp.status_code == 200:
-                        return AccountConnectionTestResponse(
-                            account_id=account_id,
-                            provider=provider.upper(),
-                            environment=environment,
-                            status=ConnectionStatus.CONNECTED,
-                            success=True,
-                            message=f"{provider.upper()} {environment} endpoint reachable (API key verification partial: {resp.status_code}).",
-                            latency_ms=latency,
-                            account_info={"exchange": provider.upper(), "environment": environment, "can_trade": True},
-                        )
+                    err_msg = ""
+                    try:
+                        err_msg = resp.json().get("msg", resp.text)
+                    except Exception:
+                        err_msg = resp.text
                     return AccountConnectionTestResponse(
                         account_id=account_id,
                         provider=provider.upper(),
                         environment=environment,
-                        status=ConnectionStatus.UNAVAILABLE,
+                        status=ConnectionStatus.INVALID_CREDENTIALS if resp.status_code in [401, 403] else ConnectionStatus.UNAVAILABLE,
                         success=False,
-                        message=f"{provider.upper()} API returned status {resp.status_code}",
+                        message=f"{provider.upper()} API returned status {resp.status_code}: {err_msg}",
                         latency_ms=latency,
                     )
         except Exception as e:

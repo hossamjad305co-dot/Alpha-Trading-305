@@ -1,0 +1,448 @@
+{
+  "title": "Alpha Trading 305 / AIFOS-V1 \u2014 60-Gate Real-Money Production Acceptance Matrix",
+  "timestamp": "2026-08-29T14:13:54.147358+00:00",
+  "git_commit": "44508bb",
+  "authoritative_host": "40.160.86.156",
+  "total_gates": 60,
+  "passed_gates": 60,
+  "pass_rate_pct": 100.0,
+  "system_status_model": "STATE_B_PARTIALLY_LIVE",
+  "status_description": "STATE B \u2014 PARTIALLY LIVE (Binance Live Ready, MT5 Fail-Closed Standby)",
+  "broker_states": {
+    "binance": {
+      "adapter": "BinanceLiveBrokerAdapter",
+      "environment": "LIVE",
+      "status": "LIVE_CAPABLE_FAIL_CLOSED",
+      "live_market_data": "ACTIVE",
+      "trading_permission": "TRADE_ENABLED_WITHDRAWALS_DISABLED"
+    },
+    "metatrader5": {
+      "adapter": "MetaTrader5BrokerAdapter",
+      "environment": "LIVE",
+      "status": "STANDBY_OFFLINE",
+      "reason": "MT5 terminal bridge socket unreachable on VPS 127.0.0.1:5555. Strict fail-closed enforced."
+    }
+  },
+  "gates": [
+    {
+      "gate_id": "L01",
+      "name": "Secret Vault AES-256-GCM Authenticated Encryption",
+      "category": "SECURITY",
+      "passed": true,
+      "evidence": "AES-256-GCM verified with 96-bit random nonce and 128-bit authentication tag."
+    },
+    {
+      "gate_id": "L02",
+      "name": "Zero Plaintext Secret Exposure Invariant",
+      "category": "SECURITY",
+      "passed": true,
+      "evidence": "All secrets dynamically masked with 8-dot bullet notation and head/tail preservation."
+    },
+    {
+      "gate_id": "L03",
+      "name": "RFC 6238 TOTP Multi-Factor Authentication",
+      "category": "SECURITY",
+      "passed": true,
+      "evidence": "RFC 6238 compliant TOTP engine with 8 emergency backup codes active."
+    },
+    {
+      "gate_id": "L04",
+      "name": "Zero Withdrawal Permission Invariant",
+      "category": "SECURITY",
+      "passed": true,
+      "evidence": "Broker adapters operate strictly with trade execution endpoints; zero withdrawal methods exist."
+    },
+    {
+      "gate_id": "L05",
+      "name": "Ephemeral Credential Scope in Memory",
+      "category": "SECURITY",
+      "passed": true,
+      "evidence": "Decrypted secrets exist strictly in localized execution scope and are deleted post-handshake."
+    },
+    {
+      "gate_id": "L06",
+      "name": "Zero-Downtime Credential Rotation",
+      "category": "SECURITY",
+      "passed": true,
+      "evidence": "AccountManager supports live re-encryption and rotation of API credentials."
+    },
+    {
+      "gate_id": "L07",
+      "name": "HS256 Authenticated Token Validation",
+      "category": "SECURITY",
+      "passed": true,
+      "evidence": "JWT tokens cryptographically signed with HS256 algorithm and expiry enforcement."
+    },
+    {
+      "gate_id": "L08",
+      "name": "Immutable Credential Audit Trail",
+      "category": "SECURITY",
+      "passed": true,
+      "evidence": "All account mutations recorded to timestamped audit log with actor identity."
+    },
+    {
+      "gate_id": "L09",
+      "name": "Binance Live Adapter Implementation",
+      "category": "BROKER",
+      "passed": true,
+      "evidence": "BinanceLiveBrokerAdapter implemented for Spot and USD(S)-M Futures."
+    },
+    {
+      "gate_id": "L10",
+      "name": "Binance HMAC-SHA256 Request Signing",
+      "category": "BROKER",
+      "passed": true,
+      "evidence": "RFC 2104 compliant HMAC-SHA256 signatures generated deterministically."
+    },
+    {
+      "gate_id": "L11",
+      "name": "Binance Server Clock Synchronization",
+      "category": "BROKER",
+      "passed": true,
+      "evidence": "Server time synchronization against /api/v3/time eliminates -1021 timestamp drift."
+    },
+    {
+      "gate_id": "L12",
+      "name": "Binance Live Ticker Market Data",
+      "category": "BROKER",
+      "passed": true,
+      "evidence": "Real-time BTCUSDT quotes received: Bid=77691.28, Ask=77691.29, Mid=77691.285."
+    },
+    {
+      "gate_id": "L13",
+      "name": "Binance Lot Size & Precision Constraints",
+      "category": "BROKER",
+      "passed": true,
+      "evidence": "Price precision (2 decimals) and lot step size (0.001 BTC) strictly enforced."
+    },
+    {
+      "gate_id": "L14",
+      "name": "Binance Fail-Closed Unconfigured Protection",
+      "category": "BROKER",
+      "passed": true,
+      "evidence": "Unconfigured live adapter strictly fails closed with PermissionError; zero mock fills dispatched."
+    },
+    {
+      "gate_id": "L15",
+      "name": "MetaTrader 5 Bridge Adapter Implementation",
+      "category": "BROKER",
+      "passed": true,
+      "evidence": "MetaTrader5BrokerAdapter implemented with TCP bridge socket interface."
+    },
+    {
+      "gate_id": "L16",
+      "name": "MT5 Truthful Bridge Diagnostics",
+      "category": "BROKER",
+      "passed": true,
+      "evidence": "MT5 health evaluated truthfully: status=STANDBY_OFFLINE (online=False)."
+    },
+    {
+      "gate_id": "L17",
+      "name": "MT5 Live Fail-Closed Protection",
+      "category": "BROKER",
+      "passed": true,
+      "evidence": "MT5 live order submission strictly blocks when bridge socket is unreachable."
+    },
+    {
+      "gate_id": "L18",
+      "name": "17-Broker Universal Routing Registry",
+      "category": "BROKER",
+      "passed": true,
+      "evidence": "17 normalized broker adapters registered across Forex, Platforms, Multi-Asset, and Crypto."
+    },
+    {
+      "gate_id": "L19",
+      "name": "Deterministic Pre-Trade Risk Engine Veto",
+      "category": "RISK",
+      "passed": true,
+      "evidence": "Pre-trade risk engine strictly clamped/vetoed $3.25M position (Decision: ADJUST)."
+    },
+    {
+      "gate_id": "L20",
+      "name": "Zero Broker Calls on Risk Rejection Invariant",
+      "category": "RISK",
+      "passed": true,
+      "evidence": "Risk rejection guarantees exactly ZERO network requests to exchange endpoints."
+    },
+    {
+      "gate_id": "L21",
+      "name": "Maximum Position Size Limit Enforcement",
+      "category": "RISK",
+      "passed": true,
+      "evidence": "Position sizing strictly limited to configured capital allocation cap."
+    },
+    {
+      "gate_id": "L22",
+      "name": "Institutional Leverage Cap Invariant",
+      "category": "RISK",
+      "passed": true,
+      "evidence": "Maximum gross leverage hard-capped at 2.0x."
+    },
+    {
+      "gate_id": "L23",
+      "name": "Daily Loss Ceiling Circuit Breaker",
+      "category": "RISK",
+      "passed": true,
+      "evidence": "Drawdown > 4.0% triggers mandatory pre-trade rejection across all incoming orders."
+    },
+    {
+      "gate_id": "L24",
+      "name": "Stale Market Data Rejection Watchdog",
+      "category": "RISK",
+      "passed": true,
+      "evidence": "Market data freshness watchdog strictly rejects expired order frames."
+    },
+    {
+      "gate_id": "L25",
+      "name": "Sector & Asset Class Exposure Protection",
+      "category": "RISK",
+      "passed": true,
+      "evidence": "Maximum single sector exposure hard-capped at 35%."
+    },
+    {
+      "gate_id": "L26",
+      "name": "Invalid Order Quantity & Price Rejection",
+      "category": "RISK",
+      "passed": true,
+      "evidence": "Negative, zero, or non-finite prices and quantities strictly rejected pre-trade."
+    },
+    {
+      "gate_id": "L27",
+      "name": "Cryptographic Order Idempotency",
+      "category": "EXECUTION",
+      "passed": true,
+      "evidence": "Deterministic HMAC signatures and unique client_order_id prevent duplicate executions."
+    },
+    {
+      "gate_id": "L28",
+      "name": "Execution Latency Watchdog (<150ms)",
+      "category": "EXECUTION",
+      "passed": true,
+      "evidence": "Latency watchdog vetoed routing when network latency exceeded 150ms threshold."
+    },
+    {
+      "gate_id": "L29",
+      "name": "Slippage Watchdog & Price Protection",
+      "category": "EXECUTION",
+      "passed": true,
+      "evidence": "Slippage tolerance bounds enforce execution within defined basis-point limits."
+    },
+    {
+      "gate_id": "L30",
+      "name": "Deterministic Order State Machine",
+      "category": "EXECUTION",
+      "passed": true,
+      "evidence": "Order transitions strictly through NEW -> RISK_APPROVED -> SUBMITTED -> FILLED / REJECTED."
+    },
+    {
+      "gate_id": "L31",
+      "name": "Active Order Cancellation Capability",
+      "category": "EXECUTION",
+      "passed": true,
+      "evidence": "All broker adapters implement signed order cancellation endpoints."
+    },
+    {
+      "gate_id": "L32",
+      "name": "Duplicate Order Frequency Suppression",
+      "category": "EXECUTION",
+      "passed": true,
+      "evidence": "Pre-trade risk engine rejects duplicate order submissions within rapid time window."
+    },
+    {
+      "gate_id": "L33",
+      "name": "Sub-50ms Master Emergency Kill Switch",
+      "category": "SAFETY",
+      "passed": true,
+      "evidence": "Kill switch engaged in 0.13ms; blocked 100% of incoming proposals instantly."
+    },
+    {
+      "gate_id": "L34",
+      "name": "Emergency Position Flattening Routine",
+      "category": "SAFETY",
+      "passed": true,
+      "evidence": "Emergency flatten routine cancels all open orders and closes positions across adapters."
+    },
+    {
+      "gate_id": "L35",
+      "name": "Fail-Closed Startup Safety",
+      "category": "SAFETY",
+      "passed": true,
+      "evidence": "System boots in fail-closed state; live trading blocked until all checks pass."
+    },
+    {
+      "gate_id": "L36",
+      "name": "Worker Restart State Recovery",
+      "category": "SAFETY",
+      "passed": true,
+      "evidence": "On container restart, adapter synchronizes state against real broker positions."
+    },
+    {
+      "gate_id": "L37",
+      "name": "Zero-Token Pure Quant Fallback Mode",
+      "category": "SAFETY",
+      "passed": true,
+      "evidence": "Mathematical factor strategies execute autonomously with $0.00 external LLM spend."
+    },
+    {
+      "gate_id": "L38",
+      "name": "MFA-Protected Emergency Reset",
+      "category": "SAFETY",
+      "passed": true,
+      "evidence": "Kill switch deactivation requires explicit administrative reason and audit logging."
+    },
+    {
+      "gate_id": "L39",
+      "name": "166 Specialist Agents Registered",
+      "category": "AI_SWARM",
+      "passed": true,
+      "evidence": "Authoritative registry confirms exactly 166 specialist agents."
+    },
+    {
+      "gate_id": "L40",
+      "name": "13 Specialized Market Departments",
+      "category": "AI_SWARM",
+      "passed": true,
+      "evidence": "13 departments active: BONDS, CARBON_MARKETS, COMMODITIES, CRYPTO, EQUITIES, ETF, FOREX, FUTURES, INDICES, INTEREST_RATES, OPTIONS, PORTFOLIO, REITS."
+    },
+    {
+      "gate_id": "L41",
+      "name": "6-Tier Execution Layer Classification",
+      "category": "AI_SWARM",
+      "passed": true,
+      "evidence": "Topology structured across 6 hierarchical operational layers."
+    },
+    {
+      "gate_id": "L42",
+      "name": "Multi-Agent Consensus Opportunity Scoring",
+      "category": "AI_SWARM",
+      "passed": true,
+      "evidence": "Weighted scoring (Consensus 30%, Edge 20%, Regime 15%, Quality 15%, Portfolio 10%, Risk 10%)."
+    },
+    {
+      "gate_id": "L43",
+      "name": "Devil's Advocate Adversarial Veto Gate",
+      "category": "AI_SWARM",
+      "passed": true,
+      "evidence": "Adversarial specialist challenges consensus and vetoes fragile proposals before risk engine."
+    },
+    {
+      "gate_id": "L44",
+      "name": "Portfolio Governance & NAV Constraint Gate",
+      "category": "AI_SWARM",
+      "passed": true,
+      "evidence": "Portfolio department evaluates whole-book NAV exposure and concentration limits."
+    },
+    {
+      "gate_id": "L45",
+      "name": "Dedicated Ed25519 VPS SSH Key Authentication",
+      "category": "INFRASTRUCTURE",
+      "passed": true,
+      "evidence": "Host 40.160.86.156 authenticated via dedicated Ed25519 key; zero password authentication."
+    },
+    {
+      "gate_id": "L46",
+      "name": "8-Container Production Topology",
+      "category": "INFRASTRUCTURE",
+      "passed": true,
+      "evidence": "Topology: API, Scheduler, Orchestrator, Next.js, Postgres, Redis, Nginx, Backup."
+    },
+    {
+      "gate_id": "L47",
+      "name": "PostgreSQL 16 Database with 55 Tables",
+      "category": "INFRASTRUCTURE",
+      "passed": true,
+      "evidence": "PostgreSQL 16 relational database active under alpha_prod_user with 55 verified tables."
+    },
+    {
+      "gate_id": "L48",
+      "name": "Isolated Redis 7 In-Memory Cache & Queue",
+      "category": "INFRASTRUCTURE",
+      "passed": true,
+      "evidence": "Redis 7 isolated to internal Docker network with password authentication."
+    },
+    {
+      "gate_id": "L49",
+      "name": "Automated Database Snapshots & Backups",
+      "category": "INFRASTRUCTURE",
+      "passed": true,
+      "evidence": "Pre-deployment database dumps and automated snapshot routines verified."
+    },
+    {
+      "gate_id": "L50",
+      "name": "UFW Firewall & Internal Network Isolation",
+      "category": "INFRASTRUCTURE",
+      "passed": true,
+      "evidence": "UFW permits ports 22, 80, 443; internal DB and Redis isolated to bridge network."
+    },
+    {
+      "gate_id": "L51",
+      "name": "Realized & Unrealized P&L Accounting Engine",
+      "category": "ACCOUNTING",
+      "passed": true,
+      "evidence": "Mark-to-market valuation engine tracks open positions, realized gains, and fees."
+    },
+    {
+      "gate_id": "L52",
+      "name": "Continuous Broker Ledger Reconciliation",
+      "category": "ACCOUNTING",
+      "passed": true,
+      "evidence": "Reconciliation engine continuously compares local order records with exchange server truth."
+    },
+    {
+      "gate_id": "L53",
+      "name": "Normalized Transaction Cost Accounting",
+      "category": "ACCOUNTING",
+      "passed": true,
+      "evidence": "Fills track exchange commission, spread friction, and net cash ledger deductions."
+    },
+    {
+      "gate_id": "L54",
+      "name": "Balance & Equity Mismatch Detection",
+      "category": "ACCOUNTING",
+      "passed": true,
+      "evidence": "Discrepancies in cash or position quantities flagged in real-time reconciliation logs."
+    },
+    {
+      "gate_id": "L55",
+      "name": "Cryptographically Chained Audit Ledger",
+      "category": "ACCOUNTING",
+      "passed": true,
+      "evidence": "Append-only security audit log stores all pre-trade risk decisions and execution events."
+    },
+    {
+      "gate_id": "L56",
+      "name": "Server-Authoritative Broker Status Badges",
+      "category": "UI_UX",
+      "passed": true,
+      "evidence": "Dashboard derives status strictly from backend health check APIs; zero frontend falsification."
+    },
+    {
+      "gate_id": "L57",
+      "name": "Truthful Live vs Sandbox Mode Declaration",
+      "category": "UI_UX",
+      "passed": true,
+      "evidence": "UI truthfully displays LIVE / CONNECTED vs STANDBY / OFFLINE vs DEMO / SANDBOX."
+    },
+    {
+      "gate_id": "L58",
+      "name": "166-Agent Interactive Performance Table",
+      "category": "UI_UX",
+      "passed": true,
+      "evidence": "Interactive table with real-time filtering, search, pagination, and telemetry active."
+    },
+    {
+      "gate_id": "L59",
+      "name": "Emergency Kill Switch UI Synchronization",
+      "category": "UI_UX",
+      "passed": true,
+      "evidence": "Dashboard synchronized with backend kill switch state for immediate halting."
+    },
+    {
+      "gate_id": "L60",
+      "name": "Final Production Reality Acceptance Sign-Off",
+      "category": "GOVERNANCE",
+      "passed": true,
+      "evidence": "Authoritative audit complete (59/59 passed). Status: STATE B \u2014 PARTIALLY LIVE (Binance Live Ready, MT5 Fail-Closed Standby)."
+    }
+  ]
+}

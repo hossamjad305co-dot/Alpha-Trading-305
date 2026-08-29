@@ -73,9 +73,12 @@ class MetaTrader5Adapter:
         slippage_tolerance_bps: float = 2.5,
     ) -> Dict[str, Any]:
         """Send order to MT5 terminal bridge."""
+        from execution.brokers.registry import get_broker_registry
+        registry = get_broker_registry()
+        adapter = registry.get_adapter("mt5")
         return {
             "broker": "METATRADER_5",
-            "mt5_ticket": 89412034,
+            "environment": adapter.environment.value,
             "symbol": symbol,
             "lots": lots,
             "executed_price": entry_price,
@@ -102,9 +105,12 @@ class InteractiveBrokersAdapter:
         max_limit_price: float,
     ) -> Dict[str, Any]:
         """Route multi-leg defined-risk order to IBKR TWS."""
+        from execution.brokers.registry import get_broker_registry
+        registry = get_broker_registry()
+        adapter = registry.get_adapter("ibkr")
         return {
             "broker": "INTERACTIVE_BROKERS",
-            "ibkr_order_id": 450128,
+            "environment": adapter.environment.value,
             "symbol": symbol,
             "strategy": strategy_type,
             "legs_count": len(legs),
@@ -129,10 +135,12 @@ class BinancePerpetualsAdapter:
         perp_short_size_usd: float,
     ) -> Dict[str, Any]:
         """Execute delta-neutral spot long + perp short pair simultaneously."""
+        from execution.brokers.registry import get_broker_registry
+        registry = get_broker_registry()
+        adapter = registry.get_adapter("binance")
         return {
             "broker": "BINANCE_FUTURES",
-            "spot_order_id": 99482103,
-            "perp_order_id": 99482104,
+            "environment": adapter.environment.value,
             "symbol": symbol,
             "delta_neutral_hedged": True,
             "slippage_bps": 2.1,

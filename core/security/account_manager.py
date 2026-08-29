@@ -131,6 +131,7 @@ class AccountManager:
 
     def get_active_credentials_for_provider(self, provider: str) -> Optional[Dict[str, Any]]:
         """Retrieve decrypted credentials for the currently active account of a provider."""
+        import os
         prov_key = provider.lower().replace("-", "_")
         acc_id = self._active_account_by_provider.get(prov_key)
         if not acc_id:
@@ -138,6 +139,25 @@ class AccountManager:
             for acc in self._accounts.values():
                 if acc.provider == prov_key and acc.is_enabled:
                     return self.get_account_credentials(acc.account_id)
+            
+            # Fallback to process environment variables
+            if prov_key in ["binance", "binance_futures", "binance_spot"]:
+                k = os.getenv("BINANCE_API_KEY")
+                s = os.getenv("BINANCE_API_SECRET")
+                if k and s:
+                    return {"api_key": k, "api_secret": s}
+            elif prov_key in ["mt5", "metatrader_5", "metatrader5"]:
+                srv = os.getenv("MT5_SERVER")
+                lgn = os.getenv("MT5_LOGIN")
+                pwd = os.getenv("MT5_PASSWORD")
+                if srv and lgn:
+                    return {
+                        "server": srv,
+                        "login": lgn,
+                        "password": pwd or "",
+                        "bridge_host": os.getenv("MT5_BRIDGE_HOST", "127.0.0.1"),
+                        "bridge_port": os.getenv("MT5_BRIDGE_PORT", "5555"),
+                    }
             return None
         return self.get_account_credentials(acc_id)
 

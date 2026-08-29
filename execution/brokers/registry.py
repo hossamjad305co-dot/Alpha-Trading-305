@@ -85,8 +85,16 @@ class BrokerRegistry:
         self.adapters[key.lower()] = adapter
 
     def get_adapter(self, name: str, environment: Optional[BrokerEnvironment] = None) -> BaseBrokerAdapter:
+        from core.config.settings import get_settings
+        settings = get_settings()
+        
+        is_live = (
+            environment == BrokerEnvironment.LIVE
+            or (getattr(settings, "ENABLE_LIVE_EXECUTION", False) and getattr(settings, "TRADING_MODE", "").lower() == "live")
+        )
+
         key = name.lower().replace(" ", "").replace(".", "").replace("-", "")
-        if environment == BrokerEnvironment.LIVE or key.endswith("live"):
+        if is_live or key.endswith("live"):
             clean_key = key.replace("_live", "").replace("live", "")
             if clean_key in getattr(self, "_live_adapters", {}):
                 return self._live_adapters[clean_key]
@@ -153,7 +161,7 @@ class BrokerRegistry:
         market_price: float,
         target_broker: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Strict Pre-Trade Risk Gate followed by sandbox broker routing."""
+        """Strict Pre-Trade Risk Gate followed by live/sandbox broker routing."""
         # 1. Deterministic Pre-Trade Risk Check (SOLE AUTHORITY)
         risk_eval = self.risk_engine.evaluate(
             proposal=proposal,
@@ -176,18 +184,34 @@ class BrokerRegistry:
         exec_qty = risk_eval.approved_quantity
         symbol = proposal.symbol
 
+        from core.config.settings import get_settings
+        settings = get_settings()
+        is_live_mode = getattr(settings, "ENABLE_LIVE_EXECUTION", False) and getattr(settings, "TRADING_MODE", "").lower() == "live"
+        target_env = BrokerEnvironment.LIVE if is_live_mode else None
+
         if target_broker:
-            adapter = self.get_adapter(target_broker)
+            adapter = self.get_adapter(target_broker, environment=target_env)
         else:
             # Auto-route by asset class
             if "/" in symbol or "_" in symbol:
-                adapter = self.get_adapter("oanda")  # Forex default
+                adapter = self.get_adapter("mt5" if is_live_mode else "oanda", environment=target_env)
             elif "USDT" in symbol or "BTC" in symbol or "ETH" in symbol:
-                adapter = self.get_adapter("binance")  # Crypto default
+                adapter = self.get_adapter("binance", environment=target_env)
             else:
-                adapter = self.get_adapter("alpaca")  # Equity default
+                adapter = self.get_adapter("alpaca", environment=target_env)
 
-        # 4. Dispatch to Paper/Sandbox Broker Adapter
+        # Fail-closed check for LIVE execution
+        if is_live_mode and adapter.environment == BrokerEnvironment.LIVE:
+            if not getattr(adapter, "is_configured", True):
+                return {
+                    "success": False,
+                    "status": "LIVE_BROKER_UNCONFIGURED",
+                    "risk_evaluation": risk_eval.model_dump(),
+                    "broker_response": None,
+                    "message": f"Order blocked: Live broker adapter '{adapter.broker_name}' is unconfigured. Failing closed.",
+                }
+
+        # 4. Dispatch to Broker Adapter
         broker_resp = await adapter.submit_order(
             symbol=symbol,
             side=proposal.side.value,
@@ -214,3 +238,4 @@ broker_registry = BrokerRegistry()
 
 def get_broker_registry() -> BrokerRegistry:
     return broker_registry
+
