@@ -401,7 +401,7 @@ export default function TradingControlsSettingsPage() {
                     <p className="text-slate-400 text-[11px] mt-0.5">{activeEngine.asset_class}</p>
                   </div>
                   <span className="px-2.5 py-1 rounded bg-slate-800 text-cyan-300 border border-slate-700 text-[10px]">
-                    {activeEngine.allowed_pairs.length} Allowed Instruments
+                    {activeEngine.allowed_pairs?.length || 0} Allowed Instruments
                   </span>
                 </div>
 

@@ -357,8 +357,8 @@ function IntelligenceContent() {
                   </div>
                   <p className="text-xs text-slate-600 mb-2 leading-relaxed">{c.dialectic_synthesis}</p>
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-200/60">
-                    <span>Supporters: {c.supporting_agents.length}</span>
-                    <span>Opponents: {c.opposing_agents.length}</span>
+                    <span>Supporters: {c.supporting_agents?.length || 0}</span>
+                    <span>Opponents: {c.opposing_agents?.length || 0}</span>
                   </div>
                 </div>
               ))}
