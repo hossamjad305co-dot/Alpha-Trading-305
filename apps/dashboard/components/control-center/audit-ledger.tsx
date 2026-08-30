@@ -105,8 +105,8 @@ export function AuditLedger({ logs }: AuditLedgerProps = {}) {
       const { data, error } = await safeFetchJson<any>("/api/v1/control-center/audit-logs");
       const rawItems = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : null);
       if (rawItems && rawItems.length > 0) {
-        const mapped: AuditLogItem[] = rawItems.map((item: any) => ({
-          id: item.id || `audit-${Math.random()}`,
+        const mapped: AuditLogItem[] = rawItems.map((item: any, idx: number) => ({
+          id: item.id || `audit-${idx}-${Date.now()}`,
           timestamp: item.timestamp || new Date().toISOString(),
           event: item.setting_key || item.action || item.event || "POLICY_MUTATION",
           component: item.section || item.component || "ControlCenter",
