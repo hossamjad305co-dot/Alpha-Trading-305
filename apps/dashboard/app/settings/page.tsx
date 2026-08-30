@@ -2,6 +2,7 @@
 
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
+import { AppShell } from "@/components/layout/app-shell";
 import { useLanguage } from "@/lib/i18n";
 import { usePreferences, DisplayDensity, ThemeMode } from "@/lib/preferences-context";
 
@@ -28,11 +29,12 @@ function SettingsContent() {
   };
 
   return (
-    <div className={`space-y-6 ${isRtl ? "text-right" : "text-left"}`}>
-      {/* Header & Breadcrumbs */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
+    <AppShell>
+      <div className={`space-y-6 ${isRtl ? "text-right" : "text-left"} max-w-7xl mx-auto`}>
+        {/* Header & Breadcrumbs */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
             <Link href="/command-center" className="hover:text-blue-600">
               {lang === "ar" ? "لوحة التحكم" : "Dashboard"}
             </Link>
@@ -304,7 +306,8 @@ function SettingsContent() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </AppShell>
   );
 }
 

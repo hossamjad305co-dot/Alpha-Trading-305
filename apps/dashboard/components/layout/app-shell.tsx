@@ -16,14 +16,15 @@ interface NavItem {
 }
 
 const PRIMARY_NAV_ITEMS: NavItem[] = [
-  { href: "/command-center", labelEn: "Dashboard", labelAr: "لوحة التحكم", icon: "📊", numId: "01" },
+  { href: "/command-center", labelEn: "Command Center", labelAr: "مركز العمليات", icon: "📊", numId: "01" },
   { href: "/trading", labelEn: "Trading Workstation", labelAr: "محطة التداول", icon: "📈", numId: "02" },
-  { href: "/orchestration", labelEn: "AI Agents Swarm", labelAr: "سرب الوكلاء", icon: "🤖", badge: "166", numId: "03" },
-  { href: "/intelligence", labelEn: "Intelligence & Decisions", labelAr: "ذكاء السوق والقرارات", icon: "🧠", numId: "04" },
-  { href: "/trading/accounts", labelEn: "Brokers & Accounts", labelAr: "الوسطاء والحسابات", icon: "🏦", badge: "5", numId: "05" },
-  { href: "/live-trading", labelEn: "Operations & Kill Switch", labelAr: "العمليات والطوارئ", icon: "⚡", numId: "06" },
-  { href: "/reports", labelEn: "Reports & Audit", labelAr: "التقارير وسجل التدقيق", icon: "📑", numId: "07" },
-  { href: "/settings", labelEn: "Platform Settings", labelAr: "إعدادات المنظومة", icon: "⚙️", numId: "08" },
+  { href: "/trading/engines", labelEn: "Trading Engines", labelAr: "محركات التداول", icon: "⚙️", badge: "12", numId: "03" },
+  { href: "/orchestration", labelEn: "AI Agents Swarm", labelAr: "سرب الوكلاء", icon: "🤖", badge: "166", numId: "04" },
+  { href: "/intelligence", labelEn: "Intelligence & Decisions", labelAr: "ذكاء السوق والقرارات", icon: "🧠", numId: "05" },
+  { href: "/trading/accounts", labelEn: "Brokers & Accounts", labelAr: "الوسطاء والحسابات", icon: "🏦", badge: "5", numId: "06" },
+  { href: "/live-trading", labelEn: "Operations & Kill Switch", labelAr: "العمليات والطوارئ", icon: "⚡", numId: "07" },
+  { href: "/reports/daily", labelEn: "Reports & Audit", labelAr: "التقارير وسجل التدقيق", icon: "📑", numId: "08" },
+  { href: "/settings", labelEn: "Platform Settings", labelAr: "إعدادات المنظومة", icon: "⚙️", numId: "09" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {

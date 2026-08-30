@@ -49,6 +49,52 @@ export interface MarketEngine {
   primary_broker?: string;
 }
 
+export interface DetailedMarketEngine {
+  market_id: string;
+  market_name: string;
+  is_enabled: boolean;
+  config: {
+    market_id: string;
+    market_name: string;
+    is_enabled: boolean;
+    allocated_capital_usd?: number;
+    max_capital_usd?: number;
+    max_position_size_usd?: number;
+    max_exposure_usd?: number;
+    risk_per_trade_pct?: number;
+    min_lot?: number;
+    default_lot?: number;
+    max_lot?: number;
+    max_concurrent_positions?: number;
+    max_leverage?: number;
+    max_spread_bps?: number;
+    min_expected_r_multiple?: number;
+    min_confidence_pct?: number;
+    stop_loss_required?: boolean;
+    take_profit_required?: boolean;
+    permitted_instruments?: string[];
+    active_strategies?: string[];
+    allowed_brokers?: string[];
+    trading_sessions?: string[];
+    preferred_model_id?: string;
+  };
+  metrics: {
+    market_id: string;
+    opportunities_scanned_today: number;
+    qualified_setups_today: number;
+    friction_rejections_today: number;
+    risk_rejections_today: number;
+    active_positions_count: number;
+    win_rate_pct: number;
+    profit_factor: number;
+    net_pnl_usd: number;
+    total_ai_spend_usd: number;
+    average_latency_ms: number;
+    consensus_rate_pct: number;
+    last_decision_timestamp: string;
+  };
+}
+
 export interface BrokerHealthInfo {
   broker: string;
   status: "READY" | "CONNECTED" | "STANDBY_OFFLINE" | "ERROR";
@@ -219,6 +265,28 @@ export const ApiClient = {
     const res = await safeFetchJson<{ engines: MarketEngine[] } | MarketEngine[]>("/api/v1/markets/engines");
     if (!res.data) return [];
     return Array.isArray(res.data) ? res.data : res.data.engines || [];
+  },
+
+  async getDetailedMarketEngines(): Promise<DetailedMarketEngine[]> {
+    const res = await safeFetchJson<DetailedMarketEngine[]>("/api/v1/control-center/market-engines");
+    if (!res.data) return [];
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  async getSingleMarketEngine(engineId: string): Promise<DetailedMarketEngine | null> {
+    const res = await safeFetchJson<DetailedMarketEngine>(`/api/v1/control-center/market-engines/${encodeURIComponent(engineId)}`);
+    return res.data;
+  },
+
+  async updateMarketEngineConfig(engineId: string, payload: Partial<DetailedMarketEngine["config"]>): Promise<{ status: string; market_id: string; updated_config: any }> {
+    const res = await safeFetchJson<{ status: string; market_id: string; updated_config: any }>(
+      `/api/v1/control-center/market-engines/${encodeURIComponent(engineId)}/config`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+    return res.data || { status: "ERROR", market_id: engineId, updated_config: null };
   },
 
   async getBrokersHealth(): Promise<Record<string, BrokerHealthInfo>> {

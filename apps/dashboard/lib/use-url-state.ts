@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 /**
  * Hook to manage URL query parameters as state with native browser history support.
@@ -12,6 +12,14 @@ export function useUrlState() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+
+  const params = useMemo(() => {
+    const obj: Record<string, string> = {};
+    searchParams.forEach((val, key) => {
+      obj[key] = val;
+    });
+    return obj;
+  }, [searchParams]);
 
   const getParam = useCallback(
     (key: string, defaultValue: string = ""): string => {
@@ -67,6 +75,7 @@ export function useUrlState() {
   }, [pathname, router]);
 
   return {
+    params,
     searchParams,
     getParam,
     getNumericParam,

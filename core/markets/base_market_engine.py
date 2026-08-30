@@ -25,17 +25,29 @@ class MarketEngineConfig(BaseModel):
     market_id: str
     market_name: str
     is_enabled: bool = True
-    max_position_size_usd: float = 40.0
+    allocated_capital_usd: float = 3000.0
+    max_capital_usd: float = 10000.0
+    max_position_size_usd: float = 1000.0
+    max_exposure_usd: float = 10000.0
+    risk_per_trade_pct: float = 1.0
+    min_lot: float = 0.01
+    default_lot: float = 0.10
+    max_lot: float = 0.50
     max_concurrent_positions: int = 5
+    max_leverage: float = 3.0
     max_spread_bps: float = 8.0
     min_expected_r_multiple: float = 1.8
     min_confidence_pct: float = 70.0
+    stop_loss_required: bool = True
+    take_profit_required: bool = True
     ai_escalation_tier: str = "L1"
     ai_daily_budget_usd: float = 0.50
     preferred_model_id: str = "gpt-5.6-terra"
     fallback_model_id: str = "mock-safety-engine"
     permitted_instruments: List[str] = Field(default_factory=list)
     active_strategies: List[str] = Field(default_factory=list)
+    allowed_brokers: List[str] = Field(default_factory=lambda: ["METATRADER_5", "BINANCE"])
+    trading_sessions: List[str] = Field(default_factory=lambda: ["LONDON", "NEW_YORK"])
 
 
 class MarketEngineMetrics(BaseModel):

@@ -2821,7 +2821,7 @@ async def get_single_market_engine_details(engine_id: str):
 
 @router.post("/market-engines/{engine_id}/config")
 async def update_market_engine_config(engine_id: str, payload: Dict[str, Any]):
-    """Update per-market configuration (enable/disable, max position, spread cutoff, R:R)."""
+    """Update per-market operator configuration (capital, exposure, lot limits, risk per trade, allowed instruments/strategies/brokers)."""
     from core.markets import get_market_engine_registry
     registry = get_market_engine_registry()
     engine = registry.get_engine(engine_id)
@@ -2830,13 +2830,40 @@ async def update_market_engine_config(engine_id: str, payload: Dict[str, Any]):
 
     if "is_enabled" in payload:
         engine.config.is_enabled = bool(payload["is_enabled"])
+    if "allocated_capital_usd" in payload:
+        engine.config.allocated_capital_usd = max(0.0, float(payload["allocated_capital_usd"]))
+    if "max_exposure_usd" in payload:
+        engine.config.max_exposure_usd = max(0.0, float(payload["max_exposure_usd"]))
+    if "risk_per_trade_pct" in payload:
+        engine.config.risk_per_trade_pct = min(5.0, max(0.1, float(payload["risk_per_trade_pct"])))
     if "max_position_size_usd" in payload:
-        # Enforce safety upper bound: Cannot exceed 10% account capital ($40.00)
-        engine.config.max_position_size_usd = min(40.0, float(payload["max_position_size_usd"]))
+        engine.config.max_position_size_usd = max(1.0, float(payload["max_position_size_usd"]))
+    if "min_lot" in payload:
+        engine.config.min_lot = max(0.001, float(payload["min_lot"]))
+    if "default_lot" in payload:
+        engine.config.default_lot = max(engine.config.min_lot, float(payload["default_lot"]))
+    if "max_lot" in payload:
+        engine.config.max_lot = max(engine.config.default_lot, float(payload["max_lot"]))
+    if "max_concurrent_positions" in payload:
+        engine.config.max_concurrent_positions = max(1, int(payload["max_concurrent_positions"]))
+    if "max_leverage" in payload:
+        engine.config.max_leverage = min(20.0, max(1.0, float(payload["max_leverage"])))
     if "max_spread_bps" in payload:
         engine.config.max_spread_bps = float(payload["max_spread_bps"])
     if "min_expected_r_multiple" in payload:
         engine.config.min_expected_r_multiple = float(payload["min_expected_r_multiple"])
+    if "stop_loss_required" in payload:
+        engine.config.stop_loss_required = bool(payload["stop_loss_required"])
+    if "take_profit_required" in payload:
+        engine.config.take_profit_required = bool(payload["take_profit_required"])
+    if "permitted_instruments" in payload and isinstance(payload["permitted_instruments"], list):
+        engine.config.permitted_instruments = payload["permitted_instruments"]
+    if "active_strategies" in payload and isinstance(payload["active_strategies"], list):
+        engine.config.active_strategies = payload["active_strategies"]
+    if "allowed_brokers" in payload and isinstance(payload["allowed_brokers"], list):
+        engine.config.allowed_brokers = payload["allowed_brokers"]
+    if "trading_sessions" in payload and isinstance(payload["trading_sessions"], list):
+        engine.config.trading_sessions = payload["trading_sessions"]
     if "preferred_model_id" in payload:
         engine.config.preferred_model_id = str(payload["preferred_model_id"])
 
